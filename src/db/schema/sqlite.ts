@@ -18,6 +18,7 @@ import {
   ATTEMPT_RESULTS,
   DIFFICULTIES,
   INTERVIEW_OUTCOMES,
+  LIST_VISIBILITIES,
   PATTERN_STUDY_STATUSES,
   PROBLEM_STATUSES,
   ROUND_TYPES,
@@ -212,6 +213,63 @@ export const attempts = sqliteTable(
   (t) => [
     index("attempts_problem_date_idx").on(t.problemId, t.date),
     index("attempts_user_date_idx").on(t.userId, t.date),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Problem lists (shared between users: built-in, private or published)
+// ---------------------------------------------------------------------------
+
+export const problemLists = sqliteTable(
+  "problem_lists",
+  {
+    id: id(),
+    // The owner; null for built-in lists.
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    // Stable key of a built-in list (e.g. "blind75"); null for user lists.
+    systemKey: text("system_key"),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    visibility: text("visibility", { enum: LIST_VISIBILITIES }).notNull().default("private"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("problem_lists_system_key_uq").on(t.systemKey),
+    index("problem_lists_user_idx").on(t.userId),
+    index("problem_lists_visibility_idx").on(t.visibility),
+  ],
+);
+
+export const problemListItems = sqliteTable(
+  "problem_list_items",
+  {
+    id: id(),
+    listId: text("list_id")
+      .notNull()
+      .references(() => problemLists.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    title: text("title").notNull(),
+    url: text("url"),
+    difficulty: text("difficulty", { enum: DIFFICULTIES }).notNull(),
+    // Free-text topic; matched to the follower's patterns by name.
+    topic: text("topic").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [index("problem_list_items_list_position_idx").on(t.listId, t.position)],
+);
+
+export const listFollows = sqliteTable(
+  "list_follows",
+  {
+    userId: userId(),
+    listId: text("list_id")
+      .notNull()
+      .references(() => problemLists.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(monotonicNow),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.listId] }),
+    index("list_follows_list_idx").on(t.listId),
   ],
 );
 

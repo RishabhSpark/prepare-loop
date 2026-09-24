@@ -36,7 +36,7 @@ the user; the app supplies structure and logic.
 - A full JSON export exists so the user always owns their data.
 
 ## Non-goals (for now)
-- Curated/preloaded problem sets or company lists (possible later as opt-in "packs").
+- Company-specific problem lists (built-in lists and user-published lists exist; see `docs/lists.md`).
 - Code execution / an in-app judge.
 - Sending, labelling or modifying emails. Ever.
-- Social features, sharing, teams.
+- Social features beyond publishing and following problem lists; teams.
