@@ -17,7 +17,7 @@ See [`docs/vision.md`](docs/vision.md), [`docs/plan.md`](docs/plan.md) and
 | 3     | System design concepts and practice log                                  | Done  |
 | 4     | Companies, applications kanban, contacts, follow-ups, interviews         | Done  |
 | 5     | Daily planner, Today page, dashboard, weekly review                      | Done  |
-| 6     | Stories, mocks, offers, JSON export/import                               | —     |
+| 6     | Stories, mocks, offers, JSON export/import                               | Done  |
 | 7     | Gmail sync (read-only, suggestions only)                                 | —     |
 | 8     | Polish                                                                   | —     |
 
@@ -66,6 +66,13 @@ The pace banner compares your backlog with the study days left before your targe
 date. It warns you but never changes your goal.
 
 The logic lives in `src/core/planner.ts` and `src/core/pace.ts`, both covered by tests.
+
+## Backup and restore
+
+**Settings → Backup** downloads all your data as one JSON file (`/api/export`) and
+restores from such a file. Restoring **replaces** everything in your account. Every row
+is validated and gets a fresh ID, so a backup can be restored into any account, and a
+bad file changes nothing. Sign-in details and email tokens are never included.
 
 ## Tech stack
 
