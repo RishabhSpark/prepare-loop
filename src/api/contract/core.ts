@@ -28,7 +28,7 @@ export const today = defineOperation<TodayBriefing>()({
   cli: { command: ["today"] },
 });
 
-export const logout = defineOperation<{ revoked: true }>()({
+export const logout = defineOperation<{ message: string; revoked: true }>()({
   name: "auth.logout",
   summary: "Revoke the token making this request",
   access: "read",
@@ -44,7 +44,7 @@ export const listTokens = defineOperation<ApiTokenSummary[]>()({
   cli: { command: ["tokens", "list"] },
 });
 
-export const revokeToken = defineOperation<{ revoked: true }>()({
+export const revokeToken = defineOperation<{ message: string; revoked: true }>()({
   name: "tokens.revoke",
   summary: "Revoke one of your API tokens",
   access: "write",

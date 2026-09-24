@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { createApiToken, revokeApiToken } from "@/db/repos/api-tokens";
-import { toActionState } from "@/lib/action-result";
+import { runAs } from "@/api/server/run";
+import { createApiToken } from "@/db/repos/api-tokens";
+import { fromOperation, toActionState } from "@/lib/action-result";
 import { str, type ActionState } from "@/lib/forms";
 import { requireUserId } from "@/lib/session";
 
@@ -30,7 +31,7 @@ export async function createTokenAction(
 
 export async function revokeTokenAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = await toActionState(async () => revokeApiToken(await getDb(), userId, id));
+  const state = await fromOperation(() => runAs(userId, "tokens.revoke", { id }), "");
   revalidatePath("/settings");
   return state;
 }

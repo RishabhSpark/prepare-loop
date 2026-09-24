@@ -147,13 +147,13 @@ export const coreHandlers = {
 
   "auth.logout": async (ctx) => {
     await revokeTokenById(ctx.db, ctx.tokenId, ctx.now);
-    return { revoked: true as const };
+    return { message: "Signed out; this token is revoked.", revoked: true as const };
   },
 
   "tokens.list": (ctx) => listApiTokens(ctx.db, ctx.userId, ctx.now),
 
   "tokens.revoke": async (ctx, input) => {
     await revokeApiToken(ctx.db, ctx.userId, input.id, ctx.now);
-    return { revoked: true as const };
+    return { message: "Token revoked.", revoked: true as const };
   },
 } satisfies HandlerMap<"me" | "today" | "auth.logout" | "tokens.list" | "tokens.revoke">;
