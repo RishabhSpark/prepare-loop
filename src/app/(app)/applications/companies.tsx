@@ -38,7 +38,12 @@ export function CompanyFields({ company, prefix }: { company?: CompanyRow; prefi
           />
         </Field>
         <Field label="Tier" htmlFor={`${prefix}-tier`}>
-          <NativeSelect id={`${prefix}-tier`} name="tier" defaultValue={company?.tier ?? 2}>
+          <NativeSelect
+            className="w-full"
+            id={`${prefix}-tier`}
+            name="tier"
+            defaultValue={company?.tier ?? 2}
+          >
             {COMPANY_TIERS.map((t) => (
               <option key={t} value={t}>
                 {TIER_LABELS[t]}

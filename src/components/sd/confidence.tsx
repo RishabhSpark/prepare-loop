@@ -43,7 +43,7 @@ export function RatingSelect({
   placeholder?: string;
 }) {
   return (
-    <NativeSelect id={id} name={name} defaultValue={defaultValue ?? ""} required>
+    <NativeSelect className="w-full" id={id} name={name} defaultValue={defaultValue ?? ""} required>
       <option value="" disabled>
         {placeholder}
       </option>

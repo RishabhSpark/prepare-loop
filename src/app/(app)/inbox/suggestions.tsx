@@ -89,6 +89,7 @@ function EditForm({
         <>
           <Field label="Company" htmlFor="sg-company">
             <NativeSelect
+              className="w-full"
               id="sg-company"
               value={companyId}
               onChange={(e) => setCompanyId(e.target.value)}
@@ -113,6 +114,7 @@ function EditForm({
               </Field>
               <Field label="Tier" htmlFor="sg-tier">
                 <NativeSelect
+                  className="w-full"
                   id="sg-tier"
                   value={tier}
                   onChange={(e) => setTier(Number(e.target.value) as CompanyTier)}
@@ -141,6 +143,7 @@ function EditForm({
       )}
       <Field label="Stage" htmlFor="sg-stage">
         <NativeSelect
+          className="w-full"
           id="sg-stage"
           value={stage}
           onChange={(e) => setStage(e.target.value as typeof stage)}

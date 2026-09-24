@@ -28,7 +28,14 @@ function TimeZoneSelect({ value }: { value: string | null }) {
   const initial = value ?? (detected || "UTC");
   const zones = TIME_ZONES.includes(initial) ? TIME_ZONES : [initial, ...TIME_ZONES];
   return (
-    <NativeSelect id="timeZone" name="timeZone" key={initial} defaultValue={initial} required>
+    <NativeSelect
+      className="w-full"
+      id="timeZone"
+      name="timeZone"
+      key={initial}
+      defaultValue={initial}
+      required
+    >
       {zones.map((tz) => (
         <option key={tz} value={tz}>
           {tz.replaceAll("_", " ")}

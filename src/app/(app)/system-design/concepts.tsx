@@ -107,7 +107,7 @@ function ReviewControl({ concept }: { concept: ConceptRow }) {
           aria-label={`Confidence after reviewing ${concept.name}`}
           value={confidence}
           onChange={(e) => setConfidence(e.target.value)}
-          className="h-8"
+          className="w-full"
         >
           {[1, 2, 3, 4, 5].map((i) => (
             <option key={i} value={i}>
