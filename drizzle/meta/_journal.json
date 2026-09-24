@@ -85,6 +85,13 @@
       "when": 1790243928008,
       "tag": "0011_mock_interviews",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1790244003757,
+      "tag": "0012_offers",
+      "breakpoints": true
     }
   ]
 }

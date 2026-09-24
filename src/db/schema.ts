@@ -522,3 +522,24 @@ export const mockInterviews = sqliteTable(
   },
   (t) => [index("mock_interviews_user_date_idx").on(t.userId, t.date)],
 );
+
+export const offers = sqliteTable(
+  "offers",
+  {
+    id: id(),
+    userId: userId(),
+    applicationId: text("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    currency: text("currency").notNull(),
+    base: integer("base").notNull(),
+    bonus: integer("bonus").notNull().default(0),
+    equityTotal: integer("equity_total").notNull().default(0),
+    equityVestingYears: integer("equity_vesting_years").notNull().default(0),
+    signOn: integer("sign_on").notNull().default(0),
+    otherNotes: text("other_notes").notNull().default(""),
+    deadlineDate: text("deadline_date"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("offers_application_uq").on(t.applicationId)],
+);
