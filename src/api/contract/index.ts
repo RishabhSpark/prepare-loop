@@ -2,6 +2,7 @@ import * as core from "./core";
 import * as dsa from "./dsa";
 import * as dsaWrites from "./dsa-writes";
 import * as insight from "./insight";
+import * as insightWrites from "./insight-writes";
 import * as jobs from "./jobs";
 import * as jobsWrites from "./jobs-writes";
 import * as sd from "./sd";
@@ -64,6 +65,7 @@ export const OPERATIONS = [
   insight.showPlan,
   insight.showSettings,
   insight.search,
+  ...Object.values(insightWrites).filter(isOperation),
 ] as const;
 
 export type AnyOperation = (typeof OPERATIONS)[number];

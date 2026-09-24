@@ -93,12 +93,12 @@ export function scheduleMessage(
   if (!p) return "Logged.";
   if (p.status === "mastered") {
     return p.nextReviewDate
-      ? `${p.title}: mastered — maintenance check on ${p.nextReviewDate}.`
-      : `${p.title}: mastered — it leaves the review queue.`;
+      ? `Logged ${p.title}. Mastered — maintenance check on ${p.nextReviewDate}.`
+      : `Logged ${p.title}. Mastered — it leaves the review queue.`;
   }
   return p.nextReviewDate
-    ? `${p.title}: next review on ${p.nextReviewDate}.`
-    : `${p.title}: logged.`;
+    ? `Logged ${p.title}. Next review on ${p.nextReviewDate}.`
+    : `Logged ${p.title}.`;
 }
 
 export const dsaWriteHandlers = {
@@ -229,8 +229,8 @@ export const dsaWriteHandlers = {
     return {
       message:
         added === 0
-          ? `Following "${l.title}". You already had every question.`
-          : `Following "${l.title}". Added ${plural(added, "question")} to your backlog${alreadyHad ? ` (${alreadyHad} you already had)` : ""}.`,
+          ? "Following. You already had every question."
+          : `Following. Added ${plural(added, "question")} to your backlog${alreadyHad ? ` (${alreadyHad} you already had)` : ""}.`,
       id: l.id,
       added,
       alreadyHad,

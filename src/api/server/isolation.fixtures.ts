@@ -132,4 +132,19 @@ export const ISOLATION_FIXTURES: Record<OperationName, IsolationFixture> = {
   "plan.show": () => ({ date: "2026-09-24" }),
   "settings.show": () => ({}),
   search: () => ({ text: "a" }),
+  "plan.done": (o) => ({ task: o.planItemId }),
+  "plan.skip": (o) => ({ task: o.planItemId }),
+  "plan.reopen": (o) => ({ task: o.planItemId }),
+  "plan.regenerate": () => ({ budget: 60 }),
+  "weekly.reflect": () => ({ week: "2026-09-24", toImprove: "probe" }),
+  "settings.set": () => ({ dailyNewProblemGoal: 7 }),
+  "backup.export": () => ({}),
+  "backup.import": () => ({
+    backup: JSON.stringify({
+      app: "offer-loop",
+      version: 1,
+      exportedAt: "2026-09-24T00:00:00Z",
+      data: {},
+    }),
+  }),
 };
