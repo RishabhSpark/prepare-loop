@@ -14,7 +14,7 @@ See [`docs/vision.md`](docs/vision.md), [`docs/plan.md`](docs/plan.md) and
 | ----- | ------------------------------------------------------------------------ | ----- |
 | 1     | Setup, schema, login, onboarding, settings, patterns, DSA problem CRUD   | Done  |
 | 2     | Attempts, timer, spaced-repetition scheduling, revision queue            | Done  |
-| 3     | System design concepts and practice log                                  | —     |
+| 3     | System design concepts and practice log                                  | Done  |
 | 4     | Companies, applications kanban, contacts, follow-ups, interviews         | —     |
 | 5     | Daily planner, Today page, dashboard, weekly review                      | —     |
 | 6     | Stories, mocks, offers, JSON export/import                               | —     |
