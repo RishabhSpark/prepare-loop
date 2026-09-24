@@ -18,6 +18,13 @@ import { makeStyle, table, type Style } from "./format";
 import type { Io } from "./io";
 import { render } from "./render";
 import { installSkill, skillDir, skillState } from "./skill";
+import {
+  isNewer,
+  latestVersion,
+  PACKAGE_NAME,
+  startUpdateCheck,
+  updateChecksEnabled,
+} from "./update-check";
 import { CLI_VERSION } from "./version";
 
 type GlobalOptions = {
@@ -33,6 +40,16 @@ type Runtime = { io: Io; style: Style; opts: GlobalOptions; target: Target };
 
 /** Parses argv, runs the command and returns the exit code. Never calls process.exit. */
 export async function run(argv: string[], io: Io): Promise<number> {
+  const updateNotice =
+    updateChecksEnabled(io, argv.includes("--json")) && argv[0] !== "upgrade"
+      ? startUpdateCheck(io)
+      : null;
+  const code = await runCommand(argv, io);
+  await updateNotice?.();
+  return code;
+}
+
+async function runCommand(argv: string[], io: Io): Promise<number> {
   let json = argv.includes("--json");
   const program = buildProgram(io);
   try {
@@ -407,6 +424,46 @@ function addAccountCommands(program: Command, io: Io) {
       const data = { path: target, state: await skillState(target) };
       if (rt.opts.json) io.stdout(JSON.stringify({ ok: true, data }, null, 2) + "\n");
       else io.stdout(`${target} (${data.state})\n`);
+    });
+
+  program
+    .command("upgrade")
+    .description("Update the CLI to the latest version on npm (and the installed skill with it)")
+    .option("--check", "only say whether a newer version exists")
+    .exitOverride()
+    .action(async (options: { check?: boolean }, command: Command) => {
+      const rt = runtime(io, command);
+      const latest = await latestVersion(io, 10_000);
+      if (!latest)
+        throw new CliError("unreachable", "Couldn't reach the npm registry to check for updates");
+      const newer = isNewer(latest, CLI_VERSION);
+      const report = (data: Record<string, unknown>, text: string) => {
+        if (rt.opts.json) io.stdout(JSON.stringify({ ok: true, data }, null, 2) + "\n");
+        else if (!rt.opts.quiet) io.stdout(text + "\n");
+      };
+      if (!newer || options.check) {
+        report(
+          { current: CLI_VERSION, latest, updateAvailable: newer, upgraded: false },
+          newer
+            ? `offerloop ${latest} is available (you have ${CLI_VERSION}).`
+            : `offerloop ${CLI_VERSION} is up to date.`,
+        );
+        return;
+      }
+      const code = await io.exec("npm", ["install", "--global", `${PACKAGE_NAME}@${latest}`]);
+      if (code !== 0) {
+        throw new CliError(
+          "upgrade_failed",
+          `npm install failed (exit ${code}). Try: npm install -g ${PACKAGE_NAME}@latest`,
+        );
+      }
+      // The new version carries its own copy of the skill; refresh an installed one.
+      const skillInstalled = (await skillState(skillDir(io))) !== "missing";
+      if (skillInstalled) await io.exec("offerloop", ["skill", "install", "--quiet"]);
+      report(
+        { current: latest, previous: CLI_VERSION, upgraded: true, skillUpdated: skillInstalled },
+        `Upgraded offerloop ${CLI_VERSION} → ${latest}${skillInstalled ? " and refreshed the agent skill" : ""}.`,
+      );
     });
 
   const profile = program

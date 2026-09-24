@@ -60,6 +60,14 @@ Revoke one of your API tokens. Changes data.
 
 - `id`: Token id (see tokens list)
 
+## `offerloop upgrade`
+
+Update the CLI to the latest version on npm (and the installed skill with it).
+
+| Flag | Meaning |
+| --- | --- |
+| `--check` | only say whether a newer version exists |
+
 ## `offerloop whoami`
 
 Who you're signed in as, your time zone and today's date. Reads only.

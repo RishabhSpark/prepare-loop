@@ -45,5 +45,11 @@ const code = await run(process.argv.slice(2), {
   hostname,
   homedir,
   platform: process.platform,
+  exec: (command, args) =>
+    new Promise((resolve) => {
+      const child = spawn(command, args, { stdio: "inherit", shell: process.platform === "win32" });
+      child.on("error", () => resolve(127));
+      child.on("exit", (code) => resolve(code ?? 1));
+    }),
 });
 process.exitCode = code;

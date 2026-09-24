@@ -50,6 +50,7 @@ const silentIo: Io = {
   hostname: () => "docs",
   homedir: () => "/",
   platform: "linux",
+  exec: async () => 0,
 };
 
 function leaves(cmd: Command, path: string[] = []): { path: string[]; cmd: Command }[] {
