@@ -220,6 +220,44 @@ validated and gets a fresh ID, so a backup can be restored into any account, and
 file changes nothing. Sign-in details, Gmail tokens and processed-email records are never
 included.
 
+## Command line (`offerloop`)
+
+The `offerloop` CLI reads and changes your data from a terminal. It's also how an agent
+such as Claude Code works with Offer Loop. It talks to a running app over HTTP with a
+personal token, and only ever sees your own data. The design is in
+[docs/cli.md](docs/cli.md).
+
+```bash
+npm run cli:install            # build and install `offerloop` globally from this checkout
+offerloop login                # approve in the browser; dev profile → http://localhost:3000
+offerloop today                # today's plan, due revisions, follow-ups and interviews
+offerloop today --json         # the same as one JSON document, for scripts and agents
+offerloop login --profile prod --url https://offerloop.example.com
+offerloop status               # which app and account, and whether it works
+offerloop doctor               # what's wrong and how to fix it
+```
+
+- **Signing in:**
+  - `offerloop login` shows a code and opens `/cli/authorize`. Check that the code matches,
+    choose read only or read + write, and approve.
+  - Tokens last 90 days. They're stored in `~/.config/offer-loop/credentials.json`, a file
+    only you can read.
+  - To see and revoke tokens, go to **Settings → CLI access**.
+- **Profiles:** `dev` (localhost) is the default. Add others with `--profile <name> --url …`
+  and switch with `offerloop profile use <name>`. `OFFERLOOP_URL` and `OFFERLOOP_TOKEN`
+  override both.
+- **Output and exit codes:** `--json` prints `{ "ok": true, "data": … }`, or
+  `{ "ok": false, "error": { "code", "message" } }` on failure. The exit codes are:
+
+  | Exit code | Meaning |
+  | --- | --- |
+  | 0 | success |
+  | 2 | invalid input |
+  | 3 | not found |
+  | 4 | not signed in, or not allowed |
+  | 5 | the app is unreachable |
+  | 1 | anything else |
+
 ## Keyboard shortcuts
 
 Press `?` anywhere for the full list.
@@ -255,7 +293,9 @@ Google/GitHub OAuth, dnd-kit for the board, and Vitest for tests.
 | `npm test`            | Run the Vitest suite once (database tests on SQLite)  |
 | `npm run test:pg`     | The same suite with database tests on Postgres        |
 | `npm run test:watch`  | Vitest in watch mode                                  |
-| `npm run test:e2e`    | Browser smoke test (needs `npm run build` first)      |
+| `npm run test:e2e`    | Browser smoke test (needs `npm run build` and `npm run cli:build` first) |
+| `npm run cli:build`   | Build the `offerloop` CLI into `cli/dist`             |
+| `npm run cli:install` | Build the CLI and install it globally                 |
 | `npm run format`      | Format with Prettier (`format:check` to verify only)  |
 | `npm run db:generate` | Generate SQLite and Postgres migrations after a schema edit |
 | `npm run db:migrate`  | Apply pending SQLite migrations (`:pg` for Postgres)  |
