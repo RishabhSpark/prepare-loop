@@ -1,3 +1,5 @@
-export default function Home() {
-  return <main className="p-8 text-2xl font-semibold">Offer Loop</main>;
+import { ComingSoon } from "@/components/coming-soon";
+
+export default function TodayPage() {
+  return <ComingSoon title="Today" phase={5} />;
 }
