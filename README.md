@@ -232,6 +232,7 @@ Google/GitHub OAuth, dnd-kit for the board, and Vitest for tests.
 | `npm run typecheck`   | Generate Next.js route types, then run `tsc --noEmit` |
 | `npm test`            | Run the Vitest suite once                             |
 | `npm run test:watch`  | Vitest in watch mode                                  |
+| `npm run test:e2e`    | Browser smoke test (needs `npm run build` first)      |
 | `npm run format`      | Format with Prettier (`format:check` to verify only)  |
 | `npm run db:generate` | Generate a new SQL migration after editing the schema |
 | `npm run db:migrate`  | Apply pending migrations to `DATABASE_URL`            |
@@ -251,6 +252,23 @@ npm test
   read or change another user's data, and a backup round-trip test.
 - **External services** (Google OAuth, Gmail, the language model) are tested with mocked
   `fetch`, including rate limits, token expiry and unparseable replies.
+
+- **Browser smoke test** (`e2e/`, Playwright) runs the production build against a
+  throwaway database with a test user signed in directly (no OAuth needed). It completes
+  onboarding, loads every page, runs the add-problem → log-attempt flow, and fails on
+  server errors, error boundaries or console errors. Locally: `npx playwright install
+  chromium` once, then `npm run build && npm run test:e2e`.
+
+### Continuous integration
+
+GitHub Actions runs on every pull request and push to `main`:
+
+- **CI** (`.github/workflows/ci.yml`): lint, typecheck, format check, unit tests, a
+  migration drift check (fails if `src/db/schema.ts` changed without `npm run
+  db:generate`), the production build, and the browser smoke test (the Playwright report
+  is uploaded if it fails).
+- **Security audit** (`.github/workflows/security.yml`): `npm audit` on production
+  dependencies, failing only on **critical** advisories. It also runs every Monday.
 
 ### Project layout
 
