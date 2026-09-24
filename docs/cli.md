@@ -73,7 +73,7 @@ From the registry:
 | API             | `POST /api/v1/ops/<name>`: validated input, handler call, typed JSON response    |
 | Web UI          | Server actions call the **same handlers** (see 2.2)                             |
 | CLI             | Commands, flags, help text and examples, generated from `cli` + the zod schemas  |
-| Skill           | `skills/offer-loop/reference.md`, generated (commands, flags, examples)          |
+| Skill           | `skills/offer-loop/references/commands.md`, generated        |
 | Humans          | `docs/cli-reference.md` (generated) and `GET /api/v1/manifest` (JSON Schema)     |
 
 The API is RPC style (`/ops/applications.create`) rather than REST resources: one route
@@ -151,6 +151,44 @@ copy-pasting of secrets. It also works over SSH: the URL and code are printed.
   opens the URL; everything after that (sync, review, approve) works from the CLI.
 - **Initial sign-up / onboarding.** The CLI tells you to finish onboarding in the browser if
   it hasn't happened yet.
+
+### 3.4 Your data only: how writes stay scoped to the signed-in user
+
+A token acts for exactly one user, and nothing a client sends can change which user that is.
+
+1. **Identity comes only from the token.**
+   - The dispatcher resolves `Authorization: Bearer …` to a user id on the server: hash
+     lookup, then the checks for not revoked, not expired and user still exists.
+   - It passes that id to the handler as `ctx.userId`.
+2. **No operation accepts a user id.**
+   - Every input schema is `.strict()`, so a `userId` (or any unknown field) in a request is
+     rejected with `400`, not ignored.
+   - Handlers never read a user id from input.
+3. **Every query is scoped.**
+   - Handlers only call repository functions, and those already take `userId` and filter on
+     it in every `select`, `update` and `delete`.
+   - Handlers get no raw database access beyond what the repositories expose.
+4. **References are checked for ownership.**
+   - Any id in the input (application, company, problem, pattern, story, interview…) is
+     loaded with the caller's user id before it's used.
+   - Another user's id behaves exactly like a missing one: `404 not_found`, with no hint that
+     it exists.
+   - This covers links too: you can't attach your story to someone else's interview.
+5. **Device approval binds to the browser session.** The token is issued to whoever is signed
+   in on `/cli/authorize` when they press Approve. The CLI never names a user.
+6. **Search, lists and the manifest only ever return the caller's data.** Backup export is the
+   caller's data only, and restore only replaces the caller's data (as today).
+7. **Automatic isolation tests:**
+   - A test in CI walks the whole operation registry.
+   - For every operation, it seeds data for Alice and Bob, then calls the operation as Bob
+     with Alice's ids.
+   - The call must return `not_found` (or an empty result), and Alice's rows must be
+     byte-identical afterwards.
+   - Each operation must provide a fixture for this test. A new operation without one fails
+     CI, so isolation can't be forgotten.
+   - It also runs every operation with an extra `userId` field and expects `400`.
+8. **Read tokens can't write.** Access is checked in the dispatcher before the handler runs.
+   Destructive operations additionally require `confirm: true`.
 
 ## 4. The CLI
 
@@ -284,35 +322,88 @@ copy-pasting of secrets. It also works over SSH: the URL and code are printed.
 | `skill install [--project]` | Install the skill (section 5) |
 | `completion bash\|zsh\|fish` | Shell completion |
 
-### 4.3 Packaging and install
+### 4.3 Packaging, publishing and upgrading
 
-- **Where it lives:** `cli/` in this repo, a separate package (`offer-loop-cli`, binary
-  `offerloop`), written in TypeScript.
-- **Build:** tsup bundles it into a single file, including the shared contract.
-- **Libraries:** commander (parsing) and zod (validation, shared with the app).
-- **Requires:** Node 22.
-- **Install:** `npm run cli:install` builds it and runs `npm install -g ./cli`. Afterwards
-  `offerloop` is on your PATH.
-- **Updating:** `git pull && npm run cli:install`. The version check (4.1) tells you when to.
-- **Distribution:** publishing to npm is possible later, but not planned.
+- **Package:** `cli/` in this repo, published to the public npm registry as **`offerloop`**.
+  - The name is currently unclaimed and matches the binary.
+  - The package ships the bundled CLI (a single file built with tsup: commander + zod + the
+    shared contract) and the skill directory.
+  - `files` in `package.json` is a whitelist, so no source, tests or env files are published.
+  - Requires Node 22 or later.
+- **Install:** `npm install -g offerloop` (or `npx offerloop …`). From a checkout without
+  npm, `npm run cli:install` builds and installs the local copy.
+- **Versions:** semver, separate from the app.
+  - The CLI knows which API contract versions it speaks.
+  - The app reports its own contract version in every response.
+- **Upgrade:**
+  - `offerloop upgrade` runs `npm install -g offerloop@latest` and then reinstalls the skill.
+  - Once a day the CLI checks the npm registry (cached, never blocking, off with
+    `OFFERLOOP_NO_UPDATE_CHECK=1`) and prints a single line when a newer version exists.
+  - If the app's contract is newer than the CLI supports, the CLI says to upgrade and stops
+    instead of misbehaving.
+- **Releasing:** automated with release-please (section 8). You never bump versions by hand:
+  1. Commits that touch the CLI or the contract use conventional messages (`feat(cli): …`,
+     `fix(cli): …`), which this repo already does.
+  2. release-please keeps a **release PR** open with the next version and a generated
+     `cli/CHANGELOG.md`.
+  3. Merging that PR tags `cli-vX.Y.Z`, creates a GitHub Release and publishes to npm.
+- **What you'll need to add:** one GitHub secret, `NPM_TOKEN` (a granular npm token with
+  publish rights for `offerloop`). Everything else is in place. After the first publish you
+  can switch npm to *trusted publishing* (OIDC from GitHub Actions) and delete the secret; the
+  workflow supports both.
+- **Note on provenance:** npm provenance attestations need a **public** source repository.
+  While this repo is private, the workflow publishes without `--provenance`, and turns it on
+  automatically if the repo becomes public. The published CLI's code is public on npm either
+  way. It contains no secrets, and a CI check (`npm pack --dry-run` against the whitelist)
+  guarantees that.
 
 ## 5. The skill
 
-- **What:** `skills/offer-loop/` in the repo:
-  - `SKILL.md`: when to use it, rules, core workflows.
-  - `reference.md`: generated command reference.
-  - `workflows.md`: longer recipes.
-- **Installing:** `offerloop skill install` copies it to `~/.claude/skills/offer-loop`, so it
-  works from any directory. `--project` installs into the current project's
-  `.claude/skills` instead.
-- **Staying current:** the CLI reinstalls the skill when its version changes, so the two
-  never drift apart.
+It follows the [Agent Skills specification](https://agentskills.io/specification), and lives
+in `skills/offer-loop/`. The package includes it, so `offerloop skill install` works anywhere.
 
-**Triggers** (`description` in the frontmatter): interview prep, DSA practice, revision,
-system design, job applications, recruiters, interviews, STAR stories, offers, "what should I
-do today", pace, streak.
+```
+skills/offer-loop/
+├── SKILL.md                    short: when to use, setup check, rules, which reference to open
+└── references/
+    ├── commands.md             GENERATED from the registry: every command, flag, example
+    ├── workflows.md            recipes: daily briefing, logging, interview prep, stories, inbox
+    ├── data-model.md           what problems, patterns, stages, rounds, confidence etc. mean
+    └── troubleshooting.md      exit codes, login, unreachable app, version mismatch
+```
 
-**Rules the skill teaches:**
+**Following the spec:**
+
+- **Frontmatter:**
+  - `name: offer-loop`, which matches the directory.
+  - `description` (under 1024 characters) says what it does and when to use it, with trigger
+    words: interview prep, DSA, revision, system design, applications, recruiters,
+    interviews, STAR stories, offers, "what should I do today", pace, streak.
+  - `compatibility`: "Requires the offerloop CLI (npm install -g offerloop) and a running
+    Offer Loop app".
+  - `metadata`: `{ version, cli-version-min }`.
+  - `allowed-tools: Bash(offerloop:*)`, so the agent can run the CLI without approving every
+    call where the harness supports it.
+- **Size:**
+  - The `SKILL.md` body stays well under the spec's 500 lines, or about 5,000 tokens (target
+    under 150 lines).
+  - Detail lives in `references/`, one level deep, loaded only when a task needs it.
+- **No `scripts/`.**
+  - Everything the agent runs is the CLI itself; `offerloop doctor --json` is the "check
+    setup" script.
+  - A script would duplicate CLI behaviour and drift from it.
+  - If a need shows up later (for example, a formatter for weekly summaries), it goes in
+    `scripts/` with its dependencies stated.
+- **No `assets/`** for now. A STAR story template may be added to `assets/` if it's useful.
+- **Validation:** CI runs the reference validator `skills-ref validate skills/offer-loop` and
+  checks that `references/commands.md` matches the generated output.
+
+**Installing:** `offerloop skill install` copies the skill to `~/.claude/skills/offer-loop`,
+which is available in every project. `--project` installs into `./.claude/skills` instead.
+`offerloop upgrade` reinstalls it, and `offerloop doctor` warns if the installed skill is older
+than the CLI.
+
+**What SKILL.md says** (the rules; the details are in the references):
 
 - **Output and orientation:** always pass `--json`. Start with `offerloop today --json` to
   learn the date, time zone and state.
@@ -322,21 +413,19 @@ do today", pace, streak.
   then report exactly what changed (ids, new stage, next review date).
 - **Always confirm first** for deletes, `backup import`, bulk imports and anything that
   touches more than 3 records. Show what will happen, then pass `--yes`.
-- **Never** print or ask for tokens, edit `~/.config/offer-loop`, or hit the API with curl.
+- **Never** print or ask for tokens, edit `~/.config/offer-loop`, or call the API directly.
   Only the CLI.
 - **Auth errors (exit 4):** run `offerloop login`, show the user the URL and code, and wait.
-- **Unreachable app (exit 5):** tell the user to start the app (`npm run dev` or
-  `docker compose up`). Don't retry in a loop.
-- **Missing features:** if the CLI can't do something, say so. Don't work around it by editing
-  files or the database.
+- **Unreachable app (exit 5):** tell the user to start the app. Don't retry in a loop.
+- **Missing features:** if the CLI can't do something, say so. Don't work around it.
 
-**Workflows it documents** (examples of what it can answer):
+**Workflows in `references/workflows.md`** (examples of what it can answer):
 
 | You say | The agent does |
 | --- | --- |
 | "What should I do today?" | `today` → summarises the plan, due revisions, follow-ups and interviews; flags the pace warning |
 | "Log two sum, solved it clean in 25" | `search` → `attempt <id> clean --minutes 25` → reports the next review date and whether the plan task was ticked |
-| "Add Stripe backend role, referral from Priya, applied today" | `companies list`/`search` (creates Stripe after asking if new) → `applications add` → offers to add Priya as a contact |
+| "Add Stripe backend role, referral from Priya, applied today" | `search` (creates Stripe after asking if new) → `applications add` → offers to add Priya as a contact |
 | "Stripe onsite Friday, prep me" | `interviews add` (if missing) → `interviews show` → patterns to revise, due problems in those patterns, stories linked or suggested by tag, checklist items |
 | "Turn this into a STAR story: …" | Drafts the four fields, shows them, then `stories add` with tags |
 | "Which companies went quiet?" | `applications list --json` → stale applications and due follow-ups |
@@ -348,66 +437,91 @@ do today", pace, streak.
 "Constantly maintained as each thing is built" becomes CI failures, not a convention:
 
 1. **Parity test:**
-   - A test lists every exported server action (`src/app/**/*actions.ts`) and every API
-     route.
-   - Each must map to an operation or sit on a short, reasoned allowlist (e.g. the Gmail
-     OAuth callback, `saveSettingsAction` if it's split).
+   - Every exported server action (`src/app/**/*actions.ts`) and API route must map to an
+     operation, or sit on a short allowlist with a reason (for example the Gmail OAuth
+     callback).
    - A new UI mutation without an operation fails CI.
-2. **Handler coverage:** every contract has a handler, enforced at compile time
-   (`satisfies HandlerMap`). Every operation has at least one CLI command, enforced by a test.
+2. **Handler, CLI and isolation coverage:**
+   - Every contract has a handler, enforced at compile time.
+   - Every operation has a CLI command and a user-isolation fixture (3.4), enforced by tests.
 3. **Generated docs drift check:**
-   - `npm run cli:docs` regenerates `skills/offer-loop/reference.md` and
+   - `npm run cli:docs` regenerates `skills/offer-loop/references/commands.md` and
      `docs/cli-reference.md`.
-   - CI fails if they're out of date, the same way as the migration drift check.
-4. **CLI end-to-end in CI:**
+   - CI fails if they're stale, the same way as the migration drift check.
+4. **Skill validation:** `skills-ref validate` against the spec.
+5. **CLI end-to-end:**
    - Runs on both databases, in the existing e2e job.
-   - Starts the built app, seeds a user and token, then drives the real `offerloop` binary:
-     add → list → move → attempt → delete, `--json` shape, exit codes, the auth failure.
-5. **Contract version:**
-   - A hash of the registry is part of the manifest.
-   - Changing an operation's input or output without bumping the contract version fails a
-     test.
-   - The CLI uses that version for the compatibility check.
-6. **Repo rules:**
-   - An `AGENTS.md` section: "Adding a feature? Add or extend an operation, a CLI command
-     and a skill workflow if it's chat-worthy."
+   - Drives the real built `offerloop` binary against the built app: login with a seeded
+     token, add, list, move, attempt, delete, the `--json` shape, exit codes, auth failure,
+     and a cross-user attempt.
+6. **Contract version:** a hash of the registry is committed. Changing any operation's input
+   or output without bumping the contract version fails a test.
+7. **Package contents:** `npm pack --dry-run` must match the whitelist (no source maps with
+   sources, no `.env`, no tests).
+8. **Repo rules:**
+   - An `AGENTS.md` section: "Adding a feature? Add or extend an operation, its isolation
+     fixture, a CLI command, and a skill workflow if it's chat-worthy."
    - A PR template checkbox for the same.
 
 ## 7. Phases
 
 Each phase gets its own issue, branch and PR, and is merged when CI is green, back to back,
-without stopping once you approve this plan.
+once you approve this plan.
 
 | # | Phase | What ships | Done when |
 | --- | --- | --- | --- |
-| 1 | **API foundation and tokens** | `api_tokens` and `device_codes` (both databases, migrations), token hashing and checks, `/api/v1` dispatcher, error model, rate limit, manifest, Settings → CLI access (create, list, revoke), first operations `me` and `today` | Tests: token lifecycle, scopes, expiry, revocation, rate limit, cross-user isolation |
-| 2 | **CLI core** | `cli/` package, generated command tree, config and profiles, device login, `whoami`, `status`, `doctor`, `today`, output and exit-code conventions, `--json`, `cli:install`, CLI e2e job in CI | `offerloop login && offerloop today` works against a real app on SQLite and Postgres |
-| 3 | **Read operations** | Every list and show above, `revision`, `stats`, `weekly`, `questions`, `search`, name resolution | Unit tests per operation, e2e sample |
-| 4 | **Write operations and one code path** | Every add, update, move, log and delete, `inbox`, `backup`, `settings set`; server actions refactored to call the same handlers; destructive confirmation | Existing UI tests unchanged and green; parity test passes with an empty allowlist apart from browser-only items |
-| 5 | **Skill** | `skills/offer-loop` (SKILL.md, workflows, generated reference), `offerloop skill install`, README "Chat with your data" section | Scripted walkthrough of the workflow table against a seeded app |
-| 6 | **Guardrails** | Parity test, docs drift check, contract-version test, AGENTS.md rule, PR template | Deliberately adding an unmapped server action fails CI |
+| 1 | **API foundation, tokens, isolation** | `api_tokens` and `device_codes` (both databases, migrations), token hashing and checks, `/api/v1` dispatcher with strict inputs, error model, rate limit, manifest, Settings → CLI access, first operations `me` and `today`, isolation test harness | Tests: token lifecycle, access levels, expiry, revocation, rate limit, isolation suite |
+| 2 | **CLI core** | `cli/` package, generated command tree, config and profiles, device login, `whoami`, `status`, `doctor`, `today`, output and exit codes, `--json`, `cli:install`, CLI e2e in CI | `offerloop login && offerloop today` works on SQLite and Postgres |
+| 3 | **Read operations** | Every list and show, `revision`, `stats`, `weekly`, `questions`, `search`, name resolution | Unit and isolation tests per operation |
+| 4 | **Write operations and one code path** | Every add, update, move, log and delete, `inbox`, `backup`, `settings set`; server actions call the same handlers; destructive confirmation | UI tests unchanged and green; parity test passes |
+| 5 | **Skill** | `skills/offer-loop` per the spec, generated `commands.md`, `skill install`, README "Chat with your data" | `skills-ref validate` passes; scripted walkthrough of the workflows against a seeded app |
+| 6 | **Release and upgrade** | npm package metadata, `upgrade` command and update check, release-please config, publish workflow (dry-run until `NPM_TOKEN` exists), pack check | Release PR appears; publish job runs in dry-run mode and is green |
+| 7 | **Guardrails and workflows** | Parity test, docs drift, contract-version test, AGENTS.md rule, PR template, the new workflows in section 8 | Deliberately adding an unmapped server action fails CI |
 
-## 8. Out of scope (for now)
+## 8. GitHub Actions
+
+**New or changed:**
+
+| Workflow | Trigger | What it does | Secrets |
+| --- | --- | --- | --- |
+| `ci.yml` (extended) | PRs, pushes to main | Adds a CLI build and unit tests, CLI e2e on SQLite and Postgres, isolation suite, docs drift, `skills-ref validate`, pack check | none |
+| `release-cli.yml` (new) | Push to main | release-please maintains the CLI release PR. When that PR merges: build, test, `npm publish`, tag and GitHub Release. **Skips the publish with a notice if `NPM_TOKEN` isn't set**, so it's safe to merge before you add the secret. | `NPM_TOKEN` (you add it) |
+| `security.yml` (extended) | PRs, pushes, weekly | Also audits the CLI package's dependencies (critical only, same policy as today) | none |
+| `delete-merged-branch.yml` (new, optional) | PR closed as merged | Deletes the PR's branch using the built-in `GITHUB_TOKEN`. Fixes the leftover-branches chore, since this session can't delete branches. | none |
+| `docker-image.yml` (new, optional) | App release tag or manual | Builds the existing Dockerfile and pushes `ghcr.io/rishabhspark/offer-loop`, so a server can run the app with `docker pull` instead of building. | none (`GITHUB_TOKEN`) |
+
+**Repo settings you'd change** (one-time clicks, not secrets):
+
+- Settings → Actions → General → Workflow permissions: allow GitHub Actions to **create and
+  approve pull requests**. release-please needs this to open its release PR.
+- Settings → Secrets and variables → Actions: add `NPM_TOKEN` when you're ready.
+- Optional: turn on "Automatically delete head branches", which makes
+  `delete-merged-branch.yml` unnecessary.
+
+## 9. Out of scope (for now)
 
 - An MCP server. The CLI plus skill covers Claude Code. If you later want Claude Desktop or
   claude.ai to reach the data without a shell, `offerloop mcp` could expose the same registry
   over stdio. The registry design makes this a small add-on.
 - Offline or direct-database mode.
-- Publishing to npm.
 - Multiple accounts per token.
 - Webhooks.
 
-## 9. Open decisions
+## 10. Open decisions
 
 1. **Where does the app run while you chat?**
-   - If only on your laptop, the default URL is `http://localhost:3000` and everything above
-     works with Claude Code on the same machine.
-   - A cloud Claude Code session (like this one) can't reach your laptop's localhost. That
-     needs a deployed instance or a tunnel.
+   - Laptop only: the default URL is `http://localhost:3000`, and it works with Claude Code
+     on the same machine.
+   - A cloud Claude Code session can't reach your laptop's localhost. That needs a deployed
+     instance or a tunnel.
 2. **Token lifetime:** 90 days, renewed by `login` (recommended), or no expiry.
 3. **How much the agent does without asking:** the recommendation is in section 5 (just do
-   single creates, logs and moves; always confirm deletes, imports and restores).
-   Alternatively: confirm every write.
-4. **Question bank:** it's a fixed preset list today, so "add questions" from chat would log
-   *practice* against a question, or add DSA problems. Do you also want **your own system
-   design questions** (a small table plus UI plus CLI)? If yes, it slots into phase 4.
+   single creates, logs and moves; always confirm deletes, imports and restores), or confirm
+   every write.
+4. **Your own system design questions:** add a small table, UI and CLI in phase 4, or keep
+   the fixed question bank.
+5. **npm package name:** `offerloop` (recommended; free today, matches the command). Unscoped
+   names can be claimed by anyone before we publish; a scope such as `@<your-npm-user>/offerloop`
+   avoids that but needs your npm username.
+6. **Optional workflows:** `delete-merged-branch.yml` and `docker-image.yml`. Yes or no to
+   each.
