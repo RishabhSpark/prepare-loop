@@ -18,7 +18,7 @@ See [`docs/vision.md`](docs/vision.md), [`docs/plan.md`](docs/plan.md) and
 | 4     | Companies, applications kanban, contacts, follow-ups, interviews         | Done  |
 | 5     | Daily planner, Today page, dashboard, weekly review                      | Done  |
 | 6     | Stories, mocks, offers, JSON export/import                               | Done  |
-| 7     | Gmail sync (read-only, suggestions only)                                 | —     |
+| 7     | Gmail sync (read-only, suggestions only)                                 | Done  |
 | 8     | Polish                                                                   | —     |
 
 ## How revision scheduling works
@@ -72,7 +72,7 @@ The logic lives in `src/core/planner.ts` and `src/core/pace.ts`, both covered by
 **Settings → Backup** downloads all your data as one JSON file (`/api/export`) and
 restores from such a file. Restoring **replaces** everything in your account. Every row
 is validated and gets a fresh ID, so a backup can be restored into any account, and a
-bad file changes nothing. Sign-in details and email tokens are never included.
+bad file changes nothing. Sign-in details, Gmail tokens and processed-email records are never included.
 
 ## Tech stack
 
@@ -109,6 +109,10 @@ All secrets live in `.env.local`, which is git-ignored. Never commit it.
 | `AUTH_GOOGLE_SECRET` | with the ID       | Google OAuth client secret.                                                                  |
 | `AUTH_GITHUB_ID`     | one provider min. | GitHub OAuth app client ID.                                                                  |
 | `AUTH_GITHUB_SECRET` | with the ID       | GitHub OAuth app client secret.                                                              |
+| `ENCRYPTION_KEY`     | for email sync    | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts Gmail tokens at rest.          |
+| `LLM_BASE_URL`       | for email sync    | Base URL of an OpenAI-compatible chat-completions API, e.g. `https://opencode.ai/zen/v1`.     |
+| `LLM_API_KEY`        | for email sync    | API key for that endpoint.                                                                   |
+| `LLM_MODEL`          | for email sync    | Model name to use for reading emails.                                                        |
 
 The sign-in page only shows providers whose ID and secret are both set.
 
@@ -139,6 +143,52 @@ When deploying somewhere other than `localhost`, also set `AUTH_URL` to your sit
 
 If the same email address is used with both providers, sign in with whichever you used
 first. Accounts are not linked automatically.
+
+## Email sync (Gmail, read-only)
+
+The **Email inbox** page can read your job-related email and *suggest* pipeline updates,
+such as "Create application: Acme, Backend Engineer, Applied on Sep 20" or "Move Acme to
+Technical screen". **Nothing is applied until you approve it**, and you can edit or
+reject each suggestion.
+
+What it does and doesn't do:
+
+- It asks Google only for `https://www.googleapis.com/auth/gmail.readonly`. It never
+  sends, deletes, labels or modifies email.
+- For each message it fetches only the From, Subject and Date headers and Gmail's short
+  snippet. Message bodies are never downloaded or stored.
+- Only the sender, subject, date and snippet go to the language model.
+- The database keeps the message ID, those headers, the snippet (up to 500 characters)
+  and the extracted fields. Messages already processed are skipped on later syncs.
+- Tokens are encrypted with `ENCRYPTION_KEY` and refreshed automatically. **Disconnect**
+  revokes them at Google.
+- Rate limits get retries with backoff. A reply the model can't parse is marked
+  "couldn't read" and doesn't stop the sync.
+
+### Setting up Gmail access
+
+Email sync uses the same Google OAuth client as sign-in, plus one extra redirect URI.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), open the project that
+   holds your login OAuth client.
+2. **APIs & Services → Library**: search for **Gmail API** and click **Enable**.
+3. **APIs & Services → OAuth consent screen**:
+   - Under scopes, add `.../auth/gmail.readonly`.
+   - While the app is in **Testing**, add every Gmail address that will connect as a
+     **test user**. `gmail.readonly` is a restricted scope, so a public app used by
+     people outside your test users needs Google's verification (a security assessment).
+     Personal or small-group use in Testing mode doesn't.
+4. **APIs & Services → Credentials**: open your OAuth client and add this authorised
+   redirect URI:
+   `http://localhost:3000/api/gmail/callback` (use your real origin when deployed, and
+   set `AUTH_URL`).
+5. Set `ENCRYPTION_KEY` and the three `LLM_*` variables in `.env.local` and restart.
+6. In the app, go to **Email inbox → Connect Gmail**, approve read-only access, then
+   click **Sync email**. How far back it looks is set in **Settings → Email sync**
+   (default 30 days).
+
+In Testing mode Google expires refresh tokens after 7 days. If sync says access expired,
+disconnect and connect again.
 
 ## Scripts
 
