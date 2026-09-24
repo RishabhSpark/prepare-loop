@@ -138,4 +138,11 @@
   html.dark {
     color-scheme: dark;
   }
+  /* Options otherwise inherit the select's text colour while the browser paints its own
+     (often white) popup, leaving light-on-white text in dark mode. */
+  option,
+  optgroup {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
 }
