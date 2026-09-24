@@ -14,10 +14,13 @@ export function pickOne<T>(
     id,
     names,
     describe,
+    partial = true,
   }: {
     id: (item: T) => string;
     names: (item: T) => string[];
     describe: (item: T) => Record<string, unknown>;
+    /** Allow a unique partial match (default). Off when a miss should mean "create one". */
+    partial?: boolean;
   },
 ): T {
   const q = query.trim().toLowerCase();
@@ -27,7 +30,9 @@ export function pickOne<T>(
   const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
   const exact = items.filter((i) => names(i).some((n) => norm(n) === q));
   const candidates =
-    exact.length > 0 ? exact : items.filter((i) => names(i).some((n) => norm(n).includes(q)));
+    exact.length > 0 || !partial
+      ? exact
+      : items.filter((i) => names(i).some((n) => norm(n).includes(q)));
   if (candidates.length === 1) return candidates[0]!;
   if (candidates.length === 0) throw new ApiError("not_found", `No ${what} matches "${query}"`);
   throw new ApiError(

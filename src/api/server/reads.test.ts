@@ -67,9 +67,14 @@ describe("read operations", () => {
     const questions = await op<Any[]>(db, token, "questions.list", { unpractised: true });
     expect(questions.length).toBeGreaterThan(10);
     expect(questions.every((q) => q.practised === 0)).toBe(true);
-    expect(questions.filter((q) => q.custom).map((q) => q.name)).toEqual(["Design a coupon system"]);
+    expect(questions.filter((q) => q.custom).map((q) => q.name)).toEqual([
+      "Design a coupon system",
+    ]);
     const companies = await op<Any[]>(db, token, "companies.list");
-    expect(companies).toEqual([expect.objectContaining({ name: "Acme", applicationCount: 1 })]);
+    expect(companies).toEqual([
+      expect.objectContaining({ name: "Acme", applicationCount: 1 }),
+      expect.objectContaining({ name: "Initech", applicationCount: 0 }),
+    ]);
   });
 
   it("resolves friendly dates and summarises the week", async () => {

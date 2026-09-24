@@ -2,18 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getDb } from "@/db/client";
-import {
-  addChecklistItem,
-  createInterview,
-  deleteChecklistItem,
-  deleteInterview,
-  setChecklistItemDone,
-  updateInterview,
-} from "@/db/repos/interviews";
-import { toActionState } from "@/lib/action-result";
-import type { ActionState } from "@/lib/forms";
-import { str } from "@/lib/forms";
+import { runAs } from "@/api/server/run";
+import { fromOperation } from "@/lib/action-result";
+import { str, type ActionState } from "@/lib/forms";
 import { interviewFromForm } from "@/lib/interview-form";
 import { requireUserId } from "@/lib/session";
 
@@ -22,11 +13,30 @@ function done(state: ActionState) {
   return state;
 }
 
+function fields(fd: FormData) {
+  const i = interviewFromForm(fd);
+  return {
+    round: i.roundType,
+    date: i.scheduledDate,
+    time: i.scheduledTime ?? "",
+    patterns: i.patternIds ?? [],
+    ...(i.durationMinutes === null || i.durationMinutes === undefined
+      ? {}
+      : { minutes: i.durationMinutes }),
+  };
+}
+
 export async function createInterviewAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const userId = await requireUserId();
+  const i = interviewFromForm(fd);
   return done(
-    await toActionState(
-      async () => await createInterview(await getDb(), userId, interviewFromForm(fd)),
+    await fromOperation(
+      () =>
+        runAs(userId, "interviews.add", {
+          application: i.applicationId,
+          ...fields(fd),
+          notes: i.feedbackNotes ?? "",
+        }),
       "Added.",
     ),
   );
@@ -38,9 +48,16 @@ export async function updateInterviewAction(
   fd: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
+  const i = interviewFromForm(fd);
   return done(
-    await toActionState(
-      async () => await updateInterview(await getDb(), userId, id, interviewFromForm(fd)),
+    await fromOperation(
+      () =>
+        runAs(userId, "interviews.update", {
+          interview: id,
+          ...fields(fd),
+          outcome: i.outcome ?? "pending",
+          feedback: i.feedbackNotes ?? "",
+        }),
       "Saved.",
     ),
   );
@@ -48,7 +65,7 @@ export async function updateInterviewAction(
 
 export async function deleteInterviewAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = await toActionState(async () => await deleteInterview(await getDb(), userId, id));
+  const state = await fromOperation(() => runAs(userId, "interviews.delete", { interview: id }));
   if (state?.error) return state;
   revalidatePath("/", "layout");
   redirect("/interviews");
@@ -61,8 +78,9 @@ export async function addChecklistItemAction(
 ): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    await toActionState(
-      async () => await addChecklistItem(await getDb(), userId, interviewId, str(fd, "text")),
+    await fromOperation(
+      () => runAs(userId, "checklist.add", { interview: interviewId, text: str(fd, "text") }),
+      "",
     ),
   );
 }
@@ -73,13 +91,11 @@ export async function setChecklistItemDoneAction(
 ): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    await toActionState(async () => await setChecklistItemDone(await getDb(), userId, id, isDone)),
+    await fromOperation(() => runAs(userId, "checklist.done", { item: id, undo: !isDone }), ""),
   );
 }
 
 export async function deleteChecklistItemAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(
-    await toActionState(async () => await deleteChecklistItem(await getDb(), userId, id)),
-  );
+  return done(await fromOperation(() => runAs(userId, "checklist.remove", { item: id }), ""));
 }

@@ -1,27 +1,35 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getDb } from "@/db/client";
-import { createContact, deleteContact, markContacted, updateContact } from "@/db/repos/contacts";
-import { toActionState } from "@/lib/action-result";
+import { runAs } from "@/api/server/run";
+import { fromOperation } from "@/lib/action-result";
 import { contactFromForm } from "@/lib/contact-form";
 import type { ActionState } from "@/lib/forms";
 import { requireUserId } from "@/lib/session";
-import { loadUserContext } from "@/lib/user-context";
 
 function done(state: ActionState) {
   if (state?.ok) revalidatePath("/", "layout");
   return state;
 }
 
+function fields(fd: FormData) {
+  const c = contactFromForm(fd);
+  const last = c.lastContactedDate ?? "";
+  return {
+    name: c.name,
+    company: c.companyId ?? "",
+    role: c.role ?? "",
+    relationship: c.relationship ?? "",
+    email: c.email ?? "",
+    linkedin: c.linkedinUrl ?? "",
+    notes: c.notes ?? "",
+    ...(last ? { lastContacted: last } : {}),
+  };
+}
+
 export async function createContactAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(
-    await toActionState(
-      async () => await createContact(await getDb(), userId, contactFromForm(fd)),
-      "Added.",
-    ),
-  );
+  return done(await fromOperation(() => runAs(userId, "contacts.add", fields(fd)), "Added."));
 }
 
 export async function updateContactAction(
@@ -30,9 +38,10 @@ export async function updateContactAction(
   fd: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
+  const input = fields(fd);
   return done(
-    await toActionState(
-      async () => await updateContact(await getDb(), userId, id, contactFromForm(fd)),
+    await fromOperation(
+      () => runAs(userId, "contacts.update", { contact: id, lastContacted: "", ...input }),
       "Saved.",
     ),
   );
@@ -40,11 +49,9 @@ export async function updateContactAction(
 
 export async function markContactedAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = await getDb();
-  const { today } = await loadUserContext(db, userId);
   return done(
-    await toActionState(
-      async () => await markContacted(db, userId, id, today),
+    await fromOperation(
+      () => runAs(userId, "contacts.contacted", { contact: id }),
       "Marked as contacted today.",
     ),
   );
@@ -52,5 +59,5 @@ export async function markContactedAction(id: string): Promise<ActionState> {
 
 export async function deleteContactAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(await toActionState(async () => await deleteContact(await getDb(), userId, id)));
+  return done(await fromOperation(() => runAs(userId, "contacts.delete", { contact: id })));
 }

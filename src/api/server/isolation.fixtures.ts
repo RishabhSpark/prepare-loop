@@ -8,7 +8,10 @@ import type { SeededIds } from "@/db/test-seed";
  *
  * A new operation without a fixture fails the type check and the test.
  */
-export type IsolationFixture = (owner: SeededIds & { tokenId: string }) => Record<string, unknown>;
+export type IsolationFixture = (owner: SeededIds & { tokenId: string }) =>
+  | Record<string, unknown>
+  /** For operations that need an outside service the tests don't have (Gmail, the LLM). */
+  | { input: Record<string, unknown>; ownerError: string };
 
 export const ISOLATION_FIXTURES: Record<OperationName, IsolationFixture> = {
   me: () => ({}),
@@ -83,6 +86,46 @@ export const ISOLATION_FIXTURES: Record<OperationName, IsolationFixture> = {
   "offers.list": () => ({}),
   "inbox.list": () => ({}),
   "inbox.status": () => ({}),
+  "companies.add": () => ({ name: "Isolation Probe Inc", tier: 2 }),
+  "companies.update": (o) => ({ company: o.companyId, notes: "edited" }),
+  "companies.delete": (o) => ({ company: o.otherCompanyId }),
+  "applications.add": () => ({ company: "Acme", role: "Probe engineer" }),
+  "applications.update": (o) => ({ application: o.applicationId, notes: "edited" }),
+  "applications.move": (o) => ({ application: o.applicationId, stage: "onsite" }),
+  "applications.follow-up": (o) => ({ application: o.applicationId, on: "2026-10-01" }),
+  "applications.delete": (o) => ({ application: o.applicationId }),
+  "contacts.add": () => ({ name: "Probe", company: "Acme" }),
+  "contacts.update": (o) => ({ contact: o.contactId, role: "recruiter" }),
+  "contacts.contacted": (o) => ({ contact: o.contactId, date: "2026-09-24" }),
+  "contacts.delete": (o) => ({ contact: o.contactId }),
+  "interviews.add": (o) => ({
+    application: o.applicationId,
+    round: "system_design",
+    date: "2026-10-02",
+  }),
+  "interviews.update": (o) => ({ interview: o.interviewId, outcome: "passed" }),
+  "interviews.delete": (o) => ({ interview: o.interviewId }),
+  "checklist.add": (o) => ({ interview: o.interviewId, text: "Probe" }),
+  "checklist.done": (o) => ({ item: o.checklistItemId }),
+  "checklist.remove": (o) => ({ item: o.checklistItemId }),
+  "interviews.stories": (o) => ({ interview: o.interviewId, stories: [o.storyId] }),
+  "stories.add": () => ({ title: "Isolation probe" }),
+  "stories.update": (o) => ({ story: o.storyId, result: "edited" }),
+  "stories.delete": (o) => ({ story: o.storyId }),
+  "mocks.add": () => ({ type: "behavioral", rating: 3, date: "2026-09-24" }),
+  "mocks.update": (o) => ({ mock: o.mockId, rating: 5 }),
+  "mocks.delete": (o) => ({ mock: o.mockId }),
+  "offers.add": (o) => ({
+    // One offer per application: the owner's call is refused, which still proves the target.
+    input: { application: o.applicationId, currency: "EUR", base: 1 },
+    ownerError: "invalid_input",
+  }),
+  "offers.update": (o) => ({ offer: o.offerId, bonus: 5 }),
+  "offers.delete": (o) => ({ offer: o.offerId }),
+  "inbox.sync": () => ({ input: {}, ownerError: "invalid_input" }),
+  "inbox.approve": (o) => ({ suggestion: o.suggestionId }),
+  "inbox.reject": (o) => ({ suggestion: o.suggestionId }),
+  "inbox.disconnect": () => ({}),
   // Insight and settings
   stats: () => ({}),
   "weekly.show": () => ({ week: "2026-09-24" }),

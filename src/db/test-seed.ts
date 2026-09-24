@@ -4,6 +4,7 @@ import { createApplication, moveApplication } from "./repos/applications";
 import { logAttempt } from "./repos/attempts";
 import { createCompany } from "./repos/companies";
 import { createContact } from "./repos/contacts";
+import { addSuggestion, recordMessage } from "./repos/email";
 import { addChecklistItem, createInterview } from "./repos/interviews";
 import { addListItem, createList } from "./repos/lists";
 import { createMock } from "./repos/mocks";
@@ -83,6 +84,7 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
     tier: 1,
     website: "https://acme.example",
   });
+  const initech = await createCompany(db, userId, { name: "Initech", tier: 3 });
   const app = await createApplication(
     db,
     userId,
@@ -117,6 +119,23 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
     equityTotal: 40000,
     equityVestingYears: 4,
   });
+  const email = await recordMessage(db, userId, {
+    gmailMessageId: `msg-${userId}`,
+    receivedDate: today,
+    sender: "jobs@globex.example",
+    subject: "Thanks for applying to Globex",
+    snippet: "We received your application",
+    parseStatus: "parsed",
+  });
+  const suggestion = (await addSuggestion(db, userId, email.id, {
+    kind: "create_application",
+    companyId: null,
+    companyName: "Globex",
+    role: "SRE",
+    stage: "applied",
+    source: "job_board",
+    date: today,
+  }))!;
   const plan = await getOrCreatePlan(db, userId, settings, today);
   if (plan.items[0]) await setPlanItemStatus(db, userId, plan.items[0].id, "done", 20);
   await saveReflection(db, userId, today, { wentWell: "Consistent" });
@@ -137,6 +156,7 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
     practiceId: practice.id,
     questionId: question.id,
     companyId: acme.id,
+    otherCompanyId: initech.id,
     applicationId: app.id,
     contactId: priya.id,
     interviewId: iv.id,
@@ -144,6 +164,7 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
     storyId: story.id,
     mockId: mock.id,
     offerId: offer.id,
+    suggestionId: suggestion.id,
     planItemId: plan.items[0]?.id ?? null,
   };
 }

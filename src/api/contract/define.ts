@@ -63,14 +63,14 @@ export function longText<T extends z.ZodType>(schema: T): T {
 /**
  * A date the user can type as `today`, `tomorrow`, `yesterday`, `mon`…`sun` (the next
  * one), `+3d` / `-2d` / `+1w`, or `YYYY-MM-DD`. Resolved on the server in the user's time
- * zone, so "today" always means the user's today.
+ * zone, so "today" always means the user's today. An empty string clears an optional date.
  */
 export function dateInput() {
   return z
     .string()
     .trim()
     .regex(
-      /^(today|tomorrow|yesterday|mon|tue|wed|thu|fri|sat|sun|[+-]\d{1,4}[dw]|\d{4}-\d{2}-\d{2})$/i,
+      /^(|today|tomorrow|yesterday|mon|tue|wed|thu|fri|sat|sun|[+-]\d{1,4}[dw]|\d{4}-\d{2}-\d{2})$/i,
       "Use YYYY-MM-DD, today, tomorrow, yesterday, a weekday (mon…sun) or +3d / -1w",
     )
     .meta({ date: true });

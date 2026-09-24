@@ -3,6 +3,7 @@ import * as dsa from "./dsa";
 import * as dsaWrites from "./dsa-writes";
 import * as insight from "./insight";
 import * as jobs from "./jobs";
+import * as jobsWrites from "./jobs-writes";
 import * as sd from "./sd";
 import * as sdWrites from "./sd-writes";
 import type { Operation } from "./define";
@@ -56,6 +57,7 @@ export const OPERATIONS = [
   jobs.listOffers,
   jobs.listSuggestions,
   jobs.inboxStatus,
+  ...Object.values(jobsWrites).filter(isOperation),
   // Insight and settings
   insight.stats,
   insight.weekly,

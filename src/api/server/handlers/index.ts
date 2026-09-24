@@ -5,6 +5,7 @@ import { dsaReadHandlers } from "./dsa";
 import { dsaWriteHandlers } from "./dsa-writes";
 import { insightReadHandlers } from "./insight";
 import { jobsReadHandlers } from "./jobs";
+import { jobsWriteHandlers } from "./jobs-writes";
 import { sdReadHandlers } from "./sd";
 import { sdWriteHandlers } from "./sd-writes";
 import type { HandlerMap } from "./types";
@@ -17,5 +18,6 @@ export const HANDLERS = {
   ...sdReadHandlers,
   ...sdWriteHandlers,
   ...jobsReadHandlers,
+  ...jobsWriteHandlers,
   ...insightReadHandlers,
 } satisfies HandlerMap<OperationName>;
