@@ -24,10 +24,16 @@ export function openTestDb(): Db {
 
 const globalForDb = globalThis as unknown as { db?: Db };
 
-/** The app's database, opened once per server process (survives dev hot reloads). */
+/**
+ * The app's database, opened once per server process (survives dev hot reloads).
+ * Pending migrations are applied on first open, so pulling new code never leaves the
+ * schema behind.
+ */
 export function getDb(): Db {
   if (!globalForDb.db) {
-    globalForDb.db = openDb(process.env.DATABASE_URL ?? "offer-loop.db");
+    const db = openDb(process.env.DATABASE_URL ?? "offer-loop.db");
+    migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+    globalForDb.db = db;
   }
   return globalForDb.db;
 }
