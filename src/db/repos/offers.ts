@@ -35,18 +35,19 @@ export const offerInputSchema = z
 export type OfferInput = z.input<typeof offerInputSchema>;
 export type Offer = typeof offers.$inferSelect & { companyName: string; role: string };
 
-function assertOwnApplication(db: Db, userId: string, applicationId: string) {
-  const row = db
-    .select({ id: applications.id })
-    .from(applications)
-    .where(and(eq(applications.id, applicationId), eq(applications.userId, userId)))
-    .get();
+async function assertOwnApplication(db: Db, userId: string, applicationId: string) {
+  const row = (
+    await db
+      .select({ id: applications.id })
+      .from(applications)
+      .where(and(eq(applications.id, applicationId), eq(applications.userId, userId)))
+  )[0];
   if (!row) throw new ValidationError("Unknown application");
 }
 
-function oneOfferPerApplication<T>(fn: () => T): T {
+async function oneOfferPerApplication<T>(fn: () => Promise<T>): Promise<T> {
   try {
-    return fn();
+    return await fn();
   } catch (error) {
     if (isUniqueViolation(error))
       throw new ValidationError("That application already has an offer");
@@ -54,50 +55,55 @@ function oneOfferPerApplication<T>(fn: () => T): T {
   }
 }
 
-export function listOffers(db: Db, userId: string): Offer[] {
-  return db
-    .select({ offer: offers, companyName: companies.name, role: applications.role })
-    .from(offers)
-    .innerJoin(applications, eq(applications.id, offers.applicationId))
-    .innerJoin(companies, eq(companies.id, applications.companyId))
-    .where(eq(offers.userId, userId))
-    .orderBy(asc(offers.createdAt))
-    .all()
-    .map((r) => ({ ...r.offer, companyName: r.companyName, role: r.role }));
+export async function listOffers(db: Db, userId: string): Promise<Offer[]> {
+  return (
+    await db
+      .select({ offer: offers, companyName: companies.name, role: applications.role })
+      .from(offers)
+      .innerJoin(applications, eq(applications.id, offers.applicationId))
+      .innerJoin(companies, eq(companies.id, applications.companyId))
+      .where(eq(offers.userId, userId))
+      .orderBy(asc(offers.createdAt))
+  ).map((r) => ({ ...r.offer, companyName: r.companyName, role: r.role }));
 }
 
-export function createOffer(db: Db, userId: string, raw: OfferInput) {
+export async function createOffer(db: Db, userId: string, raw: OfferInput) {
   const input = offerInputSchema.parse(raw);
-  assertOwnApplication(db, userId, input.applicationId);
-  return oneOfferPerApplication(() =>
-    db
-      .insert(offers)
-      .values({ userId, ...input })
-      .returning()
-      .get(),
+  await assertOwnApplication(db, userId, input.applicationId);
+  return await oneOfferPerApplication(
+    async () =>
+      (
+        await db
+          .insert(offers)
+          .values({ userId, ...input })
+          .returning()
+      )[0],
   );
 }
 
-export function updateOffer(db: Db, userId: string, id: string, raw: OfferInput) {
+export async function updateOffer(db: Db, userId: string, id: string, raw: OfferInput) {
   const input = offerInputSchema.parse(raw);
-  assertOwnApplication(db, userId, input.applicationId);
-  const row = oneOfferPerApplication(() =>
-    db
-      .update(offers)
-      .set({ ...input, updatedAt: new Date() })
-      .where(and(eq(offers.id, id), eq(offers.userId, userId)))
-      .returning()
-      .get(),
+  await assertOwnApplication(db, userId, input.applicationId);
+  const row = await oneOfferPerApplication(
+    async () =>
+      (
+        await db
+          .update(offers)
+          .set({ ...input, updatedAt: new Date() })
+          .where(and(eq(offers.id, id), eq(offers.userId, userId)))
+          .returning()
+      )[0],
   );
   if (!row) throw new NotFoundError("Offer");
   return row;
 }
 
-export function deleteOffer(db: Db, userId: string, id: string) {
-  const row = db
-    .delete(offers)
-    .where(and(eq(offers.id, id), eq(offers.userId, userId)))
-    .returning({ id: offers.id })
-    .get();
+export async function deleteOffer(db: Db, userId: string, id: string) {
+  const row = (
+    await db
+      .delete(offers)
+      .where(and(eq(offers.id, id), eq(offers.userId, userId)))
+      .returning({ id: offers.id })
+  )[0];
   if (!row) throw new NotFoundError("Offer");
 }

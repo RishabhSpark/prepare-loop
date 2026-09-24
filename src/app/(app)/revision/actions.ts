@@ -18,21 +18,21 @@ export async function quickLogAction(
   minutes: number | null,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = getDb();
-  const { settings, today } = loadUserContext(db, userId);
-  const state = toActionState(() => {
-    logAttempt(
+  const db = await getDb();
+  const { settings, today } = await loadUserContext(db, userId);
+  const state = await toActionState(async () => {
+    await logAttempt(
       db,
       userId,
       problemId,
       { date: today, result, minutes },
       { today, config: settings },
     );
-    completeMatchingTasks(db, userId, today, ["new_problem", "revision"], problemId, minutes);
+    await completeMatchingTasks(db, userId, today, ["new_problem", "revision"], problemId, minutes);
   });
   if (!state?.ok) return state;
   revalidatePath("/", "layout");
-  const p = getProblem(db, userId, problemId);
+  const p = await getProblem(db, userId, problemId);
   const when = p?.nextReviewDate ? `next review ${p.nextReviewDate}` : "out of the queue";
   return {
     ok: true,

@@ -56,10 +56,10 @@ describe("email sync", () => {
   let alice: string;
   let bob: string;
 
-  beforeEach(() => {
-    db = openTestDb();
-    alice = createUser(db);
-    bob = createUser(db);
+  beforeEach(async () => {
+    db = await openTestDb();
+    alice = await createUser(db);
+    bob = await createUser(db);
   });
 
   const run = (
@@ -88,7 +88,7 @@ describe("email sync", () => {
           ? extraction("interview_invite", "Globex")
           : extraction("not_job_related"),
     );
-    const before = exportUserData(db, alice);
+    const before = await exportUserData(db, alice);
     const result = await run(mail, extract);
 
     expect(result).toEqual({
@@ -100,11 +100,11 @@ describe("email sync", () => {
       stoppedEarly: null,
     });
     // Nothing applied: no companies or applications were created.
-    expect(listCompanies(db, alice)).toEqual([]);
-    expect(listApplications(db, alice)).toEqual([]);
-    expect(exportUserData(db, alice).data.applications).toEqual(before.data.applications);
+    expect(await listCompanies(db, alice)).toEqual([]);
+    expect(await listApplications(db, alice)).toEqual([]);
+    expect((await exportUserData(db, alice)).data.applications).toEqual(before.data.applications);
 
-    const pending = listPendingSuggestions(db, alice);
+    const pending = await listPendingSuggestions(db, alice);
     expect(
       pending.map((p) => [
         p.email.subject,
@@ -119,7 +119,7 @@ describe("email sync", () => {
       receivedDate: "2026-09-18",
       snippet: "Snippet for Thanks for applying &amp; more",
     });
-    expect(countPendingSuggestions(db, bob)).toBe(0);
+    expect(await countPendingSuggestions(db, bob)).toBe(0);
   });
 
   it("stores only metadata and a snippet, and skips processed messages", async () => {
@@ -129,7 +129,7 @@ describe("email sync", () => {
     const second = await run(mail, extract);
     expect(extract).toHaveBeenCalledTimes(1);
     expect(second).toMatchObject({ found: 1, alreadyProcessed: 1, suggestions: 0 });
-    const [stored] = listRecentMessages(db, alice);
+    const [stored] = await listRecentMessages(db, alice);
     expect(Object.keys(stored!).sort()).toEqual(
       [
         "createdAt",
@@ -163,7 +163,11 @@ describe("email sync", () => {
     expect(result).toMatchObject({ failed: 3, suggestions: 0 });
     expect(result.stoppedEarly).toMatch(/rate limiting/);
     expect(
-      listRecentMessages(db, alice).map((m) => [m.gmailMessageId, m.parseStatus, m.parseError]),
+      (await listRecentMessages(db, alice)).map((m) => [
+        m.gmailMessageId,
+        m.parseStatus,
+        m.parseError,
+      ]),
     ).toEqual([["a", "failed", "garbage"]]);
 
     const retry = vi.fn(async () => extraction("not_job_related"));
@@ -182,8 +186,8 @@ describe("email sync", () => {
   });
 
   it("applies a suggestion only when approved, recording it as from email", async () => {
-    const acme = createCompany(db, alice, { name: "Acme", tier: 1 }).id;
-    const app = createApplication(
+    const acme = (await createCompany(db, alice, { name: "Acme", tier: 1 })).id;
+    const app = await createApplication(
       db,
       alice,
       { companyId: acme, role: "Backend Engineer", source: "referral", stage: "applied" },
@@ -192,36 +196,40 @@ describe("email sync", () => {
     await run(mailbox([message("m1", "Interview invite", 20)]), async () =>
       extraction("interview_invite"),
     );
-    const [s] = listPendingSuggestions(db, alice);
+    const [s] = await listPendingSuggestions(db, alice);
     expect(s!.proposed).toMatchObject({
       kind: "update_stage",
       applicationId: app.id,
       toStage: "recruiter_screen",
     });
-    expect(getApplication(db, alice, app.id)?.stage).toBe("applied");
+    expect((await getApplication(db, alice, app.id))?.stage).toBe("applied");
 
-    expect(() => approveSuggestion(db, bob, s!.id, today)).toThrow(NotFoundError);
-    approveSuggestion(db, alice, s!.id, today, { stage: "technical_screen" });
-    expect(getApplication(db, alice, app.id)?.stage).toBe("technical_screen");
-    expect(listStageEvents(db, alice, app.id)[0]).toMatchObject({
+    await expect(async () => await approveSuggestion(db, bob, s!.id, today)).rejects.toThrow(
+      NotFoundError,
+    );
+    await approveSuggestion(db, alice, s!.id, today, { stage: "technical_screen" });
+    expect((await getApplication(db, alice, app.id))?.stage).toBe("technical_screen");
+    expect((await listStageEvents(db, alice, app.id))[0]).toMatchObject({
       toStage: "technical_screen",
       source: "email_suggestion",
     });
-    expect(() => approveSuggestion(db, alice, s!.id, today)).toThrow(ValidationError);
-    expect(countPendingSuggestions(db, alice)).toBe(0);
+    await expect(async () => await approveSuggestion(db, alice, s!.id, today)).rejects.toThrow(
+      ValidationError,
+    );
+    expect(await countPendingSuggestions(db, alice)).toBe(0);
   });
 
   it("creates the company and application on approval, with edits", async () => {
     await run(mailbox([message("m1", "Thanks for applying", 18)]), async () =>
       extraction("application_confirmation", "Hooli"),
     );
-    const [s] = listPendingSuggestions(db, alice);
-    approveSuggestion(db, alice, s!.id, today, {
+    const [s] = await listPendingSuggestions(db, alice);
+    await approveSuggestion(db, alice, s!.id, today, {
       companyName: "Hooli XYZ",
       newCompanyTier: 1,
       role: "Platform Engineer",
     });
-    const [created] = listApplications(db, alice);
+    const [created] = await listApplications(db, alice);
     expect(created).toMatchObject({
       companyName: "Hooli XYZ",
       companyTier: 1,
@@ -233,9 +241,11 @@ describe("email sync", () => {
 
   it("rejects without changing anything", async () => {
     await run(mailbox([message("m1", "Offer letter", 18)]), async () => extraction("offer"));
-    const [s] = listPendingSuggestions(db, alice);
-    rejectSuggestion(db, alice, s!.id);
-    expect(listApplications(db, alice)).toEqual([]);
-    expect(() => rejectSuggestion(db, alice, s!.id)).toThrow(ValidationError);
+    const [s] = await listPendingSuggestions(db, alice);
+    await rejectSuggestion(db, alice, s!.id);
+    expect(await listApplications(db, alice)).toEqual([]);
+    await expect(async () => await rejectSuggestion(db, alice, s!.id)).rejects.toThrow(
+      ValidationError,
+    );
   });
 });

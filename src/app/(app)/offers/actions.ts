@@ -28,7 +28,12 @@ function done(state: ActionState) {
 
 export async function createOfferAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => createOffer(getDb(), userId, offerFromForm(fd)), "Added."));
+  return done(
+    await toActionState(
+      async () => await createOffer(await getDb(), userId, offerFromForm(fd)),
+      "Added.",
+    ),
+  );
 }
 
 export async function updateOfferAction(
@@ -37,10 +42,15 @@ export async function updateOfferAction(
   fd: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => updateOffer(getDb(), userId, id, offerFromForm(fd)), "Saved."));
+  return done(
+    await toActionState(
+      async () => await updateOffer(await getDb(), userId, id, offerFromForm(fd)),
+      "Saved.",
+    ),
+  );
 }
 
 export async function deleteOfferAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => deleteOffer(getDb(), userId, id)));
+  return done(await toActionState(async () => await deleteOffer(await getDb(), userId, id)));
 }

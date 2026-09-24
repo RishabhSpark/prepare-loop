@@ -22,22 +22,22 @@ describe("problems repository", () => {
   let twoPointers: string;
   let dp: string;
 
-  beforeEach(() => {
-    db = openTestDb();
-    alice = createUser(db);
-    bob = createUser(db);
-    twoPointers = createPattern(db, alice, "Two Pointers").id;
-    dp = createPattern(db, alice, "DP").id;
+  beforeEach(async () => {
+    db = await openTestDb();
+    alice = await createUser(db);
+    bob = await createUser(db);
+    twoPointers = (await createPattern(db, alice, "Two Pointers")).id;
+    dp = (await createPattern(db, alice, "DP")).id;
   });
 
-  const add = (
+  const add = async (
     userId: string,
     title: string,
     extra: Partial<Parameters<typeof createProblem>[2]> = {},
-  ) => createProblem(db, userId, { title, url: "", difficulty: "medium", ...extra });
+  ) => await createProblem(db, userId, { title, url: "", difficulty: "medium", ...extra });
 
-  it("creates problems in the backlog with their patterns", () => {
-    const p = add(alice, " Container With Most Water ", {
+  it("creates problems in the backlog with their patterns", async () => {
+    const p = await add(alice, " Container With Most Water ", {
       url: "https://example.com/p/11",
       patternIds: [dp, twoPointers, dp],
     });
@@ -51,38 +51,45 @@ describe("problems repository", () => {
     });
     // Ordered by the user's pattern order, duplicates collapsed.
     expect(p.patterns.map((x) => x.name)).toEqual(["Two Pointers", "DP"]);
-    expect(listPatterns(db, alice).map((x) => x.problemCount)).toEqual([1, 1]);
+    expect((await listPatterns(db, alice)).map((x) => x.problemCount)).toEqual([1, 1]);
   });
 
-  it("validates input", () => {
-    expect(() => add(alice, "  ")).toThrow();
-    expect(() => add(alice, "x", { url: "not a url" })).toThrow();
-    expect(() => add(alice, "x", { url: "javascript:alert(1)" })).toThrow();
-    expect(() => add(alice, "x", { difficulty: "insane" as never })).toThrow();
-    expect(add(alice, "x", { url: "  " }).url).toBeNull();
+  it("validates input", async () => {
+    await expect(async () => await add(alice, "  ")).rejects.toThrow();
+    await expect(async () => await add(alice, "x", { url: "not a url" })).rejects.toThrow();
+    await expect(
+      async () => await add(alice, "x", { url: "javascript:alert(1)" }),
+    ).rejects.toThrow();
+    await expect(
+      async () => await add(alice, "x", { difficulty: "insane" as never }),
+    ).rejects.toThrow();
+    expect((await add(alice, "x", { url: "  " })).url).toBeNull();
   });
 
-  it("refuses patterns that belong to someone else", () => {
-    const bobs = createPattern(db, bob, "Graphs").id;
-    expect(() => add(alice, "x", { patternIds: [bobs] })).toThrow(ValidationError);
-    expect(listProblems(db, alice)).toHaveLength(0);
+  it("refuses patterns that belong to someone else", async () => {
+    const bobs = (await createPattern(db, bob, "Graphs")).id;
+    await expect(async () => await add(alice, "x", { patternIds: [bobs] })).rejects.toThrow(
+      ValidationError,
+    );
+    expect(await listProblems(db, alice)).toHaveLength(0);
   });
 
-  it("isolates users", () => {
-    const mine = add(alice, "Mine");
-    add(bob, "Theirs");
-    expect(listProblems(db, alice).map((p) => p.title)).toEqual(["Mine"]);
-    expect(getProblem(db, bob, mine.id)).toBeNull();
-    expect(() =>
-      updateProblem(db, bob, mine.id, { title: "x", url: "", difficulty: "easy" }),
-    ).toThrow(NotFoundError);
-    expect(() => deleteProblem(db, bob, mine.id)).toThrow(NotFoundError);
-    expect(getProblem(db, alice, mine.id)?.title).toBe("Mine");
+  it("isolates users", async () => {
+    const mine = await add(alice, "Mine");
+    await add(bob, "Theirs");
+    expect((await listProblems(db, alice)).map((p) => p.title)).toEqual(["Mine"]);
+    expect(await getProblem(db, bob, mine.id)).toBeNull();
+    await expect(
+      async () =>
+        await updateProblem(db, bob, mine.id, { title: "x", url: "", difficulty: "easy" }),
+    ).rejects.toThrow(NotFoundError);
+    await expect(async () => await deleteProblem(db, bob, mine.id)).rejects.toThrow(NotFoundError);
+    expect((await getProblem(db, alice, mine.id))?.title).toBe("Mine");
   });
 
-  it("updates fields and replaces patterns", () => {
-    const p = add(alice, "Old", { patternIds: [dp] });
-    const updated = updateProblem(db, alice, p.id, {
+  it("updates fields and replaces patterns", async () => {
+    const p = await add(alice, "Old", { patternIds: [dp] });
+    const updated = await updateProblem(db, alice, p.id, {
       title: "New",
       url: "https://example.com",
       difficulty: "hard",
@@ -97,58 +104,54 @@ describe("problems repository", () => {
     expect(updated.patterns.map((x) => x.id)).toEqual([twoPointers]);
   });
 
-  it("filters by pattern, difficulty, status and title search", () => {
-    add(alice, "Two Sum", { difficulty: "easy", patternIds: [twoPointers] });
-    add(alice, "3Sum", { difficulty: "medium", patternIds: [twoPointers] });
-    add(alice, "House Robber", { difficulty: "medium", patternIds: [dp] });
-    add(alice, "100% Done_", { difficulty: "hard" });
+  it("filters by pattern, difficulty, status and title search", async () => {
+    await add(alice, "Two Sum", { difficulty: "easy", patternIds: [twoPointers] });
+    await add(alice, "3Sum", { difficulty: "medium", patternIds: [twoPointers] });
+    await add(alice, "House Robber", { difficulty: "medium", patternIds: [dp] });
+    await add(alice, "100% Done_", { difficulty: "hard" });
 
-    const titles = (f: Parameters<typeof listProblems>[2]) =>
-      listProblems(db, alice, f)
-        .map((p) => p.title)
-        .sort();
+    const titles = async (f: Parameters<typeof listProblems>[2]) =>
+      (await listProblems(db, alice, f)).map((p) => p.title).sort();
 
-    expect(titles({ patternId: twoPointers })).toEqual(["3Sum", "Two Sum"]);
-    expect(titles({ difficulty: "medium" })).toEqual(["3Sum", "House Robber"]);
-    expect(titles({ patternId: twoPointers, difficulty: "medium" })).toEqual(["3Sum"]);
-    expect(titles({ status: "backlog" })).toHaveLength(4);
-    expect(titles({ status: "mastered" })).toEqual([]);
-    expect(titles({ search: "sum" })).toEqual(["3Sum", "Two Sum"]);
-    expect(titles({ search: "%" })).toEqual(["100% Done_"]);
-    expect(titles({ search: "_" })).toEqual(["100% Done_"]);
+    expect(await titles({ patternId: twoPointers })).toEqual(["3Sum", "Two Sum"]);
+    expect(await titles({ difficulty: "medium" })).toEqual(["3Sum", "House Robber"]);
+    expect(await titles({ patternId: twoPointers, difficulty: "medium" })).toEqual(["3Sum"]);
+    expect(await titles({ status: "backlog" })).toHaveLength(4);
+    expect(await titles({ status: "mastered" })).toEqual([]);
+    expect(await titles({ search: "sum" })).toEqual(["3Sum", "Two Sum"]);
+    expect(await titles({ search: "%" })).toEqual(["100% Done_"]);
+    expect(await titles({ search: "_" })).toEqual(["100% Done_"]);
   });
 
-  it("keeps problems when a pattern is deleted, and deletes problems", () => {
-    const p = add(alice, "Keep me", { patternIds: [dp] });
-    deletePattern(db, alice, dp);
-    expect(getProblem(db, alice, p.id)?.patterns).toEqual([]);
-    deleteProblem(db, alice, p.id);
-    expect(getProblem(db, alice, p.id)).toBeNull();
+  it("keeps problems when a pattern is deleted, and deletes problems", async () => {
+    const p = await add(alice, "Keep me", { patternIds: [dp] });
+    await deletePattern(db, alice, dp);
+    expect((await getProblem(db, alice, p.id))?.patterns).toEqual([]);
+    await deleteProblem(db, alice, p.id);
+    expect(await getProblem(db, alice, p.id)).toBeNull();
   });
 
-  it("lists due problems in queue order with their latest attempt", () => {
+  it("lists due problems in queue order with their latest attempt", async () => {
     const ctx = { today: "2026-09-24", config: DEFAULT_TUNABLES };
-    const a = add(alice, "A");
-    const b = add(alice, "B");
-    const c = add(alice, "C");
-    add(alice, "Backlog");
-    logAttempt(db, alice, a.id, { date: "2026-09-20", result: "clean" }, ctx); // due 09-23
-    logAttempt(db, alice, b.id, { date: "2026-09-18", result: "failed" }, ctx); // due 09-19
-    logAttempt(db, alice, b.id, { date: "2026-09-18", result: "hints" }, ctx); // due 09-20
-    logAttempt(db, alice, c.id, { date: "2026-09-24", result: "clean" }, ctx); // due 09-27
+    const a = await add(alice, "A");
+    const b = await add(alice, "B");
+    const c = await add(alice, "C");
+    await add(alice, "Backlog");
+    await logAttempt(db, alice, a.id, { date: "2026-09-20", result: "clean" }, ctx); // due 09-23
+    await logAttempt(db, alice, b.id, { date: "2026-09-18", result: "failed" }, ctx); // due 09-19
+    await logAttempt(db, alice, b.id, { date: "2026-09-18", result: "hints" }, ctx); // due 09-20
+    await logAttempt(db, alice, c.id, { date: "2026-09-24", result: "clean" }, ctx); // due 09-27
 
-    const due = listDueProblems(db, alice, "2026-09-24");
+    const due = await listDueProblems(db, alice, "2026-09-24");
     expect(due.map((p) => [p.title, p.nextReviewDate, p.lastResult])).toEqual([
       ["B", "2026-09-20", "hints"],
       ["A", "2026-09-23", "clean"],
     ]);
-    expect(countDue(db, alice, "2026-09-24")).toBe(2);
-    expect(countDue(db, alice, "2026-09-27")).toBe(3);
-    expect(countDue(db, bob, "2026-09-27")).toBe(0);
+    expect(await countDue(db, alice, "2026-09-24")).toBe(2);
+    expect(await countDue(db, alice, "2026-09-27")).toBe(3);
+    expect(await countDue(db, bob, "2026-09-27")).toBe(0);
     expect(
-      listProblems(db, alice, { dueOn: "2026-09-24" })
-        .map((p) => p.title)
-        .sort(),
+      (await listProblems(db, alice, { dueOn: "2026-09-24" })).map((p) => p.title).sort(),
     ).toEqual(["A", "B"]);
   });
 });

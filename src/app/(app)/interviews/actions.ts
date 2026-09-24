@@ -25,7 +25,10 @@ function done(state: ActionState) {
 export async function createInterviewAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    toActionState(() => createInterview(getDb(), userId, interviewFromForm(fd)), "Added."),
+    await toActionState(
+      async () => await createInterview(await getDb(), userId, interviewFromForm(fd)),
+      "Added.",
+    ),
   );
 }
 
@@ -36,13 +39,16 @@ export async function updateInterviewAction(
 ): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    toActionState(() => updateInterview(getDb(), userId, id, interviewFromForm(fd)), "Saved."),
+    await toActionState(
+      async () => await updateInterview(await getDb(), userId, id, interviewFromForm(fd)),
+      "Saved.",
+    ),
   );
 }
 
 export async function deleteInterviewAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = toActionState(() => deleteInterview(getDb(), userId, id));
+  const state = await toActionState(async () => await deleteInterview(await getDb(), userId, id));
   if (state?.error) return state;
   revalidatePath("/", "layout");
   redirect("/interviews");
@@ -54,7 +60,11 @@ export async function addChecklistItemAction(
   fd: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => addChecklistItem(getDb(), userId, interviewId, str(fd, "text"))));
+  return done(
+    await toActionState(
+      async () => await addChecklistItem(await getDb(), userId, interviewId, str(fd, "text")),
+    ),
+  );
 }
 
 export async function setChecklistItemDoneAction(
@@ -62,10 +72,14 @@ export async function setChecklistItemDoneAction(
   isDone: boolean,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => setChecklistItemDone(getDb(), userId, id, isDone)));
+  return done(
+    await toActionState(async () => await setChecklistItemDone(await getDb(), userId, id, isDone)),
+  );
 }
 
 export async function deleteChecklistItemAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => deleteChecklistItem(getDb(), userId, id)));
+  return done(
+    await toActionState(async () => await deleteChecklistItem(await getDb(), userId, id)),
+  );
 }

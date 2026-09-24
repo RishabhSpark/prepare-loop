@@ -35,21 +35,23 @@ export type ApplicationWithCompany = Application & { companyName: string; compan
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type DbOrTx = Db | Tx;
 
-function assertOwnCompany(db: DbOrTx, userId: string, companyId: string) {
-  const row = db
-    .select({ id: companies.id })
-    .from(companies)
-    .where(and(eq(companies.id, companyId), eq(companies.userId, userId)))
-    .get();
+async function assertOwnCompany(db: DbOrTx, userId: string, companyId: string) {
+  const row = (
+    await db
+      .select({ id: companies.id })
+      .from(companies)
+      .where(and(eq(companies.id, companyId), eq(companies.userId, userId)))
+  )[0];
   if (!row) throw new ValidationError("Unknown company");
 }
 
-function nextPosition(db: DbOrTx, userId: string, stage: ApplicationStage) {
-  const last = db
-    .select({ value: max(applications.boardPosition) })
-    .from(applications)
-    .where(and(eq(applications.userId, userId), eq(applications.stage, stage)))
-    .get();
+async function nextPosition(db: DbOrTx, userId: string, stage: ApplicationStage) {
+  const last = (
+    await db
+      .select({ value: max(applications.boardPosition) })
+      .from(applications)
+      .where(and(eq(applications.userId, userId), eq(applications.stage, stage)))
+  )[0];
   return (last?.value ?? -1) + 1;
 }
 
@@ -59,29 +61,42 @@ const selectWithCompany = {
   companyTier: companies.tier,
 };
 
-export function listApplications(db: Db, userId: string): ApplicationWithCompany[] {
-  return db
-    .select(selectWithCompany)
-    .from(applications)
-    .innerJoin(companies, eq(companies.id, applications.companyId))
-    .where(eq(applications.userId, userId))
-    .orderBy(asc(applications.stage), asc(applications.boardPosition), asc(applications.createdAt))
-    .all()
-    .map((r) => ({ ...r.application, companyName: r.companyName, companyTier: r.companyTier }));
+export async function listApplications(db: Db, userId: string): Promise<ApplicationWithCompany[]> {
+  return (
+    await db
+      .select(selectWithCompany)
+      .from(applications)
+      .innerJoin(companies, eq(companies.id, applications.companyId))
+      .where(eq(applications.userId, userId))
+      .orderBy(
+        asc(applications.stage),
+        asc(applications.boardPosition),
+        asc(applications.createdAt),
+      )
+  ).map((r) => ({ ...r.application, companyName: r.companyName, companyTier: r.companyTier }));
 }
 
-export function getApplication(db: Db, userId: string, id: string): ApplicationWithCompany | null {
-  const r = db
-    .select(selectWithCompany)
-    .from(applications)
-    .innerJoin(companies, eq(companies.id, applications.companyId))
-    .where(and(eq(applications.id, id), eq(applications.userId, userId)))
-    .get();
+export async function getApplication(
+  db: Db,
+  userId: string,
+  id: string,
+): Promise<ApplicationWithCompany | null> {
+  const r = (
+    await db
+      .select(selectWithCompany)
+      .from(applications)
+      .innerJoin(companies, eq(companies.id, applications.companyId))
+      .where(and(eq(applications.id, id), eq(applications.userId, userId)))
+  )[0];
   return r ? { ...r.application, companyName: r.companyName, companyTier: r.companyTier } : null;
 }
 
-export function listStageEvents(db: Db, userId: string, applicationId: string): StageEvent[] {
-  return db
+export async function listStageEvents(
+  db: Db,
+  userId: string,
+  applicationId: string,
+): Promise<StageEvent[]> {
+  return await db
     .select()
     .from(applicationStageEvents)
     .where(
@@ -90,17 +105,18 @@ export function listStageEvents(db: Db, userId: string, applicationId: string): 
         eq(applicationStageEvents.userId, userId),
       ),
     )
-    .orderBy(desc(applicationStageEvents.at), desc(sql`rowid`))
-    .all();
+    .orderBy(desc(applicationStageEvents.at));
 }
 
-export function countApplicationsByCompany(db: Db, userId: string): Map<string, number> {
-  const rows = db
-    .select({ companyId: applications.companyId, n: sql<number>`count(*)` })
+export async function countApplicationsByCompany(
+  db: Db,
+  userId: string,
+): Promise<Map<string, number>> {
+  const rows = await db
+    .select({ companyId: applications.companyId, n: sql<number>`count(*)`.mapWith(Number) })
     .from(applications)
     .where(eq(applications.userId, userId))
-    .groupBy(applications.companyId)
-    .all();
+    .groupBy(applications.companyId);
   return new Map(rows.map((r) => [r.companyId, r.n]));
 }
 
@@ -108,97 +124,100 @@ export function countApplicationsByCompany(db: Db, userId: string): Map<string, 
  * Creates an application (optionally creating its company in the same step). Starting
  * past the wishlist without an applied date records today as the applied date.
  */
-export function createApplication(
+export async function createApplication(
   db: Db,
   userId: string,
   raw: ApplicationInput,
   today: ISODate,
   options: { newCompany?: CompanyInput; source?: EventSource } = {},
-): Application {
-  return db.transaction((tx) => {
+): Promise<Application> {
+  return await db.transaction(async (tx) => {
     let companyId = raw.companyId;
     if (options.newCompany) {
-      companyId = createCompany(tx as unknown as Db, userId, options.newCompany).id;
+      companyId = (await createCompany(tx as unknown as Db, userId, options.newCompany)).id;
     }
     const input = applicationInputSchema.parse({ ...raw, companyId });
-    assertOwnCompany(tx, userId, input.companyId);
+    await assertOwnCompany(tx, userId, input.companyId);
     const { appliedDate } = stageMove(
       { stage: "wishlist", appliedDate: input.appliedDate },
       input.stage,
       today,
     );
-    const app = tx
-      .insert(applications)
-      .values({
-        userId,
-        ...input,
-        appliedDate,
-        boardPosition: nextPosition(tx, userId, input.stage),
-      })
-      .returning()
-      .get();
-    tx.insert(applicationStageEvents)
-      .values({
-        userId,
-        applicationId: app.id,
-        fromStage: null,
-        toStage: app.stage,
-        source: options.source ?? "manual",
-      })
-      .run();
+    const app = (
+      await tx
+        .insert(applications)
+        .values({
+          userId,
+          ...input,
+          appliedDate,
+          boardPosition: await nextPosition(tx, userId, input.stage),
+        })
+        .returning()
+    )[0];
+    await tx.insert(applicationStageEvents).values({
+      userId,
+      applicationId: app.id,
+      fromStage: null,
+      toStage: app.stage,
+      source: options.source ?? "manual",
+    });
     return app;
   });
 }
 
-function ownedApplication(db: DbOrTx, userId: string, id: string) {
-  const row = db
-    .select()
-    .from(applications)
-    .where(and(eq(applications.id, id), eq(applications.userId, userId)))
-    .get();
+async function ownedApplication(db: DbOrTx, userId: string, id: string) {
+  const row = (
+    await db
+      .select()
+      .from(applications)
+      .where(and(eq(applications.id, id), eq(applications.userId, userId)))
+  )[0];
   if (!row) throw new NotFoundError("Application");
   return row;
 }
 
-export function updateApplication(
+export async function updateApplication(
   db: Db,
   userId: string,
   id: string,
   raw: ApplicationInput,
   today: ISODate,
   source: EventSource = "manual",
-): Application {
+): Promise<Application> {
   const input = applicationInputSchema.parse(raw);
-  return db.transaction((tx) => {
-    const existing = ownedApplication(tx, userId, id);
-    assertOwnCompany(tx, userId, input.companyId);
+  return await db.transaction(async (tx) => {
+    const existing = await ownedApplication(tx, userId, id);
+    await assertOwnCompany(tx, userId, input.companyId);
     const move = stageMove(
       { stage: existing.stage, appliedDate: input.appliedDate },
       input.stage,
       today,
     );
-    const row = tx
-      .update(applications)
-      .set({
-        ...input,
-        appliedDate: move.appliedDate,
-        boardPosition: move.event ? nextPosition(tx, userId, input.stage) : existing.boardPosition,
-        updatedAt: new Date(),
-      })
-      .where(eq(applications.id, id))
-      .returning()
-      .get();
+    const row = (
+      await tx
+        .update(applications)
+        .set({
+          ...input,
+          appliedDate: move.appliedDate,
+          boardPosition: move.event
+            ? await nextPosition(tx, userId, input.stage)
+            : existing.boardPosition,
+          updatedAt: new Date(),
+        })
+        .where(eq(applications.id, id))
+        .returning()
+    )[0];
     if (move.event) {
-      tx.insert(applicationStageEvents)
-        .values({ userId, applicationId: id, ...move.event, source })
-        .run();
+      await tx
+        .insert(applicationStageEvents)
+        .values({ userId, applicationId: id, ...move.event, source });
     }
     return row;
   });
 }
 
 /** Moves a card on the board: to `toStage`, at `toIndex` within that column. */
-export function moveApplication(
+export async function moveApplication(
   db: Db,
   userId: string,
   id: string,
@@ -208,19 +227,20 @@ export function moveApplication(
   source: EventSource = "manual",
 ) {
   if (!APPLICATION_STAGES.includes(toStage)) throw new ValidationError("Unknown stage");
-  db.transaction((tx) => {
-    const app = ownedApplication(tx, userId, id);
+  await db.transaction(async (tx) => {
+    const app = await ownedApplication(tx, userId, id);
     const move = stageMove(app, toStage, today);
-    const column = tx
-      .select({ id: applications.id })
-      .from(applications)
-      .where(and(eq(applications.userId, userId), eq(applications.stage, toStage)))
-      .orderBy(asc(applications.boardPosition), asc(applications.createdAt))
-      .all()
-      .map((r) => r.id);
+    const column = (
+      await tx
+        .select({ id: applications.id })
+        .from(applications)
+        .where(and(eq(applications.userId, userId), eq(applications.stage, toStage)))
+        .orderBy(asc(applications.boardPosition), asc(applications.createdAt))
+    ).map((r) => r.id);
     const order = reorderColumn(column, id, toIndex);
-    order.forEach((appId, position) => {
-      tx.update(applications)
+    for (const [position, appId] of order.entries()) {
+      await tx
+        .update(applications)
         .set(
           appId === id
             ? {
@@ -231,65 +251,66 @@ export function moveApplication(
               }
             : { boardPosition: position },
         )
-        .where(eq(applications.id, appId))
-        .run();
-    });
+        .where(eq(applications.id, appId));
+    }
     if (move.event) {
-      tx.insert(applicationStageEvents)
-        .values({ userId, applicationId: id, ...move.event, source })
-        .run();
+      await tx
+        .insert(applicationStageEvents)
+        .values({ userId, applicationId: id, ...move.event, source });
     }
   });
 }
 
 /** Sets (or clears) the next follow-up date. */
-export function setFollowUp(db: Db, userId: string, id: string, date: ISODate | null) {
+export async function setFollowUp(db: Db, userId: string, id: string, date: ISODate | null) {
   if (date !== null && !isISODate(date)) throw new ValidationError("Use a valid date");
-  ownedApplication(db, userId, id);
-  db.update(applications)
+  await ownedApplication(db, userId, id);
+  await db
+    .update(applications)
     .set({ nextFollowUpDate: date, updatedAt: new Date() })
-    .where(eq(applications.id, id))
-    .run();
+    .where(eq(applications.id, id));
 }
 
-export function deleteApplication(db: Db, userId: string, id: string) {
-  const row = db
-    .delete(applications)
-    .where(and(eq(applications.id, id), eq(applications.userId, userId)))
-    .returning({ id: applications.id })
-    .get();
+export async function deleteApplication(db: Db, userId: string, id: string) {
+  const row = (
+    await db
+      .delete(applications)
+      .where(and(eq(applications.id, id), eq(applications.userId, userId)))
+      .returning({ id: applications.id })
+  )[0];
   if (!row) throw new NotFoundError("Application");
 }
 
-export function countDueFollowUps(db: Db, userId: string, today: ISODate): number {
-  return dueFollowUps(listApplications(db, userId), today).length;
+export async function countDueFollowUps(db: Db, userId: string, today: ISODate): Promise<number> {
+  return dueFollowUps(await listApplications(db, userId), today).length;
 }
 
 /** Every stage each application has been in, keyed by application id. */
-export function stageHistories(db: Db, userId: string): Map<string, ApplicationStage[]> {
+export async function stageHistories(
+  db: Db,
+  userId: string,
+): Promise<Map<string, ApplicationStage[]>> {
   const map = new Map<string, ApplicationStage[]>();
-  for (const e of db
+  for (const e of await db
     .select({
       applicationId: applicationStageEvents.applicationId,
       toStage: applicationStageEvents.toStage,
     })
     .from(applicationStageEvents)
-    .where(eq(applicationStageEvents.userId, userId))
-    .all()) {
+    .where(eq(applicationStageEvents.userId, userId))) {
     map.set(e.applicationId, [...(map.get(e.applicationId) ?? []), e.toStage]);
   }
   return map;
 }
 
 /** Every stage change the user has recorded (for weekly summaries). */
-export function listAllStageEvents(db: Db, userId: string) {
-  return db
+export async function listAllStageEvents(db: Db, userId: string) {
+  return await db
     .select({
       at: applicationStageEvents.at,
       fromStage: applicationStageEvents.fromStage,
       toStage: applicationStageEvents.toStage,
     })
     .from(applicationStageEvents)
-    .where(eq(applicationStageEvents.userId, userId))
-    .all();
+    .where(eq(applicationStageEvents.userId, userId));
 }

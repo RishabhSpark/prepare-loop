@@ -11,20 +11,20 @@ describe("system design practice repository", () => {
   let alice: string;
   let bob: string;
 
-  beforeEach(() => {
-    db = openTestDb();
-    alice = createUser(db);
-    bob = createUser(db);
+  beforeEach(async () => {
+    db = await openTestDb();
+    alice = await createUser(db);
+    bob = await createUser(db);
   });
 
-  it("logs sessions newest first", () => {
-    createPractice(
+  it("logs sessions newest first", async () => {
+    await createPractice(
       db,
       alice,
       { problemName: "URL shortener", date: "2026-09-20", selfRating: 3 },
       today,
     );
-    createPractice(
+    await createPractice(
       db,
       alice,
       {
@@ -35,28 +35,46 @@ describe("system design practice repository", () => {
       },
       today,
     );
-    expect(listPractices(db, alice).map((p) => [p.problemName, p.date, p.missed])).toEqual([
+    expect((await listPractices(db, alice)).map((p) => [p.problemName, p.date, p.missed])).toEqual([
       ["Rate limiter", "2026-09-22", "token bucket vs sliding log"],
       ["URL shortener", "2026-09-20", ""],
     ]);
   });
 
-  it("validates input", () => {
+  it("validates input", async () => {
     const ok = { problemName: "Chat", date: today, selfRating: 3 };
-    expect(() => createPractice(db, alice, { ...ok, problemName: " " }, today)).toThrow();
-    expect(() => createPractice(db, alice, { ...ok, date: "2026-09-25" }, today)).toThrow(/future/);
-    expect(() => createPractice(db, alice, { ...ok, selfRating: 7 }, today)).toThrow();
+    await expect(
+      async () => await createPractice(db, alice, { ...ok, problemName: " " }, today),
+    ).rejects.toThrow();
+    await expect(
+      async () => await createPractice(db, alice, { ...ok, date: "2026-09-25" }, today),
+    ).rejects.toThrow(/future/);
+    await expect(
+      async () => await createPractice(db, alice, { ...ok, selfRating: 7 }, today),
+    ).rejects.toThrow();
   });
 
-  it("updates, deletes and keeps users apart", () => {
-    const p = createPractice(db, alice, { problemName: "Feed", date: today, selfRating: 2 }, today);
-    expect(() =>
-      updatePractice(db, bob, p.id, { problemName: "x", date: today, selfRating: 1 }, today),
-    ).toThrow(NotFoundError);
-    expect(() => deletePractice(db, bob, p.id)).toThrow(NotFoundError);
-    expect(listPractices(db, bob)).toEqual([]);
+  it("updates, deletes and keeps users apart", async () => {
+    const p = await createPractice(
+      db,
+      alice,
+      { problemName: "Feed", date: today, selfRating: 2 },
+      today,
+    );
+    await expect(
+      async () =>
+        await updatePractice(
+          db,
+          bob,
+          p.id,
+          { problemName: "x", date: today, selfRating: 1 },
+          today,
+        ),
+    ).rejects.toThrow(NotFoundError);
+    await expect(async () => await deletePractice(db, bob, p.id)).rejects.toThrow(NotFoundError);
+    expect(await listPractices(db, bob)).toEqual([]);
     expect(
-      updatePractice(
+      await updatePractice(
         db,
         alice,
         p.id,
@@ -64,7 +82,7 @@ describe("system design practice repository", () => {
         today,
       ),
     ).toMatchObject({ problemName: "News feed", selfRating: 4 });
-    deletePractice(db, alice, p.id);
-    expect(listPractices(db, alice)).toEqual([]);
+    await deletePractice(db, alice, p.id);
+    expect(await listPractices(db, alice)).toEqual([]);
   });
 });

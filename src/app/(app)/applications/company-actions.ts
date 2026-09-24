@@ -15,7 +15,12 @@ function done(state: ActionState) {
 
 export async function createCompanyAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => createCompany(getDb(), userId, companyFromForm(fd)), "Added."));
+  return done(
+    await toActionState(
+      async () => await createCompany(await getDb(), userId, companyFromForm(fd)),
+      "Added.",
+    ),
+  );
 }
 
 export async function updateCompanyAction(
@@ -25,11 +30,14 @@ export async function updateCompanyAction(
 ): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    toActionState(() => updateCompany(getDb(), userId, id, companyFromForm(fd)), "Saved."),
+    await toActionState(
+      async () => await updateCompany(await getDb(), userId, id, companyFromForm(fd)),
+      "Saved.",
+    ),
   );
 }
 
 export async function deleteCompanyAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => deleteCompany(getDb(), userId, id)));
+  return done(await toActionState(async () => await deleteCompany(await getDb(), userId, id)));
 }

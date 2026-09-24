@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { DIFFICULTIES, type Difficulty } from "@/db/schema";
+import { DIFFICULTIES, type Difficulty } from "@/core/domain";
 import { useFormAction } from "@/hooks/use-form-action";
 import { DIFFICULTY_LABELS } from "@/lib/problem-form";
 import { deleteProblemAction, updateProblemAction } from "../actions";

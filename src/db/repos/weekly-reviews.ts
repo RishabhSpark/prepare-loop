@@ -17,29 +17,34 @@ function mondayOf(date: ISODate) {
   return weekStart(date);
 }
 
-export function getReflection(db: Db, userId: string, week: ISODate): Reflection | null {
-  const row = db
-    .select()
-    .from(weeklyReviews)
-    .where(and(eq(weeklyReviews.userId, userId), eq(weeklyReviews.weekStartDate, mondayOf(week))))
-    .get();
+export async function getReflection(
+  db: Db,
+  userId: string,
+  week: ISODate,
+): Promise<Reflection | null> {
+  const row = (
+    await db
+      .select()
+      .from(weeklyReviews)
+      .where(and(eq(weeklyReviews.userId, userId), eq(weeklyReviews.weekStartDate, mondayOf(week))))
+  )[0];
   return row
     ? { wentWell: row.wentWell, toImprove: row.toImprove, nextWeekFocus: row.nextWeekFocus }
     : null;
 }
 
-export function saveReflection(
+export async function saveReflection(
   db: Db,
   userId: string,
   week: ISODate,
   raw: z.input<typeof reflectionSchema>,
 ) {
   const values = reflectionSchema.parse(raw);
-  db.insert(weeklyReviews)
+  await db
+    .insert(weeklyReviews)
     .values({ userId, weekStartDate: mondayOf(week), ...values })
     .onConflictDoUpdate({
       target: [weeklyReviews.userId, weeklyReviews.weekStartDate],
       set: { ...values, updatedAt: new Date() },
-    })
-    .run();
+    });
 }

@@ -9,21 +9,23 @@ export const metadata = { title: "Mock interviews" };
 
 export default async function MocksPage() {
   const userId = await requireUserId();
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
   return (
     <>
       <PageHeader title="Mock interviews" description="Practice rounds, ratings and feedback." />
       <Mocks
         today={today}
-        mocks={listMocks(db, userId).map(({ id, date, type, partner, rating, feedback }) => ({
-          id,
-          date,
-          type,
-          partner,
-          rating,
-          feedback,
-        }))}
+        mocks={(await listMocks(db, userId)).map(
+          ({ id, date, type, partner, rating, feedback }) => ({
+            id,
+            date,
+            type,
+            partner,
+            rating,
+            feedback,
+          }),
+        )}
       />
     </>
   );

@@ -12,9 +12,9 @@ export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const userId = await requireUserId();
-  const settings = getSettings(getDb(), userId);
+  const settings = await getSettings(await getDb(), userId);
   if (!settings) redirect("/onboarding");
-  const patterns = listPatterns(getDb(), userId);
+  const patterns = await listPatterns(await getDb(), userId);
 
   return (
     <>

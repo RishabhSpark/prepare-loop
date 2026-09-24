@@ -25,16 +25,18 @@ function reviewedLabel(date: string | null, today: string) {
 export default async function SystemDesignPage(props: PageProps<"/system-design">) {
   const userId = await requireUserId();
   const params = await props.searchParams;
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
   const tab = params.tab === "practice" ? "practice" : "concepts";
 
   const sort: ConceptSort = CONCEPT_SORTS.includes(params.sort as ConceptSort)
     ? (params.sort as ConceptSort)
     : "confidence";
   const category = typeof params.category === "string" ? params.category : "";
-  const categories = listConceptCategories(db, userId);
-  let concepts = listConcepts(db, userId).filter((c) => !category || c.category === category);
+  const categories = await listConceptCategories(db, userId);
+  let concepts = (await listConcepts(db, userId)).filter(
+    (c) => !category || c.category === category,
+  );
   if (sort === "confidence") concepts = conceptReviewOrder(concepts);
   if (sort === "reviewed") {
     concepts = [...concepts].sort((a, b) =>
@@ -100,7 +102,7 @@ export default async function SystemDesignPage(props: PageProps<"/system-design"
       ) : (
         <PracticeLog
           today={today}
-          practices={listPractices(db, userId).map((p) => ({
+          practices={(await listPractices(db, userId)).map((p) => ({
             id: p.id,
             problemName: p.problemName,
             date: p.date,

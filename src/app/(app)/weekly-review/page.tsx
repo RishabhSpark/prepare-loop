@@ -32,8 +32,8 @@ const fmt = (d: string) =>
 export default async function WeeklyReviewPage(props: PageProps<"/weekly-review">) {
   const userId = await requireUserId();
   const params = await props.searchParams;
-  const db = getDb();
-  const { settings, today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { settings, today } = await loadUserContext(db, userId);
   const requested = typeof params.week === "string" && isISODate(params.week) ? params.week : today;
   const monday = weekStart(requested);
   const sunday = addDays(monday, 6);
@@ -41,21 +41,21 @@ export default async function WeeklyReviewPage(props: PageProps<"/weekly-review"
 
   const s = weekSummary({
     weekStart: monday,
-    planItems: listPlanItems(db, userId, monday, sunday),
-    attempts: listAllAttempts(db, userId),
-    patterns: listPatterns(db, userId),
-    problems: listProblems(db, userId).map((p) => ({
+    planItems: await listPlanItems(db, userId, monday, sunday),
+    attempts: await listAllAttempts(db, userId),
+    patterns: await listPatterns(db, userId),
+    problems: (await listProblems(db, userId)).map((p) => ({
       id: p.id,
       patternIds: p.patterns.map((x) => x.id),
     })),
-    practiceDates: listPractices(db, userId).map((p) => p.date),
-    conceptReviewDates: listConceptReviews(db, userId).map((r) => r.date),
-    stageEvents: listAllStageEvents(db, userId).map((e) => ({
+    practiceDates: (await listPractices(db, userId)).map((p) => p.date),
+    conceptReviewDates: (await listConceptReviews(db, userId)).map((r) => r.date),
+    stageEvents: (await listAllStageEvents(db, userId)).map((e) => ({
       date: todayFor(settings.timeZone, e.at),
       fromStage: e.fromStage,
       toStage: e.toStage,
     })),
-    interviewDates: listInterviews(db, userId).map((i) => i.scheduledDate),
+    interviewDates: (await listInterviews(db, userId)).map((i) => i.scheduledDate),
   });
   const diff = s.minutes.actual - s.minutes.planned;
 
@@ -162,7 +162,7 @@ export default async function WeeklyReviewPage(props: PageProps<"/weekly-review"
           <ReflectionForm
             key={monday}
             week={monday}
-            reflection={getReflection(db, userId, monday)}
+            reflection={await getReflection(db, userId, monday)}
           />
         </CardContent>
       </Card>

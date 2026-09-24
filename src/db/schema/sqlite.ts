@@ -1,3 +1,7 @@
+/**
+ * SQLite schema. Keep in step with ./pg.ts — same tables, columns and JS value types
+ * (a test checks). Migrations: drizzle/sqlite (`npm run db:generate`).
+ */
 import { sql } from "drizzle-orm";
 import {
   index,
@@ -23,7 +27,13 @@ import type { Extraction, ProposedChange } from "@/core/email";
 import { PLAN_TASK_KINDS, type Suggestion } from "@/core/planner";
 import type { TaskDurations } from "@/core/settings";
 
-export * from "@/core/domain";
+import {
+  EMAIL_PARSE_STATUSES,
+  PLAN_ITEM_STATUSES,
+  STAGE_EVENT_SOURCES,
+  SUGGESTION_STATUSES,
+  monotonicNow,
+} from "./shared";
 
 const id = () =>
   text("id")
@@ -31,12 +41,10 @@ const id = () =>
     .$defaultFn(() => crypto.randomUUID());
 
 const timestamps = {
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .notNull()
-    .$defaultFn(() => new Date()),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(monotonicNow),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .notNull()
-    .$defaultFn(() => new Date())
+    .$defaultFn(monotonicNow)
     .$onUpdateFn(() => new Date()),
 };
 
@@ -275,8 +283,6 @@ export const companies = sqliteTable(
   (t) => [uniqueIndex("companies_user_name_uq").on(t.userId, sql`lower(${t.name})`)],
 );
 
-export const STAGE_EVENT_SOURCES = ["manual", "email_suggestion", "import"] as const;
-
 export const applications = sqliteTable(
   "applications",
   {
@@ -311,9 +317,7 @@ export const applicationStageEvents = sqliteTable(
       .references(() => applications.id, { onDelete: "cascade" }),
     fromStage: text("from_stage", { enum: APPLICATION_STAGES }),
     toStage: text("to_stage", { enum: APPLICATION_STAGES }).notNull(),
-    at: integer("at", { mode: "timestamp_ms" })
-      .notNull()
-      .$defaultFn(() => new Date()),
+    at: integer("at", { mode: "timestamp_ms" }).notNull().$defaultFn(monotonicNow),
     source: text("source", { enum: STAGE_EVENT_SOURCES }).notNull().default("manual"),
   },
   (t) => [index("stage_events_application_idx").on(t.applicationId, t.at)],
@@ -393,8 +397,6 @@ export const interviewPatterns = sqliteTable(
 // ---------------------------------------------------------------------------
 // Planner
 // ---------------------------------------------------------------------------
-
-export const PLAN_ITEM_STATUSES = ["pending", "done", "skipped"] as const;
 
 export const dailyPlans = sqliteTable(
   "daily_plans",
@@ -563,8 +565,6 @@ export const gmailConnections = sqliteTable("gmail_connections", {
   ...timestamps,
 });
 
-export const EMAIL_PARSE_STATUSES = ["parsed", "not_job_related", "failed"] as const;
-
 /** Messages already looked at. Only metadata and a short snippet are kept — never bodies. */
 export const emailMessages = sqliteTable(
   "email_messages",
@@ -583,8 +583,6 @@ export const emailMessages = sqliteTable(
   },
   (t) => [uniqueIndex("email_messages_user_gmail_uq").on(t.userId, t.gmailMessageId)],
 );
-
-export const SUGGESTION_STATUSES = ["pending", "approved", "rejected"] as const;
 
 export const emailSuggestions = sqliteTable(
   "email_suggestions",

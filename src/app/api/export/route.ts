@@ -7,7 +7,7 @@ export async function GET() {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return new Response("Not signed in", { status: 401 });
-  const backup = exportUserData(getDb(), userId);
+  const backup = await exportUserData(await getDb(), userId);
   const date = backup.exportedAt.slice(0, 10);
   return new Response(JSON.stringify(backup, null, 2), {
     headers: {

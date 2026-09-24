@@ -13,11 +13,11 @@ export const metadata = { title: "Stories" };
 export default async function StoriesPage(props: PageProps<"/stories">) {
   const userId = await requireUserId();
   const params = await props.searchParams;
-  const db = getDb();
+  const db = await getDb();
   const tag = typeof params.tag === "string" ? params.tag : undefined;
   const q = typeof params.q === "string" ? params.q : undefined;
-  const tags = listTags(db, userId);
-  const stories = listStories(db, userId, { tag, search: q });
+  const tags = await listTags(db, userId);
+  const stories = await listStories(db, userId, { tag, search: q });
   const href = (t?: string) => {
     const p = new URLSearchParams();
     if (t) p.set("tag", t);

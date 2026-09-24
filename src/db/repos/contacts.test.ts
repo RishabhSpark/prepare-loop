@@ -17,48 +17,56 @@ describe("contacts repository", () => {
   let bob: string;
   let acme: string;
 
-  beforeEach(() => {
-    db = openTestDb();
-    alice = createUser(db);
-    bob = createUser(db);
-    acme = createCompany(db, alice, { name: "Acme", tier: 1 }).id;
+  beforeEach(async () => {
+    db = await openTestDb();
+    alice = await createUser(db);
+    bob = await createUser(db);
+    acme = (await createCompany(db, alice, { name: "Acme", tier: 1 })).id;
   });
 
-  it("creates contacts with optional company and details", () => {
-    createContact(db, alice, {
+  it("creates contacts with optional company and details", async () => {
+    await createContact(db, alice, {
       name: "Priya",
       companyId: acme,
       role: "Recruiter",
       email: "priya@acme.example",
       linkedinUrl: "https://linkedin.com/in/priya",
     });
-    createContact(db, alice, { name: "alex" });
-    expect(listContacts(db, alice).map((c) => [c.name, c.companyName, c.email])).toEqual([
+    await createContact(db, alice, { name: "alex" });
+    expect((await listContacts(db, alice)).map((c) => [c.name, c.companyName, c.email])).toEqual([
       ["alex", null, null],
       ["Priya", "Acme", "priya@acme.example"],
     ]);
-    expect(listContacts(db, alice, { companyId: acme }).map((c) => c.name)).toEqual(["Priya"]);
+    expect((await listContacts(db, alice, { companyId: acme })).map((c) => c.name)).toEqual([
+      "Priya",
+    ]);
   });
 
-  it("validates input", () => {
-    expect(() => createContact(db, alice, { name: "" })).toThrow();
-    expect(() => createContact(db, alice, { name: "x", email: "nope" })).toThrow();
-    expect(() => createContact(db, alice, { name: "x", linkedinUrl: "linkedin" })).toThrow();
-    const bobs = createCompany(db, bob, { name: "Bobco", tier: 1 }).id;
-    expect(() => createContact(db, alice, { name: "x", companyId: bobs })).toThrow(ValidationError);
+  it("validates input", async () => {
+    await expect(async () => await createContact(db, alice, { name: "" })).rejects.toThrow();
+    await expect(
+      async () => await createContact(db, alice, { name: "x", email: "nope" }),
+    ).rejects.toThrow();
+    await expect(
+      async () => await createContact(db, alice, { name: "x", linkedinUrl: "linkedin" }),
+    ).rejects.toThrow();
+    const bobs = (await createCompany(db, bob, { name: "Bobco", tier: 1 })).id;
+    await expect(
+      async () => await createContact(db, alice, { name: "x", companyId: bobs }),
+    ).rejects.toThrow(ValidationError);
   });
 
-  it("marks contacted, updates, and survives company deletion", () => {
-    const c = createContact(db, alice, { name: "Priya", companyId: acme });
-    markContacted(db, alice, c.id, "2026-09-24");
-    expect(listContacts(db, alice)[0]?.lastContactedDate).toBe("2026-09-24");
-    updateContact(db, alice, c.id, {
+  it("marks contacted, updates, and survives company deletion", async () => {
+    const c = await createContact(db, alice, { name: "Priya", companyId: acme });
+    await markContacted(db, alice, c.id, "2026-09-24");
+    expect((await listContacts(db, alice))[0]?.lastContactedDate).toBe("2026-09-24");
+    await updateContact(db, alice, c.id, {
       name: "Priya S",
       companyId: acme,
       relationship: "Former colleague",
     });
-    deleteCompany(db, alice, acme);
-    expect(listContacts(db, alice)[0]).toMatchObject({
+    await deleteCompany(db, alice, acme);
+    expect((await listContacts(db, alice))[0]).toMatchObject({
       name: "Priya S",
       companyId: null,
       relationship: "Former colleague",
@@ -66,13 +74,17 @@ describe("contacts repository", () => {
     });
   });
 
-  it("keeps users apart", () => {
-    const c = createContact(db, alice, { name: "Priya" });
-    expect(listContacts(db, bob)).toEqual([]);
-    expect(() => updateContact(db, bob, c.id, { name: "x" })).toThrow(NotFoundError);
-    expect(() => markContacted(db, bob, c.id, "2026-09-24")).toThrow(NotFoundError);
-    expect(() => deleteContact(db, bob, c.id)).toThrow(NotFoundError);
-    deleteContact(db, alice, c.id);
-    expect(listContacts(db, alice)).toEqual([]);
+  it("keeps users apart", async () => {
+    const c = await createContact(db, alice, { name: "Priya" });
+    expect(await listContacts(db, bob)).toEqual([]);
+    await expect(async () => await updateContact(db, bob, c.id, { name: "x" })).rejects.toThrow(
+      NotFoundError,
+    );
+    await expect(async () => await markContacted(db, bob, c.id, "2026-09-24")).rejects.toThrow(
+      NotFoundError,
+    );
+    await expect(async () => await deleteContact(db, bob, c.id)).rejects.toThrow(NotFoundError);
+    await deleteContact(db, alice, c.id);
+    expect(await listContacts(db, alice)).toEqual([]);
   });
 });

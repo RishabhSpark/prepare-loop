@@ -16,68 +16,72 @@ describe("patterns repository", () => {
   let alice: string;
   let bob: string;
 
-  beforeEach(() => {
-    db = openTestDb();
-    alice = createUser(db);
-    bob = createUser(db);
+  beforeEach(async () => {
+    db = await openTestDb();
+    alice = await createUser(db);
+    bob = await createUser(db);
   });
 
-  const names = (userId: string) => listPatterns(db, userId).map((p) => p.name);
+  const names = async (userId: string) => (await listPatterns(db, userId)).map((p) => p.name);
 
-  it("appends new patterns in order, trimming names", () => {
-    createPattern(db, alice, "  Two Pointers ");
-    createPattern(db, alice, "Sliding Window");
-    expect(names(alice)).toEqual(["Two Pointers", "Sliding Window"]);
-    expect(listPatterns(db, alice)[0]).toMatchObject({
+  it("appends new patterns in order, trimming names", async () => {
+    await createPattern(db, alice, "  Two Pointers ");
+    await createPattern(db, alice, "Sliding Window");
+    expect(await names(alice)).toEqual(["Two Pointers", "Sliding Window"]);
+    expect((await listPatterns(db, alice))[0]).toMatchObject({
       studyStatus: "not_started",
       problemCount: 0,
     });
   });
 
-  it("rejects blank names and case-insensitive duplicates per user", () => {
-    createPattern(db, alice, "Graphs");
-    expect(() => createPattern(db, alice, "   ")).toThrow();
-    expect(() => createPattern(db, alice, "graphs")).toThrow(ValidationError);
-    expect(() => createPattern(db, bob, "Graphs")).not.toThrow();
+  it("rejects blank names and case-insensitive duplicates per user", async () => {
+    await createPattern(db, alice, "Graphs");
+    await expect(async () => await createPattern(db, alice, "   ")).rejects.toThrow();
+    await expect(async () => await createPattern(db, alice, "graphs")).rejects.toThrow(
+      ValidationError,
+    );
+    await createPattern(db, bob, "Graphs"); // no clash across users
   });
 
-  it("keeps each user's patterns private", () => {
-    const mine = createPattern(db, alice, "DP");
-    createPattern(db, bob, "Heaps");
-    expect(names(alice)).toEqual(["DP"]);
-    expect(() => renamePattern(db, bob, mine.id, "Stolen")).toThrow(NotFoundError);
-    expect(() => deletePattern(db, bob, mine.id)).toThrow(NotFoundError);
-    expect(() => movePattern(db, bob, mine.id, 1)).toThrow(NotFoundError);
-    expect(names(alice)).toEqual(["DP"]);
+  it("keeps each user's patterns private", async () => {
+    const mine = await createPattern(db, alice, "DP");
+    await createPattern(db, bob, "Heaps");
+    expect(await names(alice)).toEqual(["DP"]);
+    await expect(async () => await renamePattern(db, bob, mine.id, "Stolen")).rejects.toThrow(
+      NotFoundError,
+    );
+    await expect(async () => await deletePattern(db, bob, mine.id)).rejects.toThrow(NotFoundError);
+    await expect(async () => await movePattern(db, bob, mine.id, 1)).rejects.toThrow(NotFoundError);
+    expect(await names(alice)).toEqual(["DP"]);
   });
 
-  it("renames and changes study status", () => {
-    const p = createPattern(db, alice, "BFS");
-    renamePattern(db, alice, p.id, "Breadth-first search");
-    setPatternStudyStatus(db, alice, p.id, "studying");
-    expect(listPatterns(db, alice)[0]).toMatchObject({
+  it("renames and changes study status", async () => {
+    const p = await createPattern(db, alice, "BFS");
+    await renamePattern(db, alice, p.id, "Breadth-first search");
+    await setPatternStudyStatus(db, alice, p.id, "studying");
+    expect((await listPatterns(db, alice))[0]).toMatchObject({
       name: "Breadth-first search",
       studyStatus: "studying",
     });
   });
 
-  it("moves patterns up and down, clamping at the ends", () => {
-    const a = createPattern(db, alice, "A");
-    createPattern(db, alice, "B");
-    const c = createPattern(db, alice, "C");
-    movePattern(db, alice, c.id, -1);
-    expect(names(alice)).toEqual(["A", "C", "B"]);
-    movePattern(db, alice, a.id, -1);
-    expect(names(alice)).toEqual(["A", "C", "B"]);
-    movePattern(db, alice, a.id, 5);
-    expect(names(alice)).toEqual(["C", "B", "A"]);
+  it("moves patterns up and down, clamping at the ends", async () => {
+    const a = await createPattern(db, alice, "A");
+    await createPattern(db, alice, "B");
+    const c = await createPattern(db, alice, "C");
+    await movePattern(db, alice, c.id, -1);
+    expect(await names(alice)).toEqual(["A", "C", "B"]);
+    await movePattern(db, alice, a.id, -1);
+    expect(await names(alice)).toEqual(["A", "C", "B"]);
+    await movePattern(db, alice, a.id, 5);
+    expect(await names(alice)).toEqual(["C", "B", "A"]);
   });
 
-  it("deletes a pattern and places new ones after the rest", () => {
-    const a = createPattern(db, alice, "A");
-    createPattern(db, alice, "B");
-    deletePattern(db, alice, a.id);
-    createPattern(db, alice, "C");
-    expect(names(alice)).toEqual(["B", "C"]);
+  it("deletes a pattern and places new ones after the rest", async () => {
+    const a = await createPattern(db, alice, "A");
+    await createPattern(db, alice, "B");
+    await deletePattern(db, alice, a.id);
+    await createPattern(db, alice, "C");
+    expect(await names(alice)).toEqual(["B", "C"]);
   });
 });

@@ -4,9 +4,13 @@ import type { PlannerExtras } from "@/db/repos/plans";
 import { listStories, storyIdsByInterview } from "@/db/repos/stories";
 
 /** Planner data contributed by other features: behavioral stories for interview prep. */
-export function plannerExtras(db: Db, userId: string): PlannerExtras {
+export async function plannerExtras(db: Db, userId: string): Promise<PlannerExtras> {
   return {
-    stories: listStories(db, userId).map((s) => ({ id: s.id, title: s.title, tags: s.tags })),
-    storyIdsByInterview: storyIdsByInterview(db, userId),
+    stories: (await listStories(db, userId)).map((s) => ({
+      id: s.id,
+      title: s.title,
+      tags: s.tags,
+    })),
+    storyIdsByInterview: await storyIdsByInterview(db, userId),
   };
 }

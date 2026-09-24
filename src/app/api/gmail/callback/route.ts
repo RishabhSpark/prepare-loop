@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   try {
     const tokens = await exchangeCode(fetch, client, code, `${origin}/api/gmail/callback`);
     const googleEmail = await new GmailClient(async () => tokens.accessToken).profileEmail();
-    saveGmailConnection(getDb(), userId, { googleEmail, ...tokens });
+    await saveGmailConnection(await getDb(), userId, { googleEmail, ...tokens });
     return back("connected");
   } catch (error) {
     if (error instanceof GoogleAuthError) return back("failed");

@@ -41,8 +41,9 @@ cp .env.example .env.local   # set AUTH_SECRET plus Google and/or GitHub credent
 npm run dev                  # http://localhost:3000
 ```
 
-The SQLite database (`offer-loop.db`) is created, and any pending migrations applied, the
-first time the app opens it. `npm run db:migrate` does the same by hand.
+By default the data lives in a SQLite file (`offer-loop.db`), created with all migrations
+applied the first time the app opens it. To use Postgres instead, see
+[Choosing a database](#choosing-a-database).
 
 On first sign-in you're asked for your time zone, target date, hours available on each
 day of the week and daily new-problem goal. After that:
@@ -66,13 +67,34 @@ All secrets live in `.env.local`, which is git-ignored. Never commit it.
 | `AUTH_GITHUB_ID`     | one provider min. | GitHub OAuth app client ID.                                                                  |
 | `AUTH_GITHUB_SECRET` | with the ID       | GitHub OAuth app client secret.                                                              |
 | `AUTH_URL`           | when deployed     | Your site's public URL, e.g. `https://offers.example.com`.                                   |
-| `DATABASE_URL`       | no                | Path to the SQLite file. Defaults to `offer-loop.db` in the project root.                    |
+| `DATABASE_URL`       | no                | A SQLite file path (default `offer-loop.db`) or a `postgres://` URL. See below.              |
 | `ENCRYPTION_KEY`     | for email sync    | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts Gmail tokens at rest.          |
 | `LLM_BASE_URL`       | for email sync    | Base URL of an OpenAI-compatible chat-completions API, e.g. `https://opencode.ai/zen/v1`.    |
 | `LLM_API_KEY`        | for email sync    | API key for that endpoint.                                                                   |
 | `LLM_MODEL`          | for email sync    | Model name to use for reading emails.                                                        |
 
 The sign-in page only shows providers whose ID and secret are both set.
+
+### Choosing a database
+
+Offer Loop runs on **SQLite** or **Postgres**, picked from `DATABASE_URL`:
+
+| `DATABASE_URL`                             | Database                                   |
+| ------------------------------------------ | ------------------------------------------ |
+| unset, or a file path like `offer-loop.db` | SQLite file (local default, nothing to set up) |
+| `postgres://user:pass@host:5432/dbname`    | Postgres (tested on versions 16 to 18)     |
+
+Either way, pending migrations are applied automatically when the app first connects, so
+pointing at an empty Postgres database is enough. For a quick local Postgres:
+
+```bash
+docker run -d --name offer-loop-pg -p 5432:5432 \
+  -e POSTGRES_USER=offerloop -e POSTGRES_PASSWORD=offerloop -e POSTGRES_DB=offerloop postgres:17
+echo 'DATABASE_URL=postgres://offerloop:offerloop@localhost:5432/offerloop' >> .env.local
+```
+
+The two databases don't share data. To move from one to the other, export from
+**Settings → Backup** on the old one and import on the new one.
 
 ### OAuth credentials for sign-in
 
@@ -218,7 +240,7 @@ Press `?` anywhere for the full list.
 ### Tech stack
 
 Next.js 16 (App Router) with TypeScript (strict mode), Tailwind CSS 4 and shadcn/ui
-components, SQLite via better-sqlite3 and Drizzle ORM, Auth.js (next-auth v5) for
+components, Drizzle ORM on SQLite (libSQL) or Postgres (node-postgres), Auth.js (next-auth v5) for
 Google/GitHub OAuth, dnd-kit for the board, and Vitest for tests.
 
 ### Scripts
@@ -230,13 +252,14 @@ Google/GitHub OAuth, dnd-kit for the board, and Vitest for tests.
 | `npm start`           | Run the production build                              |
 | `npm run lint`        | ESLint                                                |
 | `npm run typecheck`   | Generate Next.js route types, then run `tsc --noEmit` |
-| `npm test`            | Run the Vitest suite once                             |
+| `npm test`            | Run the Vitest suite once (database tests on SQLite)  |
+| `npm run test:pg`     | The same suite with database tests on Postgres        |
 | `npm run test:watch`  | Vitest in watch mode                                  |
 | `npm run test:e2e`    | Browser smoke test (needs `npm run build` first)      |
 | `npm run format`      | Format with Prettier (`format:check` to verify only)  |
-| `npm run db:generate` | Generate a new SQL migration after editing the schema |
-| `npm run db:migrate`  | Apply pending migrations to `DATABASE_URL`            |
-| `npm run db:studio`   | Browse the database with Drizzle Studio               |
+| `npm run db:generate` | Generate SQLite and Postgres migrations after a schema edit |
+| `npm run db:migrate`  | Apply pending SQLite migrations (`:pg` for Postgres)  |
+| `npm run db:studio`   | Browse the database with Drizzle Studio (`:pg` too)   |
 
 ### Tests
 
@@ -247,14 +270,16 @@ npm test
 - **Business logic** (`src/core`) is made of pure functions: scheduling, the planner, pace,
   stats, pipeline rules, offer totals, email parsing and matching. Anything that depends
   on the date takes `today` as a `YYYY-MM-DD` argument, so tests never depend on the clock.
-- **Database code** (`src/db`) is tested against a fresh in-memory SQLite database built
-  from the real migrations (`openTestDb()`). That includes checks that one user can never
+- **Database code** (`src/db`) is tested against a fresh in-memory database built from the
+  real migrations (`openTestDb()`): SQLite with `npm test`, Postgres with `npm run test:pg`
+  (PGlite, real Postgres compiled to WebAssembly, so no server is needed). That includes checks that one user can never
   read or change another user's data, and a backup round-trip test.
 - **External services** (Google OAuth, Gmail, the language model) are tested with mocked
   `fetch`, including rate limits, token expiry and unparseable replies.
 
 - **Browser smoke test** (`e2e/`, Playwright) runs the production build against a
-  throwaway database with a test user signed in directly (no OAuth needed). It completes
+  throwaway database with a test user signed in directly (no OAuth needed). It uses a
+  fresh SQLite file, or Postgres if `E2E_DATABASE` is set to a `postgres://` URL. It completes
   onboarding, loads every page, runs the add-problem → log-attempt flow, and fails on
   server errors, error boundaries or console errors. Locally: `npx playwright install
   chromium` once, then `npm run build && npm run test:e2e`.
@@ -263,10 +288,10 @@ npm test
 
 GitHub Actions runs on every pull request and push to `main`:
 
-- **CI** (`.github/workflows/ci.yml`): lint, typecheck, format check, unit tests, a
-  migration drift check (fails if `src/db/schema.ts` changed without `npm run
-  db:generate`), the production build, and the browser smoke test (the Playwright report
-  is uploaded if it fails).
+- **CI** (`.github/workflows/ci.yml`): lint, typecheck, format check, the test suite on
+  both SQLite and Postgres, a migration drift check for both (fails if a schema changed
+  without `npm run db:generate`), the production build, and the browser smoke test on
+  SQLite and on a real Postgres server (the Playwright report is uploaded if it fails).
 - **Security audit** (`.github/workflows/security.yml`): `npm audit` on production
   dependencies, failing only on **critical** advisories. It also runs every Monday.
 
@@ -275,13 +300,14 @@ GitHub Actions runs on every pull request and push to `main`:
 ```
 src/
   core/        Pure business logic (no database, no React, no clock)
-  db/          Drizzle schema, database client, repositories (all scoped by user id), backup
+  db/          Drizzle schemas (schema/sqlite.ts and schema/pg.ts, kept identical by a test),
+               database client, repositories (all scoped by user id), backup
   server/      Calls to external services: Google OAuth, Gmail, the language model, email sync
   app/         Routes. (app)/ holds signed-in pages; server actions live next to them
   components/  UI: shadcn/ui primitives in ui/, app shell in shell/, feature components
   hooks/       Client hooks (form actions, hotkeys)
   lib/         Session helper, form parsing, encryption, small utilities
-drizzle/       Generated SQL migrations (committed)
+drizzle/       Generated SQL migrations, one folder per database (committed)
 docs/          Vision, plan, schema
 ```
 
@@ -290,10 +316,10 @@ and every repository function takes that user id.
 
 ### Deploying
 
-The app needs a server with a persistent disk for the SQLite file (a small VM or a
-container with a volume). Serverless platforms without a persistent filesystem won't keep
-the database. Since the data layer is Drizzle, moving to hosted SQLite (for example Turso
-or libSQL) would be a small change. Set `AUTH_URL`, use your real origin in the OAuth
+With SQLite the app needs a server with a persistent disk for the database file (a small
+VM or a container with a volume). With Postgres (for example Neon, Supabase, RDS or your
+own server) the app itself is stateless, so it can also run on platforms without a
+persistent filesystem. Set `AUTH_URL`, use your real origin in the OAuth
 callback URLs, and back up the database file (or use **Settings → Backup**).
 
 ## Troubleshooting
@@ -308,6 +334,6 @@ callback URLs, and back up the database file (or use **Settings → Backup**).
   restart the dev server. Migrations are applied when the database is first opened.
 - **Email sync says access expired**: Google expires refresh tokens after 7 days for apps
   in Testing mode. Disconnect and connect Gmail again.
-- **`better-sqlite3` fails to install**: it needs a prebuilt binary for your Node version,
-  or build tools (Python and a C++ compiler) to compile one. Using Node 22 LTS avoids
-  most issues.
+- **Postgres "connection refused" or authentication errors on startup**: check
+  `DATABASE_URL` (user, password, host, port, database name) and that the server accepts
+  connections from the app. Add `?sslmode=require` for hosted Postgres that needs TLS.

@@ -27,12 +27,12 @@ const GMAIL_MESSAGES: Record<string, string> = {
 export default async function InboxPage(props: PageProps<"/inbox">) {
   const userId = await requireUserId();
   const params = await props.searchParams;
-  const db = getDb();
-  const { settings } = loadUserContext(db, userId);
-  const status = getGmailStatus(db, userId);
+  const db = await getDb();
+  const { settings } = await loadUserContext(db, userId);
+  const status = await getGmailStatus(db, userId);
   const notice = typeof params.gmail === "string" ? GMAIL_MESSAGES[params.gmail] : undefined;
-  const suggestions = listPendingSuggestions(db, userId);
-  const recent = listRecentMessages(db, userId, 30);
+  const suggestions = await listPendingSuggestions(db, userId);
+  const recent = await listRecentMessages(db, userId, 30);
 
   return (
     <>
@@ -73,7 +73,7 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
         </CardHeader>
         <CardContent>
           <Suggestions
-            companies={listCompanies(db, userId).map((c) => ({ id: c.id, name: c.name }))}
+            companies={(await listCompanies(db, userId)).map((c) => ({ id: c.id, name: c.name }))}
             suggestions={suggestions.map((s) => ({
               id: s.id,
               description: describeChange(s.proposed),

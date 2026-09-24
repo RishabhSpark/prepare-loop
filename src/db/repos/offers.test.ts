@@ -12,21 +12,23 @@ describe("offers repository", () => {
   let bob: string;
   let app: string;
 
-  beforeEach(() => {
-    db = openTestDb();
-    alice = createUser(db);
-    bob = createUser(db);
-    const acme = createCompany(db, alice, { name: "Acme", tier: 1 }).id;
-    app = createApplication(
-      db,
-      alice,
-      { companyId: acme, role: "SWE", source: "referral", stage: "offer" },
-      "2026-09-24",
+  beforeEach(async () => {
+    db = await openTestDb();
+    alice = await createUser(db);
+    bob = await createUser(db);
+    const acme = (await createCompany(db, alice, { name: "Acme", tier: 1 })).id;
+    app = (
+      await createApplication(
+        db,
+        alice,
+        { companyId: acme, role: "SWE", source: "referral", stage: "offer" },
+        "2026-09-24",
+      )
     ).id;
   });
 
-  it("creates one validated offer per application", () => {
-    createOffer(db, alice, {
+  it("creates one validated offer per application", async () => {
+    await createOffer(db, alice, {
       applicationId: app,
       currency: "usd",
       base: 150000,
@@ -34,40 +36,48 @@ describe("offers repository", () => {
       equityVestingYears: 4,
       deadlineDate: "2026-10-01",
     });
-    expect(listOffers(db, alice)[0]).toMatchObject({
+    expect((await listOffers(db, alice))[0]).toMatchObject({
       companyName: "Acme",
       role: "SWE",
       currency: "USD",
       bonus: 0,
       deadlineDate: "2026-10-01",
     });
-    expect(() => createOffer(db, alice, { applicationId: app, currency: "USD", base: 1 })).toThrow(
-      ValidationError,
-    );
+    await expect(
+      async () => await createOffer(db, alice, { applicationId: app, currency: "USD", base: 1 }),
+    ).rejects.toThrow(ValidationError);
   });
 
-  it("rejects bad amounts, currencies and equity without vesting", () => {
+  it("rejects bad amounts, currencies and equity without vesting", async () => {
     const base = { applicationId: app, currency: "USD", base: 100 };
-    expect(() => createOffer(db, alice, { ...base, currency: "dollars" })).toThrow();
-    expect(() => createOffer(db, alice, { ...base, base: -1 })).toThrow();
-    expect(() => createOffer(db, alice, { ...base, bonus: 1.5 })).toThrow();
-    expect(() => createOffer(db, alice, { ...base, equityTotal: 1000 })).toThrow(/vesting/);
+    await expect(
+      async () => await createOffer(db, alice, { ...base, currency: "dollars" }),
+    ).rejects.toThrow();
+    await expect(async () => await createOffer(db, alice, { ...base, base: -1 })).rejects.toThrow();
+    await expect(
+      async () => await createOffer(db, alice, { ...base, bonus: 1.5 }),
+    ).rejects.toThrow();
+    await expect(
+      async () => await createOffer(db, alice, { ...base, equityTotal: 1000 }),
+    ).rejects.toThrow(/vesting/);
   });
 
-  it("updates, deletes and keeps users apart", () => {
-    const o = createOffer(db, alice, { applicationId: app, currency: "USD", base: 100 });
-    expect(listOffers(db, bob)).toEqual([]);
-    expect(() => createOffer(db, bob, { applicationId: app, currency: "USD", base: 1 })).toThrow(
-      ValidationError,
-    );
-    expect(() =>
-      updateOffer(db, bob, o.id, { applicationId: app, currency: "USD", base: 1 }),
-    ).toThrow();
+  it("updates, deletes and keeps users apart", async () => {
+    const o = await createOffer(db, alice, { applicationId: app, currency: "USD", base: 100 });
+    expect(await listOffers(db, bob)).toEqual([]);
+    await expect(
+      async () => await createOffer(db, bob, { applicationId: app, currency: "USD", base: 1 }),
+    ).rejects.toThrow(ValidationError);
+    await expect(
+      async () =>
+        await updateOffer(db, bob, o.id, { applicationId: app, currency: "USD", base: 1 }),
+    ).rejects.toThrow();
     expect(
-      updateOffer(db, alice, o.id, { applicationId: app, currency: "EUR", base: 120 }).currency,
+      (await updateOffer(db, alice, o.id, { applicationId: app, currency: "EUR", base: 120 }))
+        .currency,
     ).toBe("EUR");
-    expect(() => deleteOffer(db, bob, o.id)).toThrow(NotFoundError);
-    deleteOffer(db, alice, o.id);
-    expect(listOffers(db, alice)).toEqual([]);
+    await expect(async () => await deleteOffer(db, bob, o.id)).rejects.toThrow(NotFoundError);
+    await deleteOffer(db, alice, o.id);
+    expect(await listOffers(db, alice)).toEqual([]);
   });
 });

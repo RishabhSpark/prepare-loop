@@ -28,13 +28,13 @@ const perDay = (n: number) => (Number.isFinite(n) ? (Math.round(n * 10) / 10).to
 
 export default async function TodayPage() {
   const userId = await requireUserId();
-  const db = getDb();
-  const { settings, today } = loadUserContext(db, userId);
-  const plan = getOrCreatePlan(db, userId, settings, today, plannerExtras(db, userId));
-  const dueCount = countDue(db, userId, today);
-  const streak = currentStreak(activeDates(db, userId), today);
+  const db = await getDb();
+  const { settings, today } = await loadUserContext(db, userId);
+  const plan = await getOrCreatePlan(db, userId, settings, today, await plannerExtras(db, userId));
+  const dueCount = await countDue(db, userId, today);
+  const streak = currentStreak(await activeDates(db, userId), today);
   const daysLeft = daysUntilTarget(settings, today);
-  const backlog = listProblems(db, userId, { status: "backlog" }).length;
+  const backlog = (await listProblems(db, userId, { status: "backlog" })).length;
   const p = pace({
     backlog,
     targetDate: settings.targetDate,

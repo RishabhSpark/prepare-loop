@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import type { PatternStudyStatus } from "@/db/schema";
+import type { PatternStudyStatus } from "@/core/domain";
 import { useFormAction } from "@/hooks/use-form-action";
 import type { ActionState } from "@/lib/forms";
 import {

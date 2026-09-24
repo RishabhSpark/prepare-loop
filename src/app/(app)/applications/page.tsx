@@ -27,12 +27,12 @@ type Tab = (typeof TABS)[number];
 export default async function ApplicationsPage(props: PageProps<"/applications">) {
   const userId = await requireUserId();
   const params = await props.searchParams;
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
   const tab: Tab = TABS.includes(params.tab as Tab) ? (params.tab as Tab) : "board";
-  const companies = listCompanies(db, userId);
+  const companies = await listCompanies(db, userId);
   const companyOptions = companies.map((c) => ({ id: c.id, name: c.name }));
-  const applications = tab === "board" || tab === "table" ? listApplications(db, userId) : [];
+  const applications = tab === "board" || tab === "table" ? await listApplications(db, userId) : [];
 
   const boardCards = applications.map((a) => ({
     id: a.id,
@@ -123,8 +123,8 @@ export default async function ApplicationsPage(props: PageProps<"/applications">
       )}
       {tab === "companies" && (
         <Companies
-          companies={(() => {
-            const counts = countApplicationsByCompany(db, userId);
+          companies={await (async () => {
+            const counts = await countApplicationsByCompany(db, userId);
             return companies.map((c) => ({
               id: c.id,
               name: c.name,
@@ -137,7 +137,7 @@ export default async function ApplicationsPage(props: PageProps<"/applications">
         />
       )}
       {tab === "contacts" && (
-        <Contacts companies={companyOptions} contacts={listContacts(db, userId)} />
+        <Contacts companies={companyOptions} contacts={await listContacts(db, userId)} />
       )}
     </>
   );

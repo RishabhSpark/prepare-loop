@@ -9,7 +9,7 @@ export const metadata = { title: "Welcome" };
 
 export default async function OnboardingPage() {
   const userId = await requireUserId();
-  if (getSettings(getDb(), userId)) redirect("/");
+  if (await getSettings(await getDb(), userId)) redirect("/");
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl items-center p-4">
