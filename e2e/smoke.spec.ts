@@ -130,4 +130,26 @@ test.describe("signed in", () => {
     expect(background).not.toMatch(/^(rgba\(0, 0, 0, 0\)|transparent|rgb\(255, 255, 255\))$/);
     expect(background).not.toBe(color);
   });
+
+  test("after importing both lists, View shows just Blind 75", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/dsa");
+    for (const label of ["Blind 75", "NeetCode 150"]) {
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: label })
+        .getByRole("button", { name: "Import" })
+        .click();
+      await expect(page.getByText(new RegExp(`^${label}:`))).toBeVisible();
+    }
+    await page.getByRole("link", { name: "View Blind 75" }).click();
+    await expect(page).toHaveURL(/list=blind75/);
+    await expect(page.getByLabel("Filter by list")).toHaveValue("blind75");
+    await expect(page.getByText(/^75 problems match/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Valid Sudoku", exact: true })).toHaveCount(0);
+
+    await page.getByLabel("Filter by list").selectOption("neetcode150");
+    await expect(page.getByRole("link", { name: "Valid Sudoku", exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });

@@ -49,7 +49,12 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
         />
         <ImportPresets
           title="Import a proven list"
-          items={DSA_LISTS.map(({ id, label, description }) => ({ id, label, description }))}
+          items={DSA_LISTS.map(({ id, label, description }) => ({
+            id,
+            label,
+            description,
+            href: `/dsa?list=${id}`,
+          }))}
           action={importDsaListAction}
         />
         <Suspense>
