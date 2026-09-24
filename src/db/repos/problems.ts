@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, inArray, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import type { ISODate } from "@/core/dates";
 import { dueQueue } from "@/core/scheduling";
+import { dsaListRows, leetcodeUrl, type DsaListId } from "@/presets/dsa";
 import { z } from "zod";
 import type { Db } from "../client";
 import {
@@ -34,6 +35,8 @@ export type ProblemFilters = {
   search?: string;
   /** Only problems due for review on or before this date. */
   dueOn?: ISODate;
+  /** Only problems from this preset list, matched by LeetCode link or title. */
+  listId?: DsaListId;
 };
 
 export type ProblemPatternRef = { id: string; name: string };
@@ -230,6 +233,20 @@ export async function listProblems(
     conditions.push(sql`lower(${problems.title}) like ${`%${escaped}%`} escape '\\'`);
   }
   if (filters.dueOn) conditions.push(...dueConditions(filters.dueOn));
+  if (filters.listId) {
+    const rows = dsaListRows(filters.listId);
+    const match = or(
+      inArray(
+        problems.url,
+        rows.map(([, slug]) => leetcodeUrl(slug)),
+      ),
+      inArray(
+        sql`lower(trim(${problems.title}))`,
+        rows.map(([title]) => title.toLowerCase()),
+      ),
+    );
+    if (match) conditions.push(match);
+  }
   if (filters.patternId) {
     conditions.push(
       inArray(

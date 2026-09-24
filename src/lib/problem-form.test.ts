@@ -22,7 +22,14 @@ describe("problemFiltersFromSearchParams", () => {
   it("keeps valid filters", () => {
     expect(
       problemFiltersFromSearchParams(
-        { pattern: "p1", difficulty: "hard", status: "revising", q: "sum", review: "due" },
+        {
+          pattern: "p1",
+          difficulty: "hard",
+          status: "revising",
+          q: "sum",
+          review: "due",
+          list: "blind75",
+        },
         "2026-09-24",
       ),
     ).toStrictEqual({
@@ -31,13 +38,20 @@ describe("problemFiltersFromSearchParams", () => {
       status: "revising",
       search: "sum",
       dueOn: "2026-09-24",
+      listId: "blind75",
     });
   });
 
   it("drops invalid, empty or repeated values", () => {
     expect(
       problemFiltersFromSearchParams(
-        { difficulty: "insane", status: ["backlog", "mastered"], q: "", review: "soon" },
+        {
+          difficulty: "insane",
+          status: ["backlog", "mastered"],
+          q: "",
+          review: "soon",
+          list: "neetcode75",
+        },
         "2026-09-24",
       ),
     ).toStrictEqual({
@@ -46,6 +60,7 @@ describe("problemFiltersFromSearchParams", () => {
       status: undefined,
       search: undefined,
       dueOn: undefined,
+      listId: undefined,
     });
   });
 });
