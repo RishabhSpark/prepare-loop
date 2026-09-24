@@ -5,19 +5,10 @@ import { PageHeader } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { addDays, isISODate, todayFor } from "@/core/dates";
+import { addDays, isISODate } from "@/core/dates";
 import { weekStart } from "@/core/stats";
-import { weekSummary } from "@/core/weekly";
 import { getDb } from "@/db/client";
-import { listAllStageEvents } from "@/db/repos/applications";
-import { listAllAttempts } from "@/db/repos/attempts";
-import { listInterviews } from "@/db/repos/interviews";
-import { listPatterns } from "@/db/repos/patterns";
-import { listPlanItems } from "@/db/repos/plans";
-import { listProblems } from "@/db/repos/problems";
-import { listConceptReviews } from "@/db/repos/sd-concepts";
-import { listPractices } from "@/db/repos/sd-practices";
-import { getReflection } from "@/db/repos/weekly-reviews";
+import { weekReview } from "@/lib/insights";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
 import { ReflectionForm } from "./reflection-form";
@@ -35,28 +26,11 @@ export default async function WeeklyReviewPage(props: PageProps<"/weekly-review"
   const db = await getDb();
   const { settings, today } = await loadUserContext(db, userId);
   const requested = typeof params.week === "string" && isISODate(params.week) ? params.week : today;
-  const monday = weekStart(requested);
-  const sunday = addDays(monday, 6);
+  const review = await weekReview(db, userId, settings, requested);
+  const monday = review.weekStart;
+  const sunday = review.weekEnd;
   const isCurrent = monday === weekStart(today);
-
-  const s = weekSummary({
-    weekStart: monday,
-    planItems: await listPlanItems(db, userId, monday, sunday),
-    attempts: await listAllAttempts(db, userId),
-    patterns: await listPatterns(db, userId),
-    problems: (await listProblems(db, userId)).map((p) => ({
-      id: p.id,
-      patternIds: p.patterns.map((x) => x.id),
-    })),
-    practiceDates: (await listPractices(db, userId)).map((p) => p.date),
-    conceptReviewDates: (await listConceptReviews(db, userId)).map((r) => r.date),
-    stageEvents: (await listAllStageEvents(db, userId)).map((e) => ({
-      date: todayFor(settings.timeZone, e.at),
-      fromStage: e.fromStage,
-      toStage: e.toStage,
-    })),
-    interviewDates: (await listInterviews(db, userId)).map((i) => i.scheduledDate),
-  });
+  const s = review.summary;
   const diff = s.minutes.actual - s.minutes.planned;
 
   return (
@@ -159,11 +133,7 @@ export default async function WeeklyReviewPage(props: PageProps<"/weekly-review"
           <CardTitle>Reflection</CardTitle>
         </CardHeader>
         <CardContent>
-          <ReflectionForm
-            key={monday}
-            week={monday}
-            reflection={await getReflection(db, userId, monday)}
-          />
+          <ReflectionForm key={monday} week={monday} reflection={review.reflection} />
         </CardContent>
       </Card>
     </>

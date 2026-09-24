@@ -8,12 +8,25 @@ import { seedUserData, type SeededIds } from "@/db/test-seed";
 import { ISOLATION_FIXTURES } from "./isolation.fixtures";
 import { call } from "./test-helpers";
 
-/** Everything that identifies the owner's data: every row id and token id. */
+/**
+ * Everything that identifies the owner's private data: every row id and token id. Public
+ * lists (and their questions) are shared with everyone by design, so they're left out.
+ */
 async function ownerFootprint(db: Db, userId: string) {
   const backup = await exportUserData(db, userId, new Date(0));
+  const publicLists = new Set(
+    (backup.data.problemLists ?? [])
+      .filter((l) => l.visibility === "public")
+      .map((l) => l.id as string),
+  );
   const ids = new Set<string>([userId]);
-  for (const rows of Object.values(backup.data)) {
-    for (const row of rows ?? []) if (typeof row.id === "string") ids.add(row.id);
+  for (const [table, rows] of Object.entries(backup.data)) {
+    for (const row of rows ?? []) {
+      if (typeof row.id !== "string") continue;
+      if (table === "problemLists" && publicLists.has(row.id)) continue;
+      if (table === "problemListItems" && publicLists.has(row.listId as string)) continue;
+      ids.add(row.id);
+    }
   }
   const tokens = await listApiTokens(db, userId);
   for (const t of tokens) ids.add(t.id);

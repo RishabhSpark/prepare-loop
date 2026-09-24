@@ -12,7 +12,7 @@ type ResultOf<N extends OperationName> =
 export type Handler<N extends OperationName> = (
   ctx: OpContext,
   input: z.output<OperationByName<N>["input"]>,
-) => Promise<Serialisable<NonNullable<ResultOf<N>>>>;
+) => Promise<Serialisable<Exclude<ResultOf<N>, undefined>>>;
 
 /** A value that serialises to T: ISO strings may be Dates on the server side. */
 type Serialisable<T> = T extends string
