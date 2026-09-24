@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 /**
  * The API contract: every operation the CLI (and agents) can call. This folder is shared
@@ -54,3 +54,24 @@ export function defineOperation<Output>() {
 
 export type InputOf<O> = O extends Operation<string, infer I, unknown> ? z.input<I> : never;
 export type OutputOf<O> = O extends Operation<string, z.ZodObject, infer R> ? R : never;
+
+/** Marks a text field whose CLI value may be `@file` (read a file) or `-` (read stdin). */
+export function longText<T extends z.ZodType>(schema: T): T {
+  return schema.meta({ longText: true });
+}
+
+/**
+ * A date the user can type as `today`, `tomorrow`, `yesterday`, `mon`…`sun` (the next
+ * one), `+3d` / `-2d` / `+1w`, or `YYYY-MM-DD`. Resolved on the server in the user's time
+ * zone, so "today" always means the user's today.
+ */
+export function dateInput() {
+  return z
+    .string()
+    .trim()
+    .regex(
+      /^(today|tomorrow|yesterday|mon|tue|wed|thu|fri|sat|sun|[+-]\d{1,4}[dw]|\d{4}-\d{2}-\d{2})$/i,
+      "Use YYYY-MM-DD, today, tomorrow, yesterday, a weekday (mon…sun) or +3d / -1w",
+    )
+    .meta({ date: true });
+}

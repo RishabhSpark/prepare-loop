@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addDays, diffDays, isISODate, isValidTimeZone, todayFor, weekdayOf } from "./dates";
+import {
+  addDays,
+  diffDays,
+  isISODate,
+  isValidTimeZone,
+  resolveDate,
+  todayFor,
+  weekdayOf,
+} from "./dates";
 
 describe("isISODate", () => {
   it("accepts real calendar dates", () => {
@@ -65,5 +73,24 @@ describe("isValidTimeZone", () => {
   it("recognises IANA zones", () => {
     expect(isValidTimeZone("Asia/Kolkata")).toBe(true);
     expect(isValidTimeZone("Not/AZone")).toBe(false);
+  });
+});
+
+describe("resolveDate", () => {
+  const today = "2026-09-24"; // a Thursday
+  it("understands words, weekdays, offsets and ISO dates", () => {
+    expect(resolveDate("today", today)).toBe("2026-09-24");
+    expect(resolveDate("Tomorrow", today)).toBe("2026-09-25");
+    expect(resolveDate("yesterday", today)).toBe("2026-09-23");
+    expect(resolveDate("fri", today)).toBe("2026-09-25");
+    expect(resolveDate("thu", today)).toBe("2026-10-01"); // the next Thursday, not today
+    expect(resolveDate("mon", today)).toBe("2026-09-28");
+    expect(resolveDate("+3d", today)).toBe("2026-09-27");
+    expect(resolveDate("-1w", today)).toBe("2026-09-17");
+    expect(resolveDate("2026-12-01", today)).toBe("2026-12-01");
+  });
+  it("rejects anything else", () => {
+    for (const bad of ["2026-02-30", "next week", "3d", ""])
+      expect(resolveDate(bad, today)).toBeNull();
   });
 });

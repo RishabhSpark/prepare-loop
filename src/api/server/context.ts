@@ -1,5 +1,5 @@
 import "server-only";
-import { todayFor, type ISODate } from "@/core/dates";
+import { resolveDate, todayFor, type ISODate } from "@/core/dates";
 import type { Db } from "@/db/client";
 import type { UserSettings } from "@/core/settings";
 import { getSettings } from "@/db/repos/settings";
@@ -19,6 +19,8 @@ export type OpContext = {
   settings(): Promise<UserSettings>;
   /** Today in the user's time zone. */
   today(): Promise<ISODate>;
+  /** Resolves a `dateInput()` value (`today`, `fri`, `+3d`, `YYYY-MM-DD`) in the user's time zone. */
+  date(value: string, field?: string): Promise<ISODate>;
 };
 
 export function createContext(
@@ -37,11 +39,17 @@ export function createContext(
       }
       return s;
     }));
+  const today = async () => todayFor((await loadSettings()).timeZone, now);
   return {
     db,
     ...identity,
     now,
     settings: loadSettings,
-    today: async () => todayFor((await loadSettings()).timeZone, now),
+    today,
+    date: async (value, field = "date") => {
+      const resolved = resolveDate(value, await today());
+      if (!resolved) throw new ApiError("invalid_input", `${field}: "${value}" isn't a date`);
+      return resolved;
+    },
   };
 }
