@@ -5,10 +5,12 @@ import { UrlSelect } from "@/components/url-select";
 import { conceptReviewOrder, daysSince } from "@/core/system-design";
 import { getDb } from "@/db/client";
 import { listConceptCategories, listConcepts } from "@/db/repos/sd-concepts";
+import { listPractices } from "@/db/repos/sd-practices";
 import { CONCEPT_SORTS, type ConceptSort } from "@/lib/sd-form";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
 import { Concepts } from "./concepts";
+import { PracticeLog } from "./practice-log";
 
 function reviewedLabel(date: string | null, today: string) {
   const d = daysSince(date, today);
@@ -94,7 +96,17 @@ export default async function SystemDesignPage(props: PageProps<"/system-design"
           />
         </>
       ) : (
-        <p className="text-muted-foreground text-sm">Practice log coming next.</p>
+        <PracticeLog
+          today={today}
+          practices={listPractices(db, userId).map((p) => ({
+            id: p.id,
+            problemName: p.problemName,
+            date: p.date,
+            selfRating: p.selfRating,
+            missed: p.missed,
+            notes: p.notes,
+          }))}
+        />
       )}
     </>
   );

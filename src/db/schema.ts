@@ -234,3 +234,18 @@ export const sdConceptReviews = sqliteTable(
   },
   (t) => [index("sd_concept_reviews_user_date_idx").on(t.userId, t.date)],
 );
+
+export const sdPractices = sqliteTable(
+  "sd_practices",
+  {
+    id: id(),
+    userId: userId(),
+    problemName: text("problem_name").notNull(),
+    date: text("date").notNull(),
+    selfRating: integer("self_rating").notNull(),
+    missed: text("missed").notNull().default(""),
+    notes: text("notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [index("sd_practices_user_date_idx").on(t.userId, t.date)],
+);
