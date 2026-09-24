@@ -9,6 +9,8 @@ import {
 } from "drizzle-orm/sqlite-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 import {
+  APPLICATION_SOURCES,
+  APPLICATION_STAGES,
   ATTEMPT_RESULTS,
   DIFFICULTIES,
   PATTERN_STUDY_STATUSES,
@@ -267,4 +269,48 @@ export const companies = sqliteTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("companies_user_name_uq").on(t.userId, sql`lower(${t.name})`)],
+);
+
+export const STAGE_EVENT_SOURCES = ["manual", "email_suggestion", "import"] as const;
+
+export const applications = sqliteTable(
+  "applications",
+  {
+    id: id(),
+    userId: userId(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "restrict" }),
+    role: text("role").notNull(),
+    source: text("source", { enum: APPLICATION_SOURCES }).notNull(),
+    stage: text("stage", { enum: APPLICATION_STAGES }).notNull(),
+    appliedDate: text("applied_date"),
+    nextFollowUpDate: text("next_follow_up_date"),
+    jobUrl: text("job_url"),
+    notes: text("notes").notNull().default(""),
+    boardPosition: integer("board_position").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    index("applications_user_stage_idx").on(t.userId, t.stage, t.boardPosition),
+    index("applications_company_idx").on(t.companyId),
+  ],
+);
+
+export const applicationStageEvents = sqliteTable(
+  "application_stage_events",
+  {
+    id: id(),
+    userId: userId(),
+    applicationId: text("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    fromStage: text("from_stage", { enum: APPLICATION_STAGES }),
+    toStage: text("to_stage", { enum: APPLICATION_STAGES }).notNull(),
+    at: integer("at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    source: text("source", { enum: STAGE_EVENT_SOURCES }).notNull().default("manual"),
+  },
+  (t) => [index("stage_events_application_idx").on(t.applicationId, t.at)],
 );

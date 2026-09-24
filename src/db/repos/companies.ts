@@ -2,7 +2,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { COMPANY_TIERS } from "@/core/domain";
 import type { Db } from "../client";
-import { companies } from "../schema";
+import { applications, companies } from "../schema";
 import { NotFoundError, ValidationError, isUniqueViolation } from "./errors";
 
 export const optionalUrl = (message = "Use a full http(s) link") =>
@@ -80,22 +80,18 @@ export function updateCompany(db: Db, userId: string, id: string, raw: CompanyIn
 }
 
 export function deleteCompany(db: Db, userId: string, id: string) {
-  try {
-    const row = db
-      .delete(companies)
-      .where(and(eq(companies.id, id), eq(companies.userId, userId)))
-      .returning({ id: companies.id })
-      .get();
-    if (!row) throw new NotFoundError("Company");
-  } catch (error) {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      String((error as { code: unknown }).code).startsWith("SQLITE_CONSTRAINT_FOREIGNKEY")
-    ) {
-      throw new ValidationError("This company still has applications. Delete or move them first.");
-    }
-    throw error;
+  const inUse = db
+    .select({ n: sql<number>`count(*)` })
+    .from(applications)
+    .where(and(eq(applications.companyId, id), eq(applications.userId, userId)))
+    .get();
+  if ((inUse?.n ?? 0) > 0) {
+    throw new ValidationError("This company still has applications. Delete or move them first.");
   }
+  const row = db
+    .delete(companies)
+    .where(and(eq(companies.id, id), eq(companies.userId, userId)))
+    .returning({ id: companies.id })
+    .get();
+  if (!row) throw new NotFoundError("Company");
 }

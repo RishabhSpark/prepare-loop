@@ -1,0 +1,79 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { ApplicationStage } from "@/core/domain";
+import { nextFollowUp } from "@/core/pipeline";
+import { getDb } from "@/db/client";
+import {
+  createApplication,
+  deleteApplication,
+  moveApplication,
+  setFollowUp,
+  updateApplication,
+} from "@/db/repos/applications";
+import { toActionState } from "@/lib/action-result";
+import { applicationFromForm } from "@/lib/application-form";
+import type { ActionState } from "@/lib/forms";
+import { requireUserId } from "@/lib/session";
+import { loadUserContext } from "@/lib/user-context";
+
+function done(state: ActionState) {
+  if (state?.ok) revalidatePath("/", "layout");
+  return state;
+}
+
+async function context() {
+  const userId = await requireUserId();
+  const db = getDb();
+  return { userId, db, today: loadUserContext(db, userId).today };
+}
+
+export async function createApplicationAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const { userId, db, today } = await context();
+  const { input, newCompany } = applicationFromForm(fd);
+  return done(
+    toActionState(() => createApplication(db, userId, input, today, { newCompany }), "Added."),
+  );
+}
+
+export async function updateApplicationAction(
+  id: string,
+  _p: ActionState,
+  fd: FormData,
+): Promise<ActionState> {
+  const { userId, db, today } = await context();
+  const { input } = applicationFromForm(fd);
+  return done(toActionState(() => updateApplication(db, userId, id, input, today), "Saved."));
+}
+
+export async function moveApplicationAction(
+  id: string,
+  stage: ApplicationStage,
+  index: number,
+): Promise<ActionState> {
+  const { userId, db, today } = await context();
+  return done(toActionState(() => moveApplication(db, userId, id, stage, index, today)));
+}
+
+/** Marks a follow-up done: clears it, or schedules the next one `againInDays` from today. */
+export async function completeFollowUpAction(
+  id: string,
+  againInDays: number | null,
+): Promise<ActionState> {
+  const { userId, db, today } = await context();
+  return done(
+    toActionState(
+      () => setFollowUp(db, userId, id, nextFollowUp(today, againInDays)),
+      againInDays === null ? "Follow-up done." : "Follow-up done, next one scheduled.",
+    ),
+  );
+}
+
+export async function deleteApplicationAction(id: string): Promise<ActionState> {
+  const { userId, db } = await context();
+  const state = toActionState(() => deleteApplication(db, userId, id));
+  if (state?.error) return state;
+  revalidatePath("/", "layout");
+  redirect("/applications");
+}

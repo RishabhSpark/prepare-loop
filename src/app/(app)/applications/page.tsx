@@ -1,8 +1,17 @@
+import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { TabsNav } from "@/components/tabs-nav";
+import { UrlSelect } from "@/components/url-select";
+import { APPLICATION_STAGES, type ApplicationStage } from "@/core/domain";
 import { getDb } from "@/db/client";
+import { countApplicationsByCompany, listApplications } from "@/db/repos/applications";
 import { listCompanies } from "@/db/repos/companies";
+import { STAGE_LABELS } from "@/lib/pipeline-labels";
 import { requireUserId } from "@/lib/session";
+import { loadUserContext } from "@/lib/user-context";
+import { AddApplication } from "./add-application";
+import { ApplicationsTable } from "./applications-table";
+import { Board } from "./board";
 import { Companies } from "./companies";
 
 const TABS = ["board", "table", "companies", "contacts"] as const;
@@ -12,11 +21,26 @@ export default async function ApplicationsPage(props: PageProps<"/applications">
   const userId = await requireUserId();
   const params = await props.searchParams;
   const db = getDb();
+  const { today } = loadUserContext(db, userId);
   const tab: Tab = TABS.includes(params.tab as Tab) ? (params.tab as Tab) : "board";
+  const companies = listCompanies(db, userId);
+  const companyOptions = companies.map((c) => ({ id: c.id, name: c.name }));
+  const applications = tab === "board" || tab === "table" ? listApplications(db, userId) : [];
+
+  const stageFilter = APPLICATION_STAGES.includes(params.stage as ApplicationStage)
+    ? (params.stage as ApplicationStage)
+    : null;
+  const companyFilter = typeof params.company === "string" ? params.company : null;
 
   return (
     <>
-      <PageHeader title="Applications" description="Your pipeline, companies and contacts." />
+      <PageHeader
+        title="Applications"
+        description="Your pipeline, companies and contacts."
+        actions={
+          (tab === "board" || tab === "table") && <AddApplication companies={companyOptions} />
+        }
+      />
       <TabsNav
         active={tab}
         tabs={[
@@ -26,16 +50,70 @@ export default async function ApplicationsPage(props: PageProps<"/applications">
           { key: "contacts", label: "Contacts", href: "/applications?tab=contacts" },
         ]}
       />
+      {tab === "board" &&
+        (applications.length === 0 ? (
+          <p className="text-muted-foreground py-8 text-center text-sm">
+            No applications yet. Add one — including companies still on your wishlist.
+          </p>
+        ) : (
+          <Board
+            key={applications.map((a) => `${a.id}:${a.stage}:${a.boardPosition}`).join("|")}
+            today={today}
+            cards={applications.map((a) => ({
+              id: a.id,
+              stage: a.stage,
+              companyName: a.companyName,
+              companyTier: a.companyTier,
+              role: a.role,
+              appliedDate: a.appliedDate,
+              nextFollowUpDate: a.nextFollowUpDate,
+            }))}
+          />
+        ))}
+      {tab === "table" && (
+        <>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <Suspense>
+              <UrlSelect
+                param="stage"
+                label="Filter by stage"
+                options={[
+                  { value: "", label: "All stages" },
+                  ...APPLICATION_STAGES.map((s) => ({ value: s, label: STAGE_LABELS[s] })),
+                ]}
+              />
+              <UrlSelect
+                param="company"
+                label="Filter by company"
+                options={[
+                  { value: "", label: "All companies" },
+                  ...companyOptions.map((c) => ({ value: c.id, label: c.name })),
+                ]}
+              />
+            </Suspense>
+          </div>
+          <ApplicationsTable
+            today={today}
+            applications={applications
+              .filter((a) => !stageFilter || a.stage === stageFilter)
+              .filter((a) => !companyFilter || a.companyId === companyFilter)
+              .sort((a, b) => (b.appliedDate ?? "").localeCompare(a.appliedDate ?? ""))}
+          />
+        </>
+      )}
       {tab === "companies" && (
         <Companies
-          companies={listCompanies(db, userId).map((c) => ({
-            id: c.id,
-            name: c.name,
-            tier: c.tier,
-            website: c.website,
-            notes: c.notes,
-            applicationCount: 0,
-          }))}
+          companies={(() => {
+            const counts = countApplicationsByCompany(db, userId);
+            return companies.map((c) => ({
+              id: c.id,
+              name: c.name,
+              tier: c.tier,
+              website: c.website,
+              notes: c.notes,
+              applicationCount: counts.get(c.id) ?? 0,
+            }));
+          })()}
         />
       )}
     </>

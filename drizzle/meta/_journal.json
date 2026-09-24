@@ -36,6 +36,13 @@
       "when": 1790241948632,
       "tag": "0004_companies",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1790242122686,
+      "tag": "0005_applications",
+      "breakpoints": true
     }
   ]
 }
