@@ -21,27 +21,31 @@ describe("problemFromForm", () => {
 describe("problemFiltersFromSearchParams", () => {
   it("keeps valid filters", () => {
     expect(
-      problemFiltersFromSearchParams({
-        pattern: "p1",
-        difficulty: "hard",
-        status: "revising",
-        q: "sum",
-      }),
-    ).toEqual({ patternId: "p1", difficulty: "hard", status: "revising", search: "sum" });
+      problemFiltersFromSearchParams(
+        { pattern: "p1", difficulty: "hard", status: "revising", q: "sum", review: "due" },
+        "2026-09-24",
+      ),
+    ).toStrictEqual({
+      patternId: "p1",
+      difficulty: "hard",
+      status: "revising",
+      search: "sum",
+      dueOn: "2026-09-24",
+    });
   });
 
   it("drops invalid, empty or repeated values", () => {
     expect(
-      problemFiltersFromSearchParams({
-        difficulty: "insane",
-        status: ["backlog", "mastered"],
-        q: "",
-      }),
-    ).toEqual({
+      problemFiltersFromSearchParams(
+        { difficulty: "insane", status: ["backlog", "mastered"], q: "", review: "soon" },
+        "2026-09-24",
+      ),
+    ).toStrictEqual({
       patternId: undefined,
       difficulty: undefined,
       status: undefined,
       search: undefined,
+      dueOn: undefined,
     });
   });
 });

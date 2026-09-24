@@ -8,7 +8,15 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { AdapterAccountType } from "next-auth/adapters";
+import {
+  ATTEMPT_RESULTS,
+  DIFFICULTIES,
+  PATTERN_STUDY_STATUSES,
+  PROBLEM_STATUSES,
+} from "@/core/domain";
 import type { TaskDurations } from "@/core/settings";
+
+export * from "@/core/domain";
 
 const id = () =>
   text("id")
@@ -109,9 +117,6 @@ export const userSettings = sqliteTable("user_settings", {
 // DSA
 // ---------------------------------------------------------------------------
 
-export const PATTERN_STUDY_STATUSES = ["not_started", "studying", "comfortable"] as const;
-export type PatternStudyStatus = (typeof PATTERN_STUDY_STATUSES)[number];
-
 export const patterns = sqliteTable(
   "patterns",
   {
@@ -131,12 +136,6 @@ export const patterns = sqliteTable(
   ],
 );
 
-export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
-export type Difficulty = (typeof DIFFICULTIES)[number];
-
-export const PROBLEM_STATUSES = ["backlog", "in_progress", "revising", "mastered"] as const;
-export type ProblemStatus = (typeof PROBLEM_STATUSES)[number];
-
 export const problems = sqliteTable(
   "problems",
   {
@@ -153,6 +152,9 @@ export const problems = sqliteTable(
     consecutiveClean: integer("consecutive_clean").notNull().default(0),
     lastIntervalDays: integer("last_interval_days"),
     masteredAt: text("mastered_at"),
+    // Latest manual un-master, kept so history replays reproduce it.
+    unmasteredOn: text("unmastered_on"),
+    unmasteredAt: integer("unmastered_at", { mode: "timestamp_ms" }),
     backlogPriority: integer("backlog_priority").notNull().default(0),
     ...timestamps,
   },
@@ -175,5 +177,25 @@ export const problemPatterns = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.problemId, t.patternId] }),
     index("problem_patterns_pattern_idx").on(t.patternId),
+  ],
+);
+
+export const attempts = sqliteTable(
+  "attempts",
+  {
+    id: id(),
+    userId: userId(),
+    problemId: text("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    result: text("result", { enum: ATTEMPT_RESULTS }).notNull(),
+    minutes: integer("minutes"),
+    notes: text("notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [
+    index("attempts_problem_date_idx").on(t.problemId, t.date),
+    index("attempts_user_date_idx").on(t.userId, t.date),
   ],
 );

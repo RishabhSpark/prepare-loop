@@ -1,8 +1,11 @@
-import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
+import type { ISODate } from "@/core/dates";
+import { dueQueue } from "@/core/scheduling";
 import { z } from "zod";
 import type { Db } from "../client";
 import {
   DIFFICULTIES,
+  attempts,
   patterns,
   problemPatterns,
   problems,
@@ -29,6 +32,8 @@ export type ProblemFilters = {
   difficulty?: Difficulty;
   status?: ProblemStatus;
   search?: string;
+  /** Only problems due for review on or before this date. */
+  dueOn?: ISODate;
 };
 
 export type ProblemPatternRef = { id: string; name: string };
@@ -63,6 +68,57 @@ function patternsFor(db: Db, problemIds: string[]): Map<string, ProblemPatternRe
     map.set(problemId, list);
   }
   return map;
+}
+
+function dueConditions(today: ISODate): SQL[] {
+  return [
+    ne(problems.status, "backlog"),
+    isNotNull(problems.nextReviewDate),
+    lte(problems.nextReviewDate, today),
+  ];
+}
+
+export function countDue(db: Db, userId: string, today: ISODate): number {
+  return (
+    db
+      .select({ n: sql<number>`count(*)` })
+      .from(problems)
+      .where(and(eq(problems.userId, userId), ...dueConditions(today)))
+      .get()?.n ?? 0
+  );
+}
+
+export type DueProblem = ProblemWithPatterns & {
+  lastResult: (typeof attempts.$inferSelect)["result"] | null;
+  lastAttemptDate: ISODate | null;
+};
+
+/** Problems due on `today`, in revision-queue order, with their latest attempt. */
+export function listDueProblems(db: Db, userId: string, today: ISODate): DueProblem[] {
+  const due = listProblems(db, userId, { dueOn: today });
+  const latest = new Map<string, { result: DueProblem["lastResult"]; date: ISODate }>();
+  if (due.length > 0) {
+    const rows = db
+      .select({ problemId: attempts.problemId, result: attempts.result, date: attempts.date })
+      .from(attempts)
+      .where(
+        inArray(
+          attempts.problemId,
+          due.map((p) => p.id),
+        ),
+      )
+      .orderBy(asc(attempts.date), asc(attempts.createdAt), asc(sql`${attempts}.rowid`))
+      .all();
+    for (const r of rows) latest.set(r.problemId, { result: r.result, date: r.date });
+  }
+  return dueQueue(
+    due.map((p) => ({
+      ...p,
+      lastResult: latest.get(p.id)?.result ?? null,
+      lastAttemptDate: latest.get(p.id)?.date ?? null,
+    })),
+    today,
+  );
 }
 
 export function createProblem(db: Db, userId: string, raw: ProblemInput): ProblemWithPatterns {
@@ -156,6 +212,7 @@ export function listProblems(
       .replace(/[\\%_]/g, (c) => `\\${c}`);
     conditions.push(sql`lower(${problems.title}) like ${`%${escaped}%`} escape '\\'`);
   }
+  if (filters.dueOn) conditions.push(...dueConditions(filters.dueOn));
   if (filters.patternId) {
     conditions.push(
       inArray(

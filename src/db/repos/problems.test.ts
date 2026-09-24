@@ -3,7 +3,17 @@ import { openTestDb, type Db } from "../client";
 import { createUser } from "../test-helpers";
 import { NotFoundError, ValidationError } from "./errors";
 import { createPattern, deletePattern, listPatterns } from "./patterns";
-import { createProblem, deleteProblem, getProblem, listProblems, updateProblem } from "./problems";
+import { DEFAULT_TUNABLES } from "@/core/settings";
+import { logAttempt } from "./attempts";
+import {
+  countDue,
+  createProblem,
+  deleteProblem,
+  getProblem,
+  listDueProblems,
+  listProblems,
+  updateProblem,
+} from "./problems";
 
 describe("problems repository", () => {
   let db: Db;
@@ -114,5 +124,31 @@ describe("problems repository", () => {
     expect(getProblem(db, alice, p.id)?.patterns).toEqual([]);
     deleteProblem(db, alice, p.id);
     expect(getProblem(db, alice, p.id)).toBeNull();
+  });
+
+  it("lists due problems in queue order with their latest attempt", () => {
+    const ctx = { today: "2026-09-24", config: DEFAULT_TUNABLES };
+    const a = add(alice, "A");
+    const b = add(alice, "B");
+    const c = add(alice, "C");
+    add(alice, "Backlog");
+    logAttempt(db, alice, a.id, { date: "2026-09-20", result: "clean" }, ctx); // due 09-23
+    logAttempt(db, alice, b.id, { date: "2026-09-18", result: "failed" }, ctx); // due 09-19
+    logAttempt(db, alice, b.id, { date: "2026-09-18", result: "hints" }, ctx); // due 09-20
+    logAttempt(db, alice, c.id, { date: "2026-09-24", result: "clean" }, ctx); // due 09-27
+
+    const due = listDueProblems(db, alice, "2026-09-24");
+    expect(due.map((p) => [p.title, p.nextReviewDate, p.lastResult])).toEqual([
+      ["B", "2026-09-20", "hints"],
+      ["A", "2026-09-23", "clean"],
+    ]);
+    expect(countDue(db, alice, "2026-09-24")).toBe(2);
+    expect(countDue(db, alice, "2026-09-27")).toBe(3);
+    expect(countDue(db, bob, "2026-09-27")).toBe(0);
+    expect(
+      listProblems(db, alice, { dueOn: "2026-09-24" })
+        .map((p) => p.title)
+        .sort(),
+    ).toEqual(["A", "B"]);
   });
 });

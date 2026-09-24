@@ -15,10 +15,10 @@ import {
 import { getDb } from "@/db/client";
 import { listPatterns } from "@/db/repos/patterns";
 import { listProblems } from "@/db/repos/problems";
-import { getSettings } from "@/db/repos/settings";
 import { todayFor } from "@/core/dates";
 import { problemFiltersFromSearchParams } from "@/lib/problem-form";
 import { requireUserId } from "@/lib/session";
+import { loadUserContext } from "@/lib/user-context";
 import { ProblemFilters } from "./filters";
 import { QuickAdd } from "./quick-add";
 
@@ -26,9 +26,10 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
   const userId = await requireUserId();
   const params = await props.searchParams;
   const db = getDb();
-  const timeZone = getSettings(db, userId)?.timeZone ?? "UTC";
+  const { settings, today } = loadUserContext(db, userId);
+  const timeZone = settings.timeZone;
   const patterns = listPatterns(db, userId).map(({ id, name }) => ({ id, name }));
-  const filters = problemFiltersFromSearchParams(params);
+  const filters = problemFiltersFromSearchParams(params, today);
   const problems = listProblems(db, userId, filters);
   const filtered = Object.values(filters).some(Boolean);
 

@@ -20,7 +20,10 @@ function one(params: SearchParams, key: string): string | undefined {
 }
 
 /** Reads problem-table filters from the URL, ignoring anything invalid. */
-export function problemFiltersFromSearchParams(params: SearchParams): ProblemFilters {
+export function problemFiltersFromSearchParams(
+  params: SearchParams,
+  today: string,
+): ProblemFilters {
   const difficulty = one(params, "difficulty");
   const status = one(params, "status");
   return {
@@ -32,6 +35,7 @@ export function problemFiltersFromSearchParams(params: SearchParams): ProblemFil
       ? (status as ProblemStatus)
       : undefined,
     search: one(params, "q"),
+    dueOn: one(params, "review") === "due" ? today : undefined,
   };
 }
 
