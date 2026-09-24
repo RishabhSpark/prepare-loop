@@ -26,6 +26,9 @@ const OWNED = {
   patterns: s.patterns,
   problems: s.problems,
   attempts: s.attempts,
+  // The user's own lists (built-in lists have no owner). Follows aren't backed up: they
+  // point at lists that may belong to someone else.
+  problemLists: s.problemLists,
   sdConcepts: s.sdConcepts,
   sdConceptReviews: s.sdConceptReviews,
   sdPractices: s.sdPractices,
@@ -47,6 +50,10 @@ const OWNED = {
 /** Link tables without a user column, owned through a parent row. */
 const LINKS = {
   problemPatterns: { table: s.problemPatterns, via: { parent: "problems", column: "problemId" } },
+  problemListItems: {
+    table: s.problemListItems,
+    via: { parent: "problemLists", column: "listId" },
+  },
   interviewPatterns: {
     table: s.interviewPatterns,
     via: { parent: "interviews", column: "interviewId" },

@@ -7,11 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { diffDays } from "@/core/dates";
 import { getDb } from "@/db/client";
 import { listAttempts } from "@/db/repos/attempts";
+import { myLists } from "@/db/repos/lists";
 import { listPatterns } from "@/db/repos/patterns";
 import { getProblem, type ProblemWithPatterns } from "@/db/repos/problems";
 import type { UserSettings } from "@/core/settings";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
+import { AddToList } from "./add-to-list";
 import { AttemptHistory } from "./attempt-history";
 import { LogAttempt } from "./log-attempt";
 import { ProblemForm } from "./problem-form";
@@ -78,6 +80,7 @@ export default async function ProblemPage(props: PageProps<"/dsa/[id]">) {
   const problem = await getProblem(db, userId, id);
   if (!problem) notFound();
   const patterns = (await listPatterns(db, userId)).map(({ id, name }) => ({ id, name }));
+  const lists = (await myLists(db, userId)).map(({ id, title }) => ({ id, title }));
   const attempts = (await listAttempts(db, userId, id)).map(
     ({ id, date, result, minutes, notes }) => ({
       id,
@@ -102,6 +105,7 @@ export default async function ProblemPage(props: PageProps<"/dsa/[id]">) {
           <>
             <DifficultyBadge difficulty={problem.difficulty} />
             <StatusBadge status={problem.status} />
+            <AddToList problemId={problem.id} lists={lists} />
             {problem.url && (
               <a
                 href={problem.url}
