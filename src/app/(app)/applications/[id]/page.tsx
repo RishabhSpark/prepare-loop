@@ -8,9 +8,11 @@ import { todayFor } from "@/core/dates";
 import { getDb } from "@/db/client";
 import { getApplication, listStageEvents } from "@/db/repos/applications";
 import { listCompanies } from "@/db/repos/companies";
+import { listContacts } from "@/db/repos/contacts";
 import { STAGE_LABELS } from "@/lib/pipeline-labels";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
+import { Contacts } from "../contacts";
 import { EditApplication } from "./edit-application";
 
 export default async function ApplicationPage(props: PageProps<"/applications/[id]">) {
@@ -102,6 +104,19 @@ export default async function ApplicationPage(props: PageProps<"/applications/[i
           </CardContent>
         </Card>
       </div>
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Contacts at {app.companyName}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Contacts
+            compact
+            companies={companies}
+            defaultCompanyId={app.companyId}
+            contacts={listContacts(db, userId, { companyId: app.companyId })}
+          />
+        </CardContent>
+      </Card>
     </>
   );
 }

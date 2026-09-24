@@ -6,6 +6,7 @@ import { APPLICATION_STAGES, type ApplicationStage } from "@/core/domain";
 import { getDb } from "@/db/client";
 import { countApplicationsByCompany, listApplications } from "@/db/repos/applications";
 import { listCompanies } from "@/db/repos/companies";
+import { listContacts } from "@/db/repos/contacts";
 import { STAGE_LABELS } from "@/lib/pipeline-labels";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
@@ -13,6 +14,7 @@ import { AddApplication } from "./add-application";
 import { ApplicationsTable } from "./applications-table";
 import { Board } from "./board";
 import { Companies } from "./companies";
+import { Contacts } from "./contacts";
 
 const TABS = ["board", "table", "companies", "contacts"] as const;
 type Tab = (typeof TABS)[number];
@@ -115,6 +117,9 @@ export default async function ApplicationsPage(props: PageProps<"/applications">
             }));
           })()}
         />
+      )}
+      {tab === "contacts" && (
+        <Contacts companies={companyOptions} contacts={listContacts(db, userId)} />
       )}
     </>
   );

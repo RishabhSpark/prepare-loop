@@ -314,3 +314,21 @@ export const applicationStageEvents = sqliteTable(
   },
   (t) => [index("stage_events_application_idx").on(t.applicationId, t.at)],
 );
+
+export const contacts = sqliteTable(
+  "contacts",
+  {
+    id: id(),
+    userId: userId(),
+    companyId: text("company_id").references(() => companies.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    role: text("role").notNull().default(""),
+    relationship: text("relationship").notNull().default(""),
+    email: text("email"),
+    linkedinUrl: text("linkedin_url"),
+    lastContactedDate: text("last_contacted_date"),
+    notes: text("notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [index("contacts_user_company_idx").on(t.userId, t.companyId)],
+);

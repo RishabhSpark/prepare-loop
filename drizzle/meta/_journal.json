@@ -43,6 +43,13 @@
       "when": 1790242122686,
       "tag": "0005_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1790242377268,
+      "tag": "0006_contacts",
+      "breakpoints": true
     }
   ]
 }
