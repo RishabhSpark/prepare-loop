@@ -29,6 +29,8 @@ import { PLAN_TASK_KINDS, type Suggestion } from "@/core/planner";
 import type { TaskDurations } from "@/core/settings";
 
 import {
+  API_TOKEN_ACCESS,
+  DEVICE_CODE_STATUSES,
   EMAIL_PARSE_STATUSES,
   PLAN_ITEM_STATUSES,
   STAGE_EVENT_SOURCES,
@@ -657,3 +659,42 @@ export const emailSuggestions = sqliteTable(
   },
   (t) => [index("email_suggestions_user_status_idx").on(t.userId, t.status)],
 );
+
+// ---------------------------------------------------------------------------
+// API access (CLI and agents)
+// ---------------------------------------------------------------------------
+
+/** Personal API tokens. Only a SHA-256 hash of the token is stored; never included in backups. */
+export const apiTokens = sqliteTable(
+  "api_tokens",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    /** The first characters of the token, shown so tokens can be told apart. */
+    prefix: text("prefix").notNull(),
+    hash: text("hash").notNull().unique(),
+    access: text("access", { enum: API_TOKEN_ACCESS }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(monotonicNow),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("api_tokens_user_idx").on(t.userId)],
+);
+
+/** Pending browser approvals for `offerloop login` (the device authorization flow). */
+export const deviceCodes = sqliteTable("device_codes", {
+  id: id(),
+  deviceCodeHash: text("device_code_hash").notNull().unique(),
+  userCode: text("user_code").notNull().unique(),
+  clientName: text("client_name").notNull(),
+  status: text("status", { enum: DEVICE_CODE_STATUSES }).notNull().default("pending"),
+  /** Set when approved: who approved, with what access and token name. */
+  userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+  access: text("access", { enum: API_TOKEN_ACCESS }),
+  tokenName: text("token_name"),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  lastPolledAt: integer("last_polled_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(monotonicNow),
+});

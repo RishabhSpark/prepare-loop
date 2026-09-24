@@ -44,3 +44,5 @@ export const offers = s.offers;
 export const gmailConnections = s.gmailConnections;
 export const emailMessages = s.emailMessages;
 export const emailSuggestions = s.emailSuggestions;
+export const apiTokens = s.apiTokens;
+export const deviceCodes = s.deviceCodes;
