@@ -1,7 +1,18 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
+/** Imports of .md files become strings, as they do in the CLI bundle. */
+const markdownAsText = {
+  name: "markdown-as-text",
+  transform(code: string, id: string) {
+    return id.endsWith(".md")
+      ? { code: `export default ${JSON.stringify(code)};`, map: null }
+      : null;
+  },
+};
+
 export default defineConfig({
+  plugins: [markdownAsText],
   resolve: {
     tsconfigPaths: true,
     // Server modules import "server-only", which throws outside React Server Components.

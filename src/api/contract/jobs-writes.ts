@@ -34,7 +34,7 @@ export const addCompany = defineOperation<Written & { id: string }>()({
   cli: {
     command: ["companies", "add"],
     positional: ["name"],
-    examples: ["offerloop companies add Stripe --tier 1"],
+    examples: ["offerloop companies add Datadog --tier 1"],
   },
 });
 
