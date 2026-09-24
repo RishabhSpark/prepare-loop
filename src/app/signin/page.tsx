@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth, configuredProviders, signIn } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { safeNextPath } from "@/lib/safe-next";
 
 export const metadata = { title: "Sign in" };
 
@@ -12,10 +13,11 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 export default async function SignInPage(props: PageProps<"/signin">) {
+  const { error, next } = await props.searchParams;
+  const redirectTo = safeNextPath(next);
   const session = await auth();
-  if (session?.user) redirect("/");
+  if (session?.user) redirect(redirectTo);
 
-  const { error } = await props.searchParams;
   const errorKey = typeof error === "string" ? error : undefined;
   const providers = configuredProviders();
 
@@ -43,7 +45,7 @@ export default async function SignInPage(props: PageProps<"/signin">) {
               key={provider.id}
               action={async () => {
                 "use server";
-                await signIn(provider.id, { redirectTo: "/" });
+                await signIn(provider.id, { redirectTo });
               }}
             >
               <Button type="submit" variant="outline" className="w-full">
