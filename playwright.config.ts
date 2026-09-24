@@ -1,15 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3210);
-// A fresh database file per run, chosen once here (the config is loaded before the web
-// server and global setup, and child processes inherit the variable), so nothing ever
-// deletes a file the server already has open.
-process.env.E2E_DATABASE ??= `e2e-${Date.now()}.db`;
+// The database for this run: a fresh SQLite file by default, or a Postgres URL passed in
+// E2E_DATABASE. Chosen once here (the config is loaded before the web server and global
+// setup, and child processes inherit the variable), so nothing ever deletes a file the
+// server already has open.
+process.env.E2E_DATABASE ||= `e2e-${Date.now()}.db`;
 const E2E_DATABASE = process.env.E2E_DATABASE;
 
 /**
- * Browser smoke test: runs the production build against a throwaway SQLite file with a
- * test user signed in directly through the database (no OAuth provider needed).
+ * Browser smoke test: runs the production build against a throwaway database with a test
+ * user signed in directly through the database (no OAuth provider needed).
  */
 export default defineConfig({
   testDir: "./e2e",

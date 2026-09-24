@@ -27,22 +27,44 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run format:check
-      - run: npm test
-      - name: Migrations match the schema
+      - name: Tests on SQLite
+        run: npm test
+      - name: Tests on Postgres (PGlite)
+        run: npm run test:pg
+      - name: Migrations match the schemas
         run: |
           npx drizzle-kit check
+          npx drizzle-kit check --config drizzle.pg.config.ts
           npx drizzle-kit generate --name ci_drift_check
+          npx drizzle-kit generate --config drizzle.pg.config.ts --name ci_drift_check
           if [ -n "$(git status --porcelain drizzle)" ]; then
-            echo "::error::src/db/schema.ts changed without a migration. Run 'npm run db:generate' and commit the result."
+            echo "::error::A schema in src/db/schema changed without a migration. Run 'npm run db:generate' and commit the result."
             git status --porcelain drizzle
             exit 1
           fi
       - run: npm run build
 
   e2e:
-    name: Browser smoke test
+    name: Browser smoke test (${{ matrix.database }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: offerloop
+          POSTGRES_PASSWORD: offerloop
+          POSTGRES_DB: offerloop
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Unset for SQLite, so the run uses a fresh database file.
+      E2E_DATABASE: ${{ matrix.database == 'postgres' && 'postgres://offerloop:offerloop@localhost:5432/offerloop' || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -57,7 +79,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.database }}
           path: |
             playwright-report/
             test-results/
