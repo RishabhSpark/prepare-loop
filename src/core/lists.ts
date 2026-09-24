@@ -73,3 +73,37 @@ export function listProgress<
   });
   return { progress, items: matched };
 }
+
+export type BacklogCandidate = QuestionRef & {
+  id: string;
+  /** Manual bump; higher comes first. */
+  backlogPriority: number;
+  /** Epoch ms; older comes first. */
+  createdAt: number;
+};
+
+/**
+ * The order new problems are picked in: manual priority first, then problems that appear in
+ * followed lists — earliest-followed list first, in list order — then everything else,
+ * oldest first. Returns each problem's position (0 = first).
+ */
+export function backlogRanks<P extends BacklogCandidate>(
+  problems: P[],
+  followedLists: QuestionRef[][],
+): Map<string, number> {
+  const index = questionIndex(problems);
+  const listRank = new Map<string, number>();
+  for (const items of followedLists) {
+    for (const item of items) {
+      const p = index.find(item);
+      if (p && !listRank.has(p.id)) listRank.set(p.id, listRank.size);
+    }
+  }
+  const sorted = [...problems].sort(
+    (a, b) =>
+      b.backlogPriority - a.backlogPriority ||
+      (listRank.get(a.id) ?? Infinity) - (listRank.get(b.id) ?? Infinity) ||
+      a.createdAt - b.createdAt,
+  );
+  return new Map(sorted.map((p, i) => [p.id, i]));
+}

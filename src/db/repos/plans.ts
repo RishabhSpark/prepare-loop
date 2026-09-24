@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, lt, lte, max, ne } from "drizzle-orm";
 import { z } from "zod";
 import type { ISODate } from "@/core/dates";
+import { backlogRanks } from "@/core/lists";
 import { generatePlan, type PlanTaskKind, type PlannerInput } from "@/core/planner";
 import { minutesForDate, type UserSettings } from "@/core/settings";
 import type { Db } from "../client";
@@ -16,6 +17,7 @@ import {
 import { listApplications } from "./applications";
 import { NotFoundError } from "./errors";
 import { listInterviews } from "./interviews";
+import { followedListQuestions } from "./lists";
 import { listPatterns } from "./patterns";
 import { listProblems } from "./problems";
 import { listConcepts } from "./sd-concepts";
@@ -42,6 +44,10 @@ export async function plannerData(
   extras: PlannerExtras = {},
 ): Promise<Omit<PlannerInput, "budgetMinutes" | "carryOver" | "keep">> {
   const problems = await listProblems(db, userId);
+  const backlogRank = backlogRanks(
+    problems.map((p) => ({ ...p, createdAt: p.createdAt.getTime() })),
+    await followedListQuestions(db, userId),
+  );
   const lastPractice =
     (
       await db
@@ -82,8 +88,8 @@ export async function plannerData(
       nextReviewDate: p.nextReviewDate,
       consecutiveClean: p.consecutiveClean,
       patternIds: p.patterns.map((x) => x.id),
-      // Oldest first, unless the user bumped a problem's backlog priority.
-      backlogOrder: p.createdAt.getTime() - p.backlogPriority * 1e12,
+      // Bumped problems first, then followed lists in order, then oldest first.
+      backlogOrder: backlogRank.get(p.id)!,
     })),
     patterns: (await listPatterns(db, userId)).map((p) => ({
       id: p.id,

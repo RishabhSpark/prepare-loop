@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ProblemStatus } from "./domain";
-import { isCompleted, leetcodeSlug, listProgress, normalizeTitle, questionIndex } from "./lists";
+import {
+  backlogRanks,
+  isCompleted,
+  leetcodeSlug,
+  listProgress,
+  normalizeTitle,
+  questionIndex,
+} from "./lists";
 
 const lc = (slug: string) => `https://leetcode.com/problems/${slug}/`;
 
@@ -94,5 +101,44 @@ describe("isCompleted", () => {
         isCompleted(s as ProblemStatus),
       ),
     ).toEqual([false, false, true, true]);
+  });
+});
+
+describe("backlogRanks", () => {
+  const p = (id: string, createdAt: number, backlogPriority = 0, url: string | null = null) => ({
+    id,
+    title: id,
+    url,
+    createdAt,
+    backlogPriority,
+  });
+  const order = (ranks: Map<string, number>) =>
+    [...ranks.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id);
+
+  it("is oldest first without followed lists", () => {
+    expect(order(backlogRanks([p("b", 2), p("a", 1), p("c", 3)], []))).toEqual(["a", "b", "c"]);
+  });
+
+  it("puts followed-list problems first, earliest-followed list first, in list order", () => {
+    const problems = [p("old", 1), p("x", 2), p("y", 3, 0, lc("why")), p("z", 4)];
+    const lists = [
+      [
+        { title: "z", url: null },
+        { title: "Why?", url: lc("why") },
+      ],
+      [
+        { title: "x", url: null },
+        { title: "z", url: null },
+      ],
+    ];
+    expect(order(backlogRanks(problems, lists))).toEqual(["z", "y", "x", "old"]);
+  });
+
+  it("keeps manual priority above list order", () => {
+    const problems = [p("listed", 1), p("bumped", 2, 1)];
+    expect(order(backlogRanks(problems, [[{ title: "listed", url: null }]]))).toEqual([
+      "bumped",
+      "listed",
+    ]);
   });
 });

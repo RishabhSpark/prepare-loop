@@ -644,3 +644,18 @@ export async function filterableLists(
     )
     .orderBy(asc(problemLists.createdAt));
 }
+
+/** The questions of each list the user follows (and can see), earliest-followed list first. */
+export async function followedListQuestions(db: Db, userId: string): Promise<ListItem[][]> {
+  const follows = await db
+    .select({ listId: listFollows.listId })
+    .from(listFollows)
+    .innerJoin(problemLists, eq(problemLists.id, listFollows.listId))
+    .where(and(eq(listFollows.userId, userId), visibleTo(userId)))
+    .orderBy(asc(listFollows.createdAt));
+  const items = await itemsOf(
+    db,
+    follows.map((f) => f.listId),
+  );
+  return follows.map((f) => items.filter((i) => i.listId === f.listId));
+}

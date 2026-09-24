@@ -4,6 +4,7 @@ import { openTestDb, type Db } from "../client";
 import { createUser } from "../test-helpers";
 import { logAttempt } from "./attempts";
 import { NotFoundError } from "./errors";
+import { addListItem, createList, followList } from "./lists";
 import { createPattern, listPatterns } from "./patterns";
 import {
   activeDates,
@@ -175,5 +176,18 @@ describe("plans repository", () => {
     );
     expect(await listPlanItems(db, alice, "2026-09-01", "2026-09-30")).toHaveLength(2);
     expect(await listPlanItems(db, bob, "2026-09-01", "2026-09-30")).toEqual([]);
+  });
+
+  it("picks new problems from followed lists in list order", async () => {
+    await add("A");
+    await add("B");
+    await add("C");
+    const list = await createList(db, bob, { title: "Bob's", visibility: "public" });
+    for (const title of ["C", "Not mine", "B"])
+      await addListItem(db, bob, list.id, { title, url: "", difficulty: "easy" });
+    await followList(db, alice, list.id);
+    const plan = await getOrCreatePlan(db, alice, settings, today);
+    // "Not mine" joined the bank on follow, as the list's second question.
+    expect(titles(plan.items)).toEqual(["New problem: C", "New problem: Not mine"]);
   });
 });
