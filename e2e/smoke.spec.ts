@@ -275,4 +275,26 @@ test.describe("signed in", () => {
     await expect(page.getByRole("link", { name: "Blind 75 (copy)" })).toHaveCount(0);
     expect(errors).toEqual([]);
   });
+
+  test("add, edit and delete my own system design question", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/system-design?tab=questions");
+    await page.getByRole("button", { name: "Add question" }).click();
+    await page.getByLabel("Question", { exact: true }).fill("Design a coupon system");
+    await page.getByLabel("Category", { exact: true }).fill("Commerce");
+    await page.getByRole("dialog").getByRole("button", { name: "Add question" }).click();
+    const row = page.getByRole("listitem").filter({ hasText: "Design a coupon system" });
+    await expect(row.getByText("yours")).toBeVisible();
+
+    await row.getByRole("button", { name: "Edit Design a coupon system" }).click();
+    await page.getByLabel("Question", { exact: true }).fill("Design a coupon engine");
+    await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+    const renamed = page.getByRole("listitem").filter({ hasText: "Design a coupon engine" });
+    await expect(renamed).toBeVisible();
+
+    page.once("dialog", (d) => void d.accept());
+    await renamed.getByRole("button", { name: "Delete Design a coupon engine" }).click();
+    await expect(page.getByText("Design a coupon engine")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
 });
