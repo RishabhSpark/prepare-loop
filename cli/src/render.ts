@@ -378,6 +378,7 @@ export const RENDERERS: Record<string, Renderer> = {
   "stories.show": showStory as Renderer,
   "lists.show": showList as Renderer,
   stats: stats as Renderer,
+  "backup.export": ((data: unknown) => JSON.stringify(data, null, 2)) as Renderer,
   "weekly.show": weekly as Renderer,
   ...Object.fromEntries(
     Object.entries(COLUMNS).map(([op, cols]) => [
@@ -389,5 +390,15 @@ export const RENDERERS: Record<string, Renderer> = {
 
 export function render(operation: string, data: unknown, style: Style): string {
   const renderer = RENDERERS[operation];
-  return renderer ? renderer(data as never, style) : generic(data, style);
+  if (renderer) return renderer(data as never, style);
+  // Write operations answer with a sentence saying what changed.
+  if (
+    data &&
+    typeof data === "object" &&
+    typeof (data as { message?: unknown }).message === "string"
+  ) {
+    const { message, id } = data as { message: string; id?: string };
+    return message + (id ? style.dim(` (${id})`) : "");
+  }
+  return generic(data, style);
 }

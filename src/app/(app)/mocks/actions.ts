@@ -1,13 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { runAs } from "@/api/server/run";
 import type { RoundType } from "@/core/domain";
-import { getDb } from "@/db/client";
-import { createMock, deleteMock, updateMock } from "@/db/repos/mocks";
-import { toActionState } from "@/lib/action-result";
+import { fromOperation } from "@/lib/action-result";
 import { num, str, text, type ActionState } from "@/lib/forms";
 import { requireUserId } from "@/lib/session";
-import { loadUserContext } from "@/lib/user-context";
 
 function mockFromForm(fd: FormData) {
   return {
@@ -19,25 +17,14 @@ function mockFromForm(fd: FormData) {
   };
 }
 
-async function ctx() {
-  const userId = await requireUserId();
-  const db = await getDb();
-  return { userId, db, today: (await loadUserContext(db, userId)).today };
-}
-
 function done(state: ActionState) {
   if (state?.ok) revalidatePath("/mocks");
   return state;
 }
 
 export async function createMockAction(_p: ActionState, fd: FormData): Promise<ActionState> {
-  const { userId, db, today } = await ctx();
-  return done(
-    await toActionState(
-      async () => await createMock(db, userId, mockFromForm(fd), today),
-      "Logged.",
-    ),
-  );
+  const userId = await requireUserId();
+  return done(await fromOperation(() => runAs(userId, "mocks.add", mockFromForm(fd)), "Logged."));
 }
 
 export async function updateMockAction(
@@ -45,16 +32,16 @@ export async function updateMockAction(
   _p: ActionState,
   fd: FormData,
 ): Promise<ActionState> {
-  const { userId, db, today } = await ctx();
+  const userId = await requireUserId();
   return done(
-    await toActionState(
-      async () => await updateMock(db, userId, id, mockFromForm(fd), today),
+    await fromOperation(
+      () => runAs(userId, "mocks.update", { mock: id, ...mockFromForm(fd) }),
       "Saved.",
     ),
   );
 }
 
 export async function deleteMockAction(id: string): Promise<ActionState> {
-  const { userId, db } = await ctx();
-  return done(await toActionState(async () => await deleteMock(db, userId, id)));
+  const userId = await requireUserId();
+  return done(await fromOperation(() => runAs(userId, "mocks.delete", { mock: id })));
 }

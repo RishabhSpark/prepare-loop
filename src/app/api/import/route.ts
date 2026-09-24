@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
-import { BackupError, restoreUserData } from "@/db/backup";
-import { getDb } from "@/db/client";
+import { ApiError } from "@/api/server/errors";
+import { runAs } from "@/api/server/run";
 
 const MAX_BYTES = 25 * 1024 * 1024;
 
@@ -15,18 +15,13 @@ export async function POST(request: Request) {
   if (length > MAX_BYTES)
     return Response.json({ error: "Backup file is too large" }, { status: 413 });
 
-  let body: unknown;
+  const text = await request.text();
   try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "That file isn't valid JSON" }, { status: 400 });
-  }
-  try {
-    const counts = await restoreUserData(await getDb(), userId, body);
+    const { restored } = await runAs(userId, "backup.import", { backup: text });
     revalidatePath("/", "layout");
-    return Response.json({ ok: true, counts });
+    return Response.json({ ok: true, counts: restored });
   } catch (error) {
-    if (error instanceof BackupError)
+    if (error instanceof ApiError && error.code === "invalid_input")
       return Response.json({ error: error.message }, { status: 400 });
     throw error;
   }

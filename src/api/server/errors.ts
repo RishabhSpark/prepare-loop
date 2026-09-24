@@ -12,6 +12,7 @@ export type ApiErrorCode =
   | "confirmation_required"
   | "onboarding_required"
   | "rate_limited"
+  | "upstream_error"
   | "authorization_pending"
   | "slow_down"
   | "expired_token"
@@ -28,6 +29,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   confirmation_required: 428,
   onboarding_required: 409,
   rate_limited: 429,
+  upstream_error: 502,
   authorization_pending: 400,
   slow_down: 400,
   expired_token: 400,

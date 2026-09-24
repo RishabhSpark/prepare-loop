@@ -45,11 +45,12 @@ export async function resolveConcept(ctx: OpContext, q: string) {
   });
 }
 
-export async function resolveCompany(ctx: OpContext, q: string) {
+export async function resolveCompany(ctx: OpContext, q: string, { partial = true } = {}) {
   return pickOne(await listCompanies(ctx.db, ctx.userId), q, "company", {
     id: (c) => c.id,
     names: (c) => [c.name],
     describe: (c) => ({ name: c.name, tier: c.tier }),
+    partial,
   });
 }
 

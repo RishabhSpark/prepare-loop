@@ -54,7 +54,11 @@ describe("user isolation: no operation reaches another user's data", () => {
 
   for (const operation of OPERATIONS) {
     it(`${operation.name}`, async () => {
-      const input = ISOLATION_FIXTURES[operation.name](owner);
+      const fixture = ISOLATION_FIXTURES[operation.name](owner);
+      const { input, ownerError } =
+        "ownerError" in fixture && "input" in fixture
+          ? (fixture as { input: Record<string, unknown>; ownerError: string })
+          : { input: fixture, ownerError: undefined };
       const body = operation.access === "destructive" ? { ...input, confirm: true } : input;
       const before = await ownerFootprint(db, owner.userId);
 
@@ -83,7 +87,8 @@ describe("user isolation: no operation reaches another user's data", () => {
 
       // As the owner, the same input works — so the fixture really points at their data.
       const own = await call(db, `ops/${operation.name}`, { token: owner.token, body });
-      expect(own.json.error, `owner call failed`).toBeUndefined();
+      if (ownerError) expect(own.json.error?.code).toBe(ownerError);
+      else expect(own.json.error, `owner call failed`).toBeUndefined();
     });
   }
 });

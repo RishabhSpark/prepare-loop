@@ -46,3 +46,4 @@ export const emailMessages = s.emailMessages;
 export const emailSuggestions = s.emailSuggestions;
 export const apiTokens = s.apiTokens;
 export const deviceCodes = s.deviceCodes;
+export const sdQuestions = s.sdQuestions;

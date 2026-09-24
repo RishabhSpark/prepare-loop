@@ -25,6 +25,7 @@ const BY_CODE: Record<string, number> = {
   bad_response: EXIT.unavailable,
   internal: EXIT.unavailable,
   rate_limited: EXIT.unavailable,
+  upstream_error: EXIT.unavailable,
 };
 
 export class CliError extends Error {

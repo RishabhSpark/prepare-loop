@@ -83,6 +83,14 @@ export async function convertValue(field: Field, raw: string, io: Io): Promise<u
     if (/^(false|no|0)$/i.test(raw)) return false;
     throw new CliError("usage", `--${field.flag} must be true or false`);
   }
+  if (field.kind === "other") {
+    // Structured values (e.g. --task-durations '{"revision":20}') are passed as JSON.
+    try {
+      return JSON.parse(raw);
+    } catch {
+      throw new CliError("usage", `--${field.flag} must be JSON`);
+    }
+  }
   if (field.longText) {
     if (raw === "-") return io.readStdin();
     if (raw.startsWith("@") && raw.length > 1) {

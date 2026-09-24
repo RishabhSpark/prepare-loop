@@ -12,7 +12,9 @@ import { loadUserContext } from "@/lib/user-context";
 import { ImportPresets } from "@/components/presets/import-presets";
 import { Concepts } from "./concepts";
 import { importSdConceptsAction } from "./preset-actions";
-import { QuestionBank } from "./question-bank";
+import { QuestionBank, type BankQuestion } from "./question-bank";
+import { runAs } from "@/api/server/run";
+import { listSdQuestions } from "@/db/repos/sd-questions";
 import { PracticeLog } from "./practice-log";
 
 export const metadata = { title: "System design" };
@@ -54,11 +56,7 @@ export default async function SystemDesignPage(props: PageProps<"/system-design"
   }
 
   const practiceRows = await listPractices(db, userId);
-  const practiced = new Map<string, number>();
-  for (const p of practiceRows) {
-    const k = p.problemName.trim().toLowerCase();
-    practiced.set(k, (practiced.get(k) ?? 0) + 1);
-  }
+  const questions = tab === "questions" ? await bankQuestions(userId) : [];
 
   return (
     <>
@@ -126,7 +124,7 @@ export default async function SystemDesignPage(props: PageProps<"/system-design"
           />
         </>
       ) : tab === "questions" ? (
-        <QuestionBank practiced={practiced} />
+        <QuestionBank questions={questions} />
       ) : (
         <PracticeLog
           today={today}
@@ -143,4 +141,11 @@ export default async function SystemDesignPage(props: PageProps<"/system-design"
       )}
     </>
   );
+}
+
+/** The bank as the API sees it, plus notes for editing your own questions. */
+async function bankQuestions(userId: string): Promise<BankQuestion[]> {
+  const bank = await runAs(userId, "questions.list", {});
+  const notes = new Map((await listSdQuestions(await getDb(), userId)).map((q) => [q.id, q.notes]));
+  return bank.map((q) => ({ ...q, notes: q.id ? notes.get(q.id) : undefined }));
 }

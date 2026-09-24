@@ -1,9 +1,17 @@
 import * as core from "./core";
 import * as dsa from "./dsa";
+import * as dsaWrites from "./dsa-writes";
 import * as insight from "./insight";
+import * as insightWrites from "./insight-writes";
 import * as jobs from "./jobs";
+import * as jobsWrites from "./jobs-writes";
 import * as sd from "./sd";
+import * as sdWrites from "./sd-writes";
 import type { Operation } from "./define";
+
+function isOperation<T>(value: T): value is Extract<T, Operation> {
+  return typeof value === "object" && value !== null && "name" in value && "input" in value;
+}
 
 export * from "./define";
 
@@ -28,11 +36,13 @@ export const OPERATIONS = [
   dsa.browseLists,
   dsa.followedLists,
   dsa.showList,
+  ...Object.values(dsaWrites).filter(isOperation),
   // System design
   sd.listConcepts,
   sd.showConcept,
   sd.listPractice,
   sd.listQuestions,
+  ...Object.values(sdWrites).filter(isOperation),
   // Job search
   jobs.listApplications,
   jobs.showApplication,
@@ -48,12 +58,14 @@ export const OPERATIONS = [
   jobs.listOffers,
   jobs.listSuggestions,
   jobs.inboxStatus,
+  ...Object.values(jobsWrites).filter(isOperation),
   // Insight and settings
   insight.stats,
   insight.weekly,
   insight.showPlan,
   insight.showSettings,
   insight.search,
+  ...Object.values(insightWrites).filter(isOperation),
 ] as const;
 
 export type AnyOperation = (typeof OPERATIONS)[number];
