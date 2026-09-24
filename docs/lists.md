@@ -31,6 +31,21 @@ lists never create duplicates, and problems I added by hand still count toward a
 - **Built-in lists** come from `src/presets/dsa-data.ts`. `ensureSystemLists` runs once per
   server start (in `getDb`) and brings the database in line with the code.
 
+## My own lists
+
+- **Create** a list (private by default) from `/lists`. Add questions by typing them in or by
+  picking from my bank, and add a problem to any of my lists from its page (**Add to list**).
+  A question that's already in the list (same slug or title) is rejected.
+- **Arrange** items with the arrows or Alt+↑/↓, and remove them. Deleting a list removes it for
+  followers too. Everyone keeps the problems already in their bank.
+- **Publish** by setting "Who can see it" to *Everyone*. Only the owner can ever edit a list;
+  to anyone else, editing someone's list reports "not found", the same as for a list they
+  can't see at all.
+- **Copy** any list I can see into a new private list I own (`<title> (copy)`).
+- **Backups** include my own lists and their items. Follows are left out because they can point
+  at other users' lists. Restoring a backup replaces my lists with new ids, so anyone who
+  followed them loses the follow.
+
 ## Roadmap
 
 Tracked in the lists epic (issue 82): Phase 9 (foundation), Phase 10 (create and publish

@@ -1,8 +1,11 @@
-import { and, asc, count, eq, inArray, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, or, type SQL } from "drizzle-orm";
+import { z } from "zod";
 import { listProgress, questionIndex, type ListProgress, type MatchedItem } from "@/core/lists";
 import { DSA_LISTS, dsaListRows, leetcodeUrl } from "@/presets/dsa";
 import type { Db } from "../client";
 import {
+  DIFFICULTIES,
+  LIST_VISIBILITIES,
   listFollows,
   patterns,
   problemListItems,
@@ -12,7 +15,7 @@ import {
   users,
   type Difficulty,
 } from "../schema";
-import { NotFoundError } from "./errors";
+import { NotFoundError, ValidationError } from "./errors";
 
 /**
  * Problem lists: ordered sets of questions that users follow to track progress. Built-in
@@ -149,9 +152,19 @@ async function summaries(db: Db, viewerId: string, where: SQL): Promise<ListSumm
   }));
 }
 
-/** Every list the viewer can see: built-in lists first (in preset order), then by followers. */
-export async function browseLists(db: Db, viewerId: string): Promise<ListSummary[]> {
-  const all = await summaries(db, viewerId, eq(problemLists.id, problemLists.id));
+/**
+ * Every list the viewer can see, optionally matching `search` (title, description or author):
+ * built-in lists first (in preset order), then by followers.
+ */
+export async function browseLists(db: Db, viewerId: string, search = ""): Promise<ListSummary[]> {
+  const q = search.trim().toLowerCase();
+  const all = (await summaries(db, viewerId, eq(problemLists.id, problemLists.id))).filter(
+    (l) =>
+      !q ||
+      l.title.toLowerCase().includes(q) ||
+      l.description.toLowerCase().includes(q) ||
+      (l.ownerName ?? "").toLowerCase().includes(q),
+  );
   const builtIn = all.filter((l) => l.systemKey !== null);
   const rest = all
     .filter((l) => l.systemKey === null)
@@ -353,4 +366,251 @@ export async function problemIdsInList(db: Db, userId: string, listId: string): 
   if (!list) return [];
   const { items } = listProgress(await itemsOf(db, [list.id]), await myProblems(db, userId));
   return items.flatMap((i) => (i.problem ? [i.problem.id] : []));
+}
+
+// ---------------------------------------------------------------------------
+// My own lists
+// ---------------------------------------------------------------------------
+
+export const listInputSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Title is required")
+    .max(120, "Keep the title under 120 characters"),
+  description: z
+    .string()
+    .trim()
+    .max(1000, "Keep the description under 1000 characters")
+    .default(""),
+  visibility: z.enum(LIST_VISIBILITIES, { error: "Pick who can see the list" }).default("private"),
+});
+export type ListInput = z.input<typeof listInputSchema>;
+
+export const questionInputSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(200, "Title is too long"),
+  url: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? null : v))
+    .pipe(z.url({ protocol: /^https?$/, error: "Use a full http(s) link" }).nullable()),
+  difficulty: z.enum(DIFFICULTIES, { error: "Pick a difficulty" }),
+  topic: z.string().trim().max(60, "Keep the topic under 60 characters").default(""),
+});
+export type QuestionInput = z.input<typeof questionInputSchema>;
+
+/** A list the user owns. Anyone else's list, public or not, is "not found" for editing. */
+async function ownedList(db: DbOrTx, userId: string, listId: string): Promise<ProblemList> {
+  const list = (
+    await db
+      .select()
+      .from(problemLists)
+      .where(and(eq(problemLists.id, listId), eq(problemLists.userId, userId)))
+  )[0];
+  if (!list) throw new NotFoundError("List");
+  return list;
+}
+
+/** The user's own lists, newest first (for "Add to list" menus). */
+export async function myLists(db: Db, userId: string): Promise<ProblemList[]> {
+  return await db
+    .select()
+    .from(problemLists)
+    .where(eq(problemLists.userId, userId))
+    .orderBy(desc(problemLists.createdAt));
+}
+
+export async function createList(db: Db, userId: string, raw: ListInput): Promise<ProblemList> {
+  const input = listInputSchema.parse(raw);
+  return (
+    await db
+      .insert(problemLists)
+      .values({ ...input, userId })
+      .returning()
+  )[0];
+}
+
+export async function updateList(
+  db: Db,
+  userId: string,
+  listId: string,
+  raw: ListInput,
+): Promise<ProblemList> {
+  const input = listInputSchema.parse(raw);
+  const row = (
+    await db
+      .update(problemLists)
+      .set({ ...input, updatedAt: new Date() })
+      .where(and(eq(problemLists.id, listId), eq(problemLists.userId, userId)))
+      .returning()
+  )[0];
+  if (!row) throw new NotFoundError("List");
+  return row;
+}
+
+/** Deletes a list the user owns. Followers lose it; everyone's problems stay. */
+export async function deleteList(db: Db, userId: string, listId: string): Promise<void> {
+  const row = (
+    await db
+      .delete(problemLists)
+      .where(and(eq(problemLists.id, listId), eq(problemLists.userId, userId)))
+      .returning({ id: problemLists.id })
+  )[0];
+  if (!row) throw new NotFoundError("List");
+}
+
+async function appendItems(
+  tx: DbOrTx,
+  listId: string,
+  questions: Question[],
+): Promise<{ added: number; skipped: number }> {
+  const current = await itemsOf(tx, [listId]);
+  const known = [...current];
+  let index = questionIndex(known);
+  let position = Math.max(-1, ...current.map((i) => i.position)) + 1;
+  let added = 0;
+  for (const q of questions) {
+    if (index.find(q)) continue;
+    const row = (
+      await tx
+        .insert(problemListItems)
+        .values({ ...q, listId, position: position++ })
+        .returning()
+    )[0];
+    known.push(row);
+    index = questionIndex(known);
+    added++;
+  }
+  return { added, skipped: questions.length - added };
+}
+
+/** Adds a new question to the end of a list the user owns. Duplicates are rejected. */
+export async function addListItem(
+  db: Db,
+  userId: string,
+  listId: string,
+  raw: QuestionInput,
+): Promise<void> {
+  const question = questionInputSchema.parse(raw);
+  await db.transaction(async (tx) => {
+    await ownedList(tx, userId, listId);
+    const { added } = await appendItems(tx, listId, [question]);
+    if (added === 0) throw new ValidationError("That question is already in this list");
+  });
+}
+
+/**
+ * Adds problems from the user's bank to the end of a list they own, in the order given.
+ * Each item's topic is the problem's first pattern. Questions already in the list are skipped.
+ */
+export async function addProblemsToList(
+  db: Db,
+  userId: string,
+  listId: string,
+  problemIds: string[],
+): Promise<{ added: number; skipped: number }> {
+  const ids = [...new Set(problemIds)];
+  if (ids.length === 0) return { added: 0, skipped: 0 };
+  return await db.transaction(async (tx) => {
+    await ownedList(tx, userId, listId);
+    const rows = await tx
+      .select()
+      .from(problems)
+      .where(and(eq(problems.userId, userId), inArray(problems.id, ids)));
+    if (rows.length !== ids.length) throw new NotFoundError("Problem");
+    const topics = new Map<string, string>();
+    for (const r of await tx
+      .select({ problemId: problemPatterns.problemId, name: patterns.name })
+      .from(problemPatterns)
+      .innerJoin(patterns, eq(patterns.id, problemPatterns.patternId))
+      .where(inArray(problemPatterns.problemId, ids))
+      .orderBy(asc(patterns.sortOrder))) {
+      if (!topics.has(r.problemId)) topics.set(r.problemId, r.name);
+    }
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return await appendItems(
+      tx,
+      listId,
+      ids.map((id) => {
+        const p = byId.get(id)!;
+        return {
+          title: p.title,
+          url: p.url,
+          difficulty: p.difficulty,
+          topic: topics.get(id) ?? "",
+        };
+      }),
+    );
+  });
+}
+
+async function ownedItem(db: DbOrTx, userId: string, itemId: string): Promise<ListItem> {
+  const item = (
+    await db
+      .select({ item: problemListItems })
+      .from(problemListItems)
+      .innerJoin(problemLists, eq(problemLists.id, problemListItems.listId))
+      .where(and(eq(problemListItems.id, itemId), eq(problemLists.userId, userId)))
+  )[0]?.item;
+  if (!item) throw new NotFoundError("Question");
+  return item;
+}
+
+export async function removeListItem(db: Db, userId: string, itemId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const item = await ownedItem(tx, userId, itemId);
+    await tx.delete(problemListItems).where(eq(problemListItems.id, item.id));
+  });
+}
+
+/** Moves an item `delta` places (negative = earlier) within a list the user owns. */
+export async function moveListItem(
+  db: Db,
+  userId: string,
+  itemId: string,
+  delta: number,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const item = await ownedItem(tx, userId, itemId);
+    const ordered = (await itemsOf(tx, [item.listId])).map((i) => i.id);
+    const from = ordered.indexOf(item.id);
+    const to = Math.max(0, Math.min(ordered.length - 1, from + delta));
+    if (to === from) return;
+    ordered.splice(to, 0, ...ordered.splice(from, 1));
+    for (const [position, id] of ordered.entries()) {
+      await tx.update(problemListItems).set({ position }).where(eq(problemListItems.id, id));
+    }
+  });
+}
+
+/** Copies a list the user can see into a new private list they own. */
+export async function copyList(db: Db, userId: string, listId: string): Promise<ProblemList> {
+  return await db.transaction(async (tx) => {
+    const source = await visibleList(tx, userId, listId);
+    const copy = (
+      await tx
+        .insert(problemLists)
+        .values({
+          userId,
+          title: `${source.title} (copy)`.slice(0, 120),
+          description: source.description,
+          visibility: "private",
+        })
+        .returning()
+    )[0];
+    const items = await itemsOf(tx, [source.id]);
+    if (items.length > 0) {
+      await tx.insert(problemListItems).values(
+        items.map(({ title, url, difficulty, topic }, position) => ({
+          listId: copy.id,
+          position,
+          title,
+          url,
+          difficulty,
+          topic,
+        })),
+      );
+    }
+    return copy;
+  });
 }

@@ -203,4 +203,76 @@ test.describe("signed in", () => {
     await page.goto("/settings");
     await expect(page.getByText("CLI on e2e")).toBeVisible();
   });
+
+  test("create, fill, arrange, publish, copy and delete my own list", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/lists");
+    await page.getByRole("button", { name: "New list" }).click();
+    await page.getByLabel("Title").fill("Graph drills");
+    await page.getByLabel("Description").fill("Hardest graph questions");
+    await page.getByRole("button", { name: "Create list" }).click();
+    await expect(page.getByRole("heading", { name: "Graph drills" })).toBeVisible();
+    await expect(page.getByText("Your list · 0 followers · Private")).toBeVisible();
+
+    // A new question, then one from my bank.
+    await page.getByLabel("Question title").fill("Custom Maze");
+    await page.getByLabel("Question topic").fill("Graphs");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("cell", { name: "Custom Maze", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "From my bank" }).click();
+    await page.getByLabel("Search my problems").fill("clone graph");
+    await page.getByRole("dialog").getByText("Clone Graph").click();
+    await page.getByRole("button", { name: "Add 1 to list" }).click();
+    await expect(page.getByRole("link", { name: "Clone Graph", exact: true })).toBeVisible();
+
+    // Reorder and remove.
+    await page.getByRole("button", { name: "Move Clone Graph up" }).click();
+    await expect(page.getByRole("row").nth(1)).toContainText("Clone Graph");
+    await page.getByRole("button", { name: "Remove Custom Maze from the list" }).click();
+    await expect(page.getByRole("cell", { name: "Custom Maze", exact: true })).toHaveCount(0);
+
+    // Publish.
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByLabel("Who can see it").selectOption("public");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Your list · 0 followers · Public")).toBeVisible();
+
+    // Add to it from a problem page.
+    await page.goto("/dsa?q=two+sum");
+    await page.getByRole("link", { name: "Two Sum", exact: true }).click();
+    await page.getByRole("button", { name: "Add to list" }).click();
+    await page.getByRole("menuitem", { name: "Graph drills" }).click();
+    await expect(page.getByText("Added 1 question.")).toBeVisible();
+
+    // My list shows under "Created by you"; search finds it.
+    await page.goto("/lists");
+    await expect(
+      page
+        .getByRole("region", { name: "Created by you" })
+        .getByRole("link", { name: "Graph drills" }),
+    ).toBeVisible();
+    await page.getByLabel("Search lists").fill("graph");
+    await page.getByLabel("Search lists").press("Enter");
+    await expect(page).toHaveURL(/q=graph/);
+    await expect(
+      page.getByRole("region", { name: "Browse" }).getByRole("link", { name: "Graph drills" }),
+    ).toBeVisible();
+
+    // Copy a built-in list.
+    await page.goto("/lists");
+    await page
+      .getByRole("region", { name: "Browse" })
+      .getByRole("link", { name: "Blind 75" })
+      .click();
+    await page.getByRole("button", { name: "Make a copy" }).click();
+    await expect(page.getByRole("heading", { name: "Blind 75 (copy)" })).toBeVisible();
+    await expect(page.getByRole("row")).toHaveCount(76);
+
+    // Delete the copy.
+    await page.getByRole("button", { name: "Delete Blind 75 (copy)" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+    await expect(page).toHaveURL(/\/lists$/);
+    await expect(page.getByRole("link", { name: "Blind 75 (copy)" })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
 });

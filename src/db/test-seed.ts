@@ -4,6 +4,7 @@ import { logAttempt } from "./repos/attempts";
 import { createCompany } from "./repos/companies";
 import { createContact } from "./repos/contacts";
 import { addChecklistItem, createInterview } from "./repos/interviews";
+import { addListItem, createList } from "./repos/lists";
 import { createMock } from "./repos/mocks";
 import { createOffer } from "./repos/offers";
 import { createPattern } from "./repos/patterns";
@@ -43,6 +44,13 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
     url: "",
     difficulty: "medium",
     patternIds: [dp.id, tp.id],
+  });
+  const list = await createList(db, userId, { title: "My drills", visibility: "public" });
+  await addListItem(db, userId, list.id, {
+    title: "Two Sum",
+    url: "https://leetcode.com/problems/two-sum/",
+    difficulty: "easy",
+    topic: "Arrays",
   });
   // Clean solves with a final 14-day gap: mastered on the last one.
   for (const d of ["2026-09-01", "2026-09-04", "2026-09-10", "2026-09-24"]) {
@@ -105,6 +113,7 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
   await saveReflection(db, userId, today, { wentWell: "Consistent" });
   return {
     problemId: a.id,
+    listId: list.id,
     otherProblemId: b.id,
     patternId: tp.id,
     otherPatternId: dp.id,

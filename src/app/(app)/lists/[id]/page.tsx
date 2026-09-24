@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, Plus } from "lucide-react";
+import { ArrowLeft, Copy, ExternalLink, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DifficultyBadge, StatusBadge } from "@/components/dsa/badges";
@@ -16,20 +16,42 @@ import {
 import { getDb } from "@/db/client";
 import { NotFoundError } from "@/db/repos/errors";
 import { getListDetail } from "@/db/repos/lists";
+import { listProblems } from "@/db/repos/problems";
 import { requireUserId } from "@/lib/session";
-import { addListItemAction, followListAction, unfollowListAction } from "../actions";
+import {
+  addListItemAction,
+  copyListAction,
+  followListAction,
+  unfollowListAction,
+  updateListAction,
+} from "../actions";
+import { EditListButton } from "../list-form";
+import { AddQuestions, DeleteListButton, ItemControls } from "./owner-tools";
 
 export const metadata = { title: "List" };
 
 export default async function ListPage(props: PageProps<"/lists/[id]">) {
   const userId = await requireUserId();
   const { id } = await props.params;
-  const detail = await getListDetail(await getDb(), userId, id).catch((error) => {
+  const db = await getDb();
+  const detail = await getListDetail(db, userId, id).catch((error) => {
     if (error instanceof NotFoundError) notFound();
     throw error;
   });
   const { list, progress, items } = detail;
-  const author = list.systemKey ? "Built-in list" : `By ${list.ownerName ?? "someone"}`;
+  const isOwner = list.userId === userId;
+  const author = list.systemKey
+    ? "Built-in list"
+    : isOwner
+      ? "Your list"
+      : `By ${list.ownerName ?? "someone"}`;
+  const bank = isOwner
+    ? (await listProblems(db, userId)).map((p) => ({
+        id: p.id,
+        title: p.title,
+        topic: p.patterns[0]?.name ?? "",
+      }))
+    : [];
 
   return (
     <>
@@ -43,27 +65,50 @@ export default async function ListPage(props: PageProps<"/lists/[id]">) {
         title={list.title}
         description={list.description || undefined}
         actions={
-          list.following ? (
-            <ActionButton action={unfollowListAction.bind(null, list.id)} variant="ghost">
-              Unfollow
-            </ActionButton>
-          ) : (
-            <ActionButton action={followListAction.bind(null, list.id)} variant="default">
-              Follow
-            </ActionButton>
-          )
+          <>
+            {isOwner ? (
+              <>
+                <EditListButton
+                  action={updateListAction.bind(null, list.id)}
+                  defaults={{
+                    title: list.title,
+                    description: list.description,
+                    visibility: list.visibility,
+                  }}
+                />
+                <DeleteListButton listId={list.id} title={list.title} />
+              </>
+            ) : (
+              <ActionButton action={copyListAction.bind(null, list.id)} variant="ghost">
+                <Copy /> Make a copy
+              </ActionButton>
+            )}
+            {list.following ? (
+              <ActionButton action={unfollowListAction.bind(null, list.id)} variant="ghost">
+                Unfollow
+              </ActionButton>
+            ) : (
+              <ActionButton action={followListAction.bind(null, list.id)} variant="default">
+                Follow
+              </ActionButton>
+            )}
+          </>
         }
       />
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 sm:max-w-md">
           <p className="text-muted-foreground text-xs">
             {author} · {list.followerCount} follower{list.followerCount === 1 ? "" : "s"}
-            {list.visibility === "private" && " · Private"}
+            {" · "}
+            {list.visibility === "private" ? "Private" : "Public"}
           </p>
           <ListProgressBar progress={progress} />
         </div>
+        {isOwner && <AddQuestions listId={list.id} bank={bank} />}
         {items.length === 0 ? (
-          <p className="text-muted-foreground py-8 text-center text-sm">This list is empty.</p>
+          <p className="text-muted-foreground py-8 text-center text-sm">
+            {isOwner ? "No questions yet. Add some above." : "This list is empty."}
+          </p>
         ) : (
           <Table>
             <TableHeader>
@@ -73,6 +118,11 @@ export default async function ListPage(props: PageProps<"/lists/[id]">) {
                 <TableHead>Difficulty</TableHead>
                 <TableHead>Topic</TableHead>
                 <TableHead>My status</TableHead>
+                {isOwner && (
+                  <TableHead className="text-right">
+                    <span className="sr-only">Arrange</span>
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -118,6 +168,16 @@ export default async function ListPage(props: PageProps<"/lists/[id]">) {
                       </ActionButton>
                     )}
                   </TableCell>
+                  {isOwner && (
+                    <TableCell>
+                      <ItemControls
+                        itemId={item.id}
+                        title={item.title}
+                        isFirst={i === 0}
+                        isLast={i === items.length - 1}
+                      />
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
