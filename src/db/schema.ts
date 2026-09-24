@@ -450,3 +450,60 @@ export const weeklyReviews = sqliteTable(
   },
   (t) => [uniqueIndex("weekly_reviews_user_week_uq").on(t.userId, t.weekStartDate)],
 );
+
+// ---------------------------------------------------------------------------
+// Behavioral stories
+// ---------------------------------------------------------------------------
+
+export const stories = sqliteTable(
+  "stories",
+  {
+    id: id(),
+    userId: userId(),
+    title: text("title").notNull(),
+    situation: text("situation").notNull().default(""),
+    task: text("task").notNull().default(""),
+    action: text("action").notNull().default(""),
+    result: text("result").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [index("stories_user_idx").on(t.userId)],
+);
+
+export const tags = sqliteTable(
+  "tags",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("tags_user_name_uq").on(t.userId, sql`lower(${t.name})`)],
+);
+
+export const storyTags = sqliteTable(
+  "story_tags",
+  {
+    storyId: text("story_id")
+      .notNull()
+      .references(() => stories.id, { onDelete: "cascade" }),
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.storyId, t.tagId] }), index("story_tags_tag_idx").on(t.tagId)],
+);
+
+/** Stories to review before an interview. */
+export const interviewStories = sqliteTable(
+  "interview_stories",
+  {
+    interviewId: text("interview_id")
+      .notNull()
+      .references(() => interviews.id, { onDelete: "cascade" }),
+    storyId: text("story_id")
+      .notNull()
+      .references(() => stories.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.interviewId, t.storyId] })],
+);
