@@ -2,6 +2,7 @@ import "server-only";
 import { conceptReviewOrder } from "@/core/system-design";
 import { listConceptReviews, listConcepts } from "@/db/repos/sd-concepts";
 import { listPractices } from "@/db/repos/sd-practices";
+import { listSdQuestions } from "@/db/repos/sd-questions";
 import { SD_QUESTIONS } from "@/presets/sd-data";
 import type { QuestionBankEntry } from "@/api/contract/sd";
 import { resolveConcept } from "../resolvers";
@@ -54,6 +55,18 @@ export const sdReadHandlers = {
         custom: false,
       };
     });
+    for (const q of await listSdQuestions(ctx.db, ctx.userId)) {
+      const s = stats.get(q.name.toLowerCase());
+      bank.push({
+        id: q.id,
+        name: q.name,
+        category: q.category || "My questions",
+        difficulty: q.difficulty,
+        practised: s?.count ?? 0,
+        lastPractised: s?.last ?? null,
+        custom: true,
+      });
+    }
     return bank
       .filter((q) => !input.category || same(q.category, input.category))
       .filter((q) => !input.unpractised || q.practised === 0);

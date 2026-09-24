@@ -6,6 +6,7 @@ import { dsaWriteHandlers } from "./dsa-writes";
 import { insightReadHandlers } from "./insight";
 import { jobsReadHandlers } from "./jobs";
 import { sdReadHandlers } from "./sd";
+import { sdWriteHandlers } from "./sd-writes";
 import type { HandlerMap } from "./types";
 
 /** Every operation in the contract has exactly one handler (checked by the type below). */
@@ -14,6 +15,7 @@ export const HANDLERS = {
   ...dsaReadHandlers,
   ...dsaWriteHandlers,
   ...sdReadHandlers,
+  ...sdWriteHandlers,
   ...jobsReadHandlers,
   ...insightReadHandlers,
 } satisfies HandlerMap<OperationName>;

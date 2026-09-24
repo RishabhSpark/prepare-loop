@@ -14,6 +14,7 @@ import { createProblem } from "./repos/problems";
 import { completeOnboarding, getSettings } from "./repos/settings";
 import { createConcept, reviewConcept } from "./repos/sd-concepts";
 import { createPractice } from "./repos/sd-practices";
+import { createSdQuestion } from "./repos/sd-questions";
 import { createStory, setInterviewStories } from "./repos/stories";
 import { saveReflection } from "./repos/weekly-reviews";
 import { problemListItems } from "./schema";
@@ -73,6 +74,10 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
     { problemName: "URL shortener", date: today, selfRating: 3, missed: "analytics" },
     today,
   );
+  const question = await createSdQuestion(db, userId, {
+    name: "Design a coupon system",
+    difficulty: "medium",
+  });
   const acme = await createCompany(db, userId, {
     name: "Acme",
     tier: 1,
@@ -130,6 +135,7 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
     otherPatternId: dp.id,
     conceptId: c.id,
     practiceId: practice.id,
+    questionId: question.id,
     companyId: acme.id,
     applicationId: app.id,
     contactId: priya.id,

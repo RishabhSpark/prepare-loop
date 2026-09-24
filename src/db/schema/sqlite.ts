@@ -310,6 +310,21 @@ export const sdConceptReviews = sqliteTable(
   (t) => [index("sd_concept_reviews_user_date_idx").on(t.userId, t.date)],
 );
 
+/** System design questions the user added to the bank themselves (the built-in bank is in code). */
+export const sdQuestions = sqliteTable(
+  "sd_questions",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    category: text("category").notNull().default(""),
+    difficulty: text("difficulty", { enum: DIFFICULTIES }).notNull(),
+    notes: text("notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("sd_questions_user_name_uq").on(t.userId, sql`lower(${t.name})`)],
+);
+
 export const sdPractices = sqliteTable(
   "sd_practices",
   {

@@ -4,6 +4,7 @@ import * as dsaWrites from "./dsa-writes";
 import * as insight from "./insight";
 import * as jobs from "./jobs";
 import * as sd from "./sd";
+import * as sdWrites from "./sd-writes";
 import type { Operation } from "./define";
 
 function isOperation<T>(value: T): value is Extract<T, Operation> {
@@ -39,6 +40,7 @@ export const OPERATIONS = [
   sd.showConcept,
   sd.listPractice,
   sd.listQuestions,
+  ...Object.values(sdWrites).filter(isOperation),
   // Job search
   jobs.listApplications,
   jobs.showApplication,
