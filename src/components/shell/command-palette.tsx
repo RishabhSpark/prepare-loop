@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { SearchIcon } from "lucide-react";
 import {
   CommandDialog,
   CommandEmpty,
@@ -10,9 +11,10 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandShortcut,
 } from "@/components/ui/command";
 import { NAV_ITEMS } from "./nav";
+
+const OPEN_PALETTE_EVENT = "offer-loop:open-command-palette";
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
@@ -26,8 +28,13 @@ export function CommandPalette() {
         setOpen((o) => !o);
       }
     }
+    const onOpen = () => setOpen(true);
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    window.addEventListener(OPEN_PALETTE_EVENT, onOpen);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener(OPEN_PALETTE_EVENT, onOpen);
+    };
   }, []);
 
   function run(action: () => void) {
@@ -68,10 +75,20 @@ export function CommandPalette() {
   );
 }
 
-export function CommandHint() {
+/** Button that opens the command palette (also reachable with ⌘K / Ctrl+K). */
+export function CommandButton() {
   return (
-    <CommandShortcut className="ml-0 hidden md:inline">
-      <kbd className="bg-muted rounded border px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
-    </CommandShortcut>
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
+      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring/50 flex items-center gap-2 rounded-md border px-2 py-1 text-xs outline-none focus-visible:ring-[3px]"
+    >
+      <SearchIcon className="size-3.5" />
+      <span className="sm:hidden">Search</span>
+      <span className="hidden sm:inline">Search or jump to…</span>
+      <kbd className="bg-muted hidden rounded border px-1.5 font-mono text-[10px] sm:inline">
+        ⌘K
+      </kbd>
+    </button>
   );
 }
