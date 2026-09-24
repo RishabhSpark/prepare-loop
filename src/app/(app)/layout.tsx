@@ -2,10 +2,14 @@ import { CommandHint, CommandPalette } from "@/components/shell/command-palette"
 import { Sidebar } from "@/components/shell/sidebar";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { UserMenu } from "@/components/shell/user-menu";
+import { redirect } from "next/navigation";
+import { getDb } from "@/db/client";
+import { getSettings } from "@/db/repos/settings";
 import { currentUser, requireUserId } from "@/lib/session";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  await requireUserId();
+  const userId = await requireUserId();
+  if (!getSettings(getDb(), userId)) redirect("/onboarding");
   const user = await currentUser();
 
   return (
