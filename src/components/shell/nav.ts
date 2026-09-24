@@ -7,6 +7,7 @@ import {
   FileText,
   Gift,
   Inbox,
+  ListChecks,
   Mic,
   Network,
   RotateCcw,
@@ -26,6 +27,7 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Today", icon: Sun, key: "t" },
   { href: "/dsa", label: "DSA", icon: Code2, key: "d" },
+  { href: "/lists", label: "Lists", icon: ListChecks, key: "l" },
   { href: "/revision", label: "Revision queue", icon: RotateCcw, key: "r" },
   { href: "/system-design", label: "System design", icon: Network, key: "s" },
   { href: "/applications", label: "Applications", icon: Briefcase, key: "a" },

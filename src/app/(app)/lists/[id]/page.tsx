@@ -1,0 +1,129 @@
+import { ArrowLeft, ExternalLink, Plus } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { DifficultyBadge, StatusBadge } from "@/components/dsa/badges";
+import { ActionButton } from "@/components/lists/action-button";
+import { ListProgressBar } from "@/components/lists/list-progress";
+import { PageHeader } from "@/components/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getDb } from "@/db/client";
+import { NotFoundError } from "@/db/repos/errors";
+import { getListDetail } from "@/db/repos/lists";
+import { requireUserId } from "@/lib/session";
+import { addListItemAction, followListAction, unfollowListAction } from "../actions";
+
+export const metadata = { title: "List" };
+
+export default async function ListPage(props: PageProps<"/lists/[id]">) {
+  const userId = await requireUserId();
+  const { id } = await props.params;
+  const detail = await getListDetail(await getDb(), userId, id).catch((error) => {
+    if (error instanceof NotFoundError) notFound();
+    throw error;
+  });
+  const { list, progress, items } = detail;
+  const author = list.systemKey ? "Built-in list" : `By ${list.ownerName ?? "someone"}`;
+
+  return (
+    <>
+      <Link
+        href="/lists"
+        className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1 text-sm"
+      >
+        <ArrowLeft className="size-4" /> Lists
+      </Link>
+      <PageHeader
+        title={list.title}
+        description={list.description || undefined}
+        actions={
+          list.following ? (
+            <ActionButton action={unfollowListAction.bind(null, list.id)} variant="ghost">
+              Unfollow
+            </ActionButton>
+          ) : (
+            <ActionButton action={followListAction.bind(null, list.id)} variant="default">
+              Follow
+            </ActionButton>
+          )
+        }
+      />
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2 sm:max-w-md">
+          <p className="text-muted-foreground text-xs">
+            {author} · {list.followerCount} follower{list.followerCount === 1 ? "" : "s"}
+            {list.visibility === "private" && " · Private"}
+          </p>
+          <ListProgressBar progress={progress} />
+        </div>
+        {items.length === 0 ? (
+          <p className="text-muted-foreground py-8 text-center text-sm">This list is empty.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">#</TableHead>
+                <TableHead>Question</TableHead>
+                <TableHead>Difficulty</TableHead>
+                <TableHead>Topic</TableHead>
+                <TableHead>My status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((item, i) => (
+                <TableRow key={item.id}>
+                  <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
+                  <TableCell className="max-w-80 font-medium">
+                    <div className="flex items-center gap-1.5">
+                      {item.problem ? (
+                        <Link href={`/dsa/${item.problem.id}`} className="truncate hover:underline">
+                          {item.title}
+                        </Link>
+                      ) : (
+                        <span className="truncate">{item.title}</span>
+                      )}
+                      {item.url && (
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          aria-label={`Open ${item.title} in a new tab`}
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <ExternalLink className="size-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <DifficultyBadge difficulty={item.difficulty} />
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{item.topic}</TableCell>
+                  <TableCell>
+                    {item.problem ? (
+                      <StatusBadge status={item.problem.status} />
+                    ) : (
+                      <ActionButton
+                        action={addListItemAction.bind(null, item.id)}
+                        variant="ghost"
+                        label={`Add ${item.title} to my backlog`}
+                      >
+                        <Plus /> Add
+                      </ActionButton>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
+    </>
+  );
+}

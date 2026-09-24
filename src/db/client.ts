@@ -76,9 +76,16 @@ const globalForDb = globalThis as unknown as { db?: Promise<Db> };
  * schema behind.
  */
 export function getDb(): Promise<Db> {
-  globalForDb.db ??= openDb(process.env.DATABASE_URL ?? "offer-loop.db").catch((error) => {
-    globalForDb.db = undefined;
-    throw error;
-  });
+  globalForDb.db ??= openDb(process.env.DATABASE_URL ?? "offer-loop.db")
+    .then(async (db) => {
+      // Built-in problem lists live in code; bring the database in line once per start.
+      const { ensureSystemLists } = await import("./repos/lists");
+      await ensureSystemLists(db);
+      return db;
+    })
+    .catch((error) => {
+      globalForDb.db = undefined;
+      throw error;
+    });
   return globalForDb.db;
 }

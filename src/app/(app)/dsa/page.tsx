@@ -13,16 +13,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getDb } from "@/db/client";
+import { followedLists } from "@/db/repos/lists";
 import { listPatterns } from "@/db/repos/patterns";
 import { listProblems } from "@/db/repos/problems";
 import { todayFor } from "@/core/dates";
 import { problemFiltersFromSearchParams } from "@/lib/problem-form";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
-import { ImportPresets } from "@/components/presets/import-presets";
-import { DSA_LISTS } from "@/presets/dsa";
+import { FollowedListsStrip } from "./followed-lists";
 import { ProblemFilters } from "./filters";
-import { importDsaListAction } from "./preset-actions";
 import { QuickAdd } from "./quick-add";
 
 export const metadata = { title: "DSA" };
@@ -36,6 +35,7 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
   const patterns = (await listPatterns(db, userId)).map(({ id, name }) => ({ id, name }));
   const filters = problemFiltersFromSearchParams(params, today);
   const problems = await listProblems(db, userId, filters);
+  const following = await followedLists(db, userId);
   const filtered = Object.values(filters).some(Boolean);
 
   return (
@@ -47,16 +47,7 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
           autoFocus={params.add === "1"}
           activePatternId={filters.patternId}
         />
-        <ImportPresets
-          title="Import a proven list"
-          items={DSA_LISTS.map(({ id, label, description }) => ({
-            id,
-            label,
-            description,
-            href: `/dsa?list=${id}`,
-          }))}
-          action={importDsaListAction}
-        />
+        <FollowedListsStrip lists={following} />
         <Suspense>
           <ProblemFilters patterns={patterns} />
         </Suspense>

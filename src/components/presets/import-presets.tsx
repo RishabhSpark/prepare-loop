@@ -1,19 +1,12 @@
 "use client";
 
-import { Download, Eye } from "lucide-react";
-import Link from "next/link";
+import { Download } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-export type PresetItem = {
-  id: string;
-  label: string;
-  description: string;
-  /** Where to see just this list's items, if the page can filter by it. */
-  href?: string;
-};
+export type PresetItem = { id: string; label: string; description: string };
 export type ImportOutcome = { error?: string; message?: string };
 
 export function ImportPresets({
@@ -37,13 +30,6 @@ export function ImportPresets({
                 <p className="text-sm font-medium">{item.label}</p>
                 <p className="text-muted-foreground text-xs">{item.description}</p>
               </div>
-              {item.href && (
-                <Button variant="ghost" size="sm" asChild>
-                  <Link href={item.href} scroll={false} aria-label={`View ${item.label}`}>
-                    <Eye /> View
-                  </Link>
-                </Button>
-              )}
               <Button
                 variant="outline"
                 size="sm"
