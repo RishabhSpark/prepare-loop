@@ -124,7 +124,7 @@ export function getPlan(db: DbOrTx, userId: string, date: ISODate): PlanWithItem
     .select()
     .from(dailyPlanItems)
     .where(eq(dailyPlanItems.planId, plan.id))
-    .orderBy(asc(dailyPlanItems.sortOrder))
+    .orderBy(asc(dailyPlanItems.priority), asc(dailyPlanItems.sortOrder))
     .all();
   return { ...plan, items };
 }

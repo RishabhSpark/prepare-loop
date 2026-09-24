@@ -86,6 +86,26 @@ describe("plans repository", () => {
     ]);
   });
 
+  it("keeps the plan in priority order after regenerating", () => {
+    const a = add("A");
+    getOrCreatePlan(db, alice, settings, today);
+    const [newTask] = getPlan(db, alice, today)!.items;
+    setPlanItemStatus(db, alice, newTask!.id, "done");
+    // A revision becomes due; regenerating puts it (priority 2) before the done new problem.
+    logAttempt(
+      db,
+      alice,
+      a.id,
+      { date: "2026-09-20", result: "failed" },
+      { today, config: settings },
+    );
+    const plan = regeneratePlan(db, alice, settings, today);
+    expect(plan.items.map((i) => [i.kind, i.status])).toEqual([
+      ["revision", "pending"],
+      ["new_problem", "done"],
+    ]);
+  });
+
   it("regenerates with an overridden budget", () => {
     add("A");
     add("B");
