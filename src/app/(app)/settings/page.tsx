@@ -8,6 +8,8 @@ import { Backup } from "./backup";
 import { PatternManager } from "./pattern-manager";
 import { SettingsForm } from "./settings-form";
 
+export const metadata = { title: "Settings" };
+
 export default async function SettingsPage() {
   const userId = await requireUserId();
   const settings = getSettings(getDb(), userId);

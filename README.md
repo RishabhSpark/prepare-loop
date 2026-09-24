@@ -237,11 +237,15 @@ Server code learns who the user is only through `requireUserId()` in
 
 ## Keyboard shortcuts
 
-| Keys             | Where                | Action                     |
-| ---------------- | -------------------- | -------------------------- |
-| `⌘K` / `Ctrl+K`  | anywhere             | Command palette            |
-| `N`              | DSA                  | Focus the quick-add title  |
-| `/`              | DSA                  | Focus search               |
-| Arrow keys       | Log attempt form     | Choose the result          |
-| `Alt+↑` / `Alt+↓`| Settings → Patterns  | Move the focused pattern   |
-| `Space`, arrows  | Applications board   | Pick up a card, move it between stages, drop it |
+Press `?` anywhere for the full list.
+
+| Keys                   | Where               | Action                                   |
+| ---------------------- | ------------------- | ---------------------------------------- |
+| `⌘K` / `Ctrl+K`        | anywhere            | Command palette                          |
+| `g` then a letter      | anywhere            | Go to a page (`g t` Today, `g d` DSA, …) |
+| `?`                    | anywhere            | Shortcut help                            |
+| `N`                    | DSA                 | Focus the quick-add title                |
+| `/`                    | DSA                 | Focus search                             |
+| `Alt+↑` / `Alt+↓`      | Settings → Patterns | Move the focused pattern                 |
+| `Space`, arrows        | Applications board  | Pick up a card, move it, drop it         |
+| Arrow keys             | Log attempt form    | Choose the result                        |

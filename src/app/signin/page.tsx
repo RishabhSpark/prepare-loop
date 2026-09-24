@@ -3,6 +3,8 @@ import { auth, configuredProviders, signIn } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
+export const metadata = { title: "Sign in" };
+
 const ERROR_MESSAGES: Record<string, string> = {
   OAuthAccountNotLinked:
     "That email is already registered with a different sign-in method. Please use the one you signed up with.",

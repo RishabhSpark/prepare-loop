@@ -19,6 +19,8 @@ import { Companies } from "./companies";
 import { Contacts } from "./contacts";
 import { FollowUps } from "./follow-ups";
 
+export const metadata = { title: "Applications" };
+
 const TABS = ["board", "table", "companies", "contacts"] as const;
 type Tab = (typeof TABS)[number];
 

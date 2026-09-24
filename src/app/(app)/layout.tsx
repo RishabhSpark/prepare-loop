@@ -1,5 +1,6 @@
 import { CommandButton, CommandPalette } from "@/components/shell/command-palette";
 import { MobileNav } from "@/components/shell/mobile-nav";
+import { Shortcuts } from "@/components/shell/shortcuts";
 import { Sidebar } from "@/components/shell/sidebar";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { UserMenu } from "@/components/shell/user-menu";
@@ -62,6 +63,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </main>
       </div>
       <CommandPalette />
+      <Shortcuts />
     </div>
   );
 }

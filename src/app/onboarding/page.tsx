@@ -5,6 +5,8 @@ import { getSettings } from "@/db/repos/settings";
 import { requireUserId } from "@/lib/session";
 import { OnboardingForm } from "./onboarding-form";
 
+export const metadata = { title: "Welcome" };
+
 export default async function OnboardingPage() {
   const userId = await requireUserId();
   if (getSettings(getDb(), userId)) redirect("/");

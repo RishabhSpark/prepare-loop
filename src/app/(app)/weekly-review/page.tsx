@@ -22,6 +22,8 @@ import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
 import { ReflectionForm } from "./reflection-form";
 
+export const metadata = { title: "Weekly review" };
+
 const fmt = (d: string) =>
   new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" }).format(
     new Date(`${d}T00:00:00Z`),

@@ -11,6 +11,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandShortcut,
 } from "@/components/ui/command";
 import { NAV_ITEMS } from "./nav";
 
@@ -54,12 +55,19 @@ export function CommandPalette() {
           <CommandItem onSelect={() => run(() => router.push("/settings#patterns"))}>
             Manage patterns
           </CommandItem>
+          <CommandItem onSelect={() => run(() => router.push("/revision"))}>
+            Review due problems
+          </CommandItem>
+          <CommandItem onSelect={() => run(() => router.push("/settings#backup"))}>
+            Export or restore a backup
+          </CommandItem>
         </CommandGroup>
         <CommandGroup heading="Go to">
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => (
+          {NAV_ITEMS.map(({ href, label, icon: Icon, key }) => (
             <CommandItem key={href} onSelect={() => run(() => router.push(href))}>
               <Icon />
               {label}
+              <CommandShortcut>g {key}</CommandShortcut>
             </CommandItem>
           ))}
         </CommandGroup>

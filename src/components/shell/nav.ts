@@ -15,24 +15,35 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Second key of the "g then key" shortcut. */
+  key: string;
+};
 
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Today", icon: Sun },
-  { href: "/dsa", label: "DSA", icon: Code2 },
-  { href: "/revision", label: "Revision queue", icon: RotateCcw },
-  { href: "/system-design", label: "System design", icon: Network },
-  { href: "/applications", label: "Applications", icon: Briefcase },
-  { href: "/interviews", label: "Interviews", icon: CalendarClock },
-  { href: "/stories", label: "Stories", icon: FileText },
-  { href: "/mocks", label: "Mocks", icon: Mic },
-  { href: "/offers", label: "Offers", icon: Gift },
-  { href: "/inbox", label: "Email inbox", icon: Inbox },
-  { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
-  { href: "/weekly-review", label: "Weekly review", icon: CalendarCheck },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/", label: "Today", icon: Sun, key: "t" },
+  { href: "/dsa", label: "DSA", icon: Code2, key: "d" },
+  { href: "/revision", label: "Revision queue", icon: RotateCcw, key: "r" },
+  { href: "/system-design", label: "System design", icon: Network, key: "s" },
+  { href: "/applications", label: "Applications", icon: Briefcase, key: "a" },
+  { href: "/interviews", label: "Interviews", icon: CalendarClock, key: "i" },
+  { href: "/stories", label: "Stories", icon: FileText, key: "y" },
+  { href: "/mocks", label: "Mocks", icon: Mic, key: "m" },
+  { href: "/offers", label: "Offers", icon: Gift, key: "o" },
+  { href: "/inbox", label: "Email inbox", icon: Inbox, key: "e" },
+  { href: "/dashboard", label: "Dashboard", icon: BarChart3, key: "b" },
+  { href: "/weekly-review", label: "Weekly review", icon: CalendarCheck, key: "w" },
+  { href: "/settings", label: "Settings", icon: Settings, key: "," },
 ];
 
 export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** The page a "g then key" shortcut goes to, if any. */
+export function hrefForShortcut(key: string): string | null {
+  return NAV_ITEMS.find((i) => i.key === key.toLowerCase())?.href ?? null;
 }

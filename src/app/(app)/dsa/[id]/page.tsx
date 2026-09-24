@@ -17,6 +17,8 @@ import { LogAttempt } from "./log-attempt";
 import { ProblemForm } from "./problem-form";
 import { UnmasterButton } from "./unmaster-button";
 
+export const metadata = { title: "Problem" };
+
 function relative(date: string, today: string) {
   const d = diffDays(today, date);
   if (d === 0) return "today";

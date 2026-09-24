@@ -17,6 +17,8 @@ import { Checklist } from "./checklist";
 import { EditInterview } from "./edit-interview";
 import { InterviewStories } from "./interview-stories";
 
+export const metadata = { title: "Interview" };
+
 export default async function InterviewPage(props: PageProps<"/interviews/[id]">) {
   const userId = await requireUserId();
   const { id } = await props.params;
