@@ -8,7 +8,15 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { AdapterAccountType } from "next-auth/adapters";
+import {
+  ATTEMPT_RESULTS,
+  DIFFICULTIES,
+  PATTERN_STUDY_STATUSES,
+  PROBLEM_STATUSES,
+} from "@/core/domain";
 import type { TaskDurations } from "@/core/settings";
+
+export * from "@/core/domain";
 
 const id = () =>
   text("id")
@@ -109,9 +117,6 @@ export const userSettings = sqliteTable("user_settings", {
 // DSA
 // ---------------------------------------------------------------------------
 
-export const PATTERN_STUDY_STATUSES = ["not_started", "studying", "comfortable"] as const;
-export type PatternStudyStatus = (typeof PATTERN_STUDY_STATUSES)[number];
-
 export const patterns = sqliteTable(
   "patterns",
   {
@@ -130,12 +135,6 @@ export const patterns = sqliteTable(
     index("patterns_user_order_idx").on(t.userId, t.sortOrder),
   ],
 );
-
-export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
-export type Difficulty = (typeof DIFFICULTIES)[number];
-
-export const PROBLEM_STATUSES = ["backlog", "in_progress", "revising", "mastered"] as const;
-export type ProblemStatus = (typeof PROBLEM_STATUSES)[number];
 
 export const problems = sqliteTable(
   "problems",

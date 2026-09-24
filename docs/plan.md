@@ -40,6 +40,8 @@ Tasks
    - Mastered = N consecutive clean solves (default 2) where the gap tested by the latest attempt (days since the previous attempt) ≥ min interval (default 14).
    - Mastered problems resurface for a maintenance review after `mastered_maintenance_days` (user setting, default 30). Clean → stays mastered, next check in another N days; hints/failed → un-mastered and scheduled per normal rules.
    - Same day: only the first attempt of a day can advance the ladder. A later fail that day still resets; a later clean solve that day is logged but not counted as spaced practice.
+   - Revision queue order: regular reviews first, then maintenance checks of mastered problems; each group oldest review date first.
+   - Editing, deleting or back-dating an attempt replays that problem's history with the current settings.
    - Ladder changed in settings: the current step is capped to the new ladder's last index; existing next-review dates are left untouched and the new ladder applies from the next attempt (no mass reshuffle of the queue).
 2. Attempt logging form (result, minutes, notes) on problem detail; attempt history list; editing/deleting an attempt recomputes the schedule.
 3. Attempt timer: start/pause/stop, survives page refresh (localStorage), pre-fills minutes.
