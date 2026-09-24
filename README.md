@@ -13,13 +13,31 @@ See [`docs/vision.md`](docs/vision.md), [`docs/plan.md`](docs/plan.md) and
 | Phase | Scope                                                                    | State |
 | ----- | ------------------------------------------------------------------------ | ----- |
 | 1     | Setup, schema, login, onboarding, settings, patterns, DSA problem CRUD   | Done  |
-| 2     | Attempts, timer, spaced-repetition scheduling, revision queue            | —     |
+| 2     | Attempts, timer, spaced-repetition scheduling, revision queue            | Done  |
 | 3     | System design concepts and practice log                                  | —     |
 | 4     | Companies, applications kanban, contacts, follow-ups, interviews         | —     |
 | 5     | Daily planner, Today page, dashboard, weekly review                      | —     |
 | 6     | Stories, mocks, offers, JSON export/import                               | —     |
 | 7     | Gmail sync (read-only, suggestions only)                                 | —     |
 | 8     | Polish                                                                   | —     |
+
+## How revision scheduling works
+
+Log each attempt as **failed**, **solved with hints** or **solved clean**:
+
+- **Failed**: review tomorrow, and the problem drops back to the start of the ladder.
+- **Solved with hints**: review in 2 days, staying on the same ladder step.
+- **Solved clean**: move one step up the ladder (default `3, 7, 14, 30` days).
+- **Mastered**: 2 clean solves in a row, where the latest came at least 14 days after the
+  attempt before it. Mastered problems leave the queue and come back for a maintenance
+  check after 30 days. A clean check keeps them mastered; anything else un-masters them.
+  You can also un-master a problem yourself.
+- Only the first attempt of a day can move a problem up the ladder.
+- Changing the ladder in Settings applies from each problem's next attempt. Editing,
+  deleting or back-dating an attempt recalculates that problem from its full history.
+
+Every number above can be changed in Settings. The rules live in
+`src/core/scheduling.ts`, and `scheduling.test.ts` covers the edge cases.
 
 ## Tech stack
 
@@ -137,4 +155,5 @@ Server code learns who the user is only through `requireUserId()` in
 | `⌘K` / `Ctrl+K`  | anywhere             | Command palette            |
 | `N`              | DSA                  | Focus the quick-add title  |
 | `/`              | DSA                  | Focus search               |
+| Arrow keys       | Log attempt form     | Choose the result          |
 | `Alt+↑` / `Alt+↓`| Settings → Patterns  | Move the focused pattern   |
