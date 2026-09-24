@@ -23,5 +23,7 @@ export default defineConfig({
   banner: { js: "#!/usr/bin/env node" },
   outExtension: () => ({ js: ".js" }),
   define: { __CLI_VERSION__: JSON.stringify(version) },
+  // The agent skill ships inside the CLI.
+  loader: { ".md": "text" },
   tsconfig: "tsconfig.json",
 });

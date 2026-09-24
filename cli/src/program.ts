@@ -17,6 +17,7 @@ import { CliError, EXIT, hintFor } from "./errors";
 import { makeStyle, table, type Style } from "./format";
 import type { Io } from "./io";
 import { render } from "./render";
+import { installSkill, skillDir, skillState } from "./skill";
 import { CLI_VERSION } from "./version";
 
 type GlobalOptions = {
@@ -373,6 +374,41 @@ function addAccountCommands(program: Command, io: Io) {
       if (checks.some((c) => c.status === "fail")) throw quietExit(EXIT.error);
     });
 
+  const skill = program
+    .command("skill")
+    .description("The offer-loop agent skill (for Claude Code and other agents)");
+  skill.exitOverride();
+  skill
+    .command("install")
+    .description("Install or update the agent skill (default: ~/.claude/skills/offer-loop)")
+    .option("--project", "install into ./.claude/skills instead, for this project only")
+    .option("--dir <path>", "install into <path>/offer-loop (for other agents' skill folders)")
+    .exitOverride()
+    .action(async (options: { project?: boolean; dir?: string }, command: Command) => {
+      const rt = runtime(io, command);
+      const target = skillDir(io, options);
+      const files = await installSkill(target);
+      if (rt.opts.json) {
+        io.stdout(
+          JSON.stringify({ ok: true, data: { path: target, files: files.length } }, null, 2) + "\n",
+        );
+      } else if (!rt.opts.quiet) {
+        io.stdout(`Installed the offer-loop skill in ${target} (${files.length} files).\n`);
+      }
+    });
+  skill
+    .command("path")
+    .description("Where the skill is (or would be) installed, and whether it's current")
+    .option("--project", "the project location instead")
+    .exitOverride()
+    .action(async (options: { project?: boolean }, command: Command) => {
+      const rt = runtime(io, command);
+      const target = skillDir(io, options);
+      const data = { path: target, state: await skillState(target) };
+      if (rt.opts.json) io.stdout(JSON.stringify({ ok: true, data }, null, 2) + "\n");
+      else io.stdout(`${target} (${data.state})\n`);
+    });
+
   const profile = program
     .command("profile")
     .description("Saved apps (e.g. dev on localhost, prod deployed)");
@@ -542,6 +578,17 @@ async function runDoctor(rt: Runtime): Promise<Check[]> {
           fix: `chmod 600 ${credentialsFile(io)}`,
         }
       : { name: "Credentials file", status: "ok", detail: "private" },
+  );
+  const skill = await skillState(skillDir(io));
+  checks.push(
+    skill === "current"
+      ? { name: "Agent skill", status: "ok", detail: skillDir(io) }
+      : {
+          name: "Agent skill",
+          status: "warn",
+          detail: skill === "missing" ? "not installed" : "older than this CLI",
+          fix: "offerloop skill install",
+        },
   );
   const status = await checkStatus(rt);
   checks.push(
