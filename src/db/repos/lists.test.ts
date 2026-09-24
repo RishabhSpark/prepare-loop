@@ -3,9 +3,18 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { openTestDb, type Db } from "../client";
 import { problemListItems, problemLists, problems } from "../schema";
 import { createUser } from "../test-helpers";
-import { NotFoundError } from "./errors";
+import { NotFoundError, ValidationError } from "./errors";
 import {
+  addListItem,
   addListItemToBank,
+  addProblemsToList,
+  copyList,
+  createList,
+  deleteList,
+  moveListItem,
+  myLists,
+  removeListItem,
+  updateList,
   browseLists,
   ensureSystemLists,
   followList,
@@ -15,7 +24,7 @@ import {
   systemListId,
   unfollowList,
 } from "./lists";
-import { listPatterns } from "./patterns";
+import { createPattern, listPatterns } from "./patterns";
 import { createProblem, listProblems } from "./problems";
 
 describe("problem lists", () => {
@@ -160,5 +169,139 @@ describe("problem lists", () => {
     expect(await listProblems(db, alice, {})).toHaveLength(151);
     expect(await listProblems(db, alice, { listId: "blind75" })).toHaveLength(75);
     expect(await listProblems(db, alice, { listId: "neetcode150" })).toHaveLength(150);
+  });
+
+  describe("my own lists", () => {
+    const q = (title: string, slug?: string) => ({
+      title,
+      url: slug ? `https://leetcode.com/problems/${slug}/` : "",
+      difficulty: "medium" as const,
+      topic: "Graphs",
+    });
+    const titles = async (userId: string, listId: string) =>
+      (await getListDetail(db, userId, listId)).items.map((i) => i.title);
+
+    it("creates private lists by default, edits and deletes them", async () => {
+      const list = await createList(db, alice, { title: "  Graph drills ", description: "" });
+      expect([list.title, list.visibility, list.userId]).toEqual([
+        "Graph drills",
+        "private",
+        alice,
+      ]);
+      await updateList(db, alice, list.id, {
+        title: "Graphs",
+        description: "Hard ones",
+        visibility: "public",
+      });
+      expect((await myLists(db, alice)).map((l) => [l.title, l.visibility])).toEqual([
+        ["Graphs", "public"],
+      ]);
+      await expect(createList(db, alice, { title: " " })).rejects.toThrow();
+      await deleteList(db, alice, list.id);
+      expect(await myLists(db, alice)).toEqual([]);
+    });
+
+    it("adds new questions and rejects duplicates", async () => {
+      const list = await createList(db, alice, { title: "Mine" });
+      await addListItem(db, alice, list.id, q("Word Ladder", "word-ladder"));
+      await addListItem(db, alice, list.id, q("Custom puzzle"));
+      await expect(addListItem(db, alice, list.id, q("WORD LADDER"))).rejects.toThrow(
+        ValidationError,
+      );
+      await expect(addListItem(db, alice, list.id, q("Renamed", "word-ladder"))).rejects.toThrow(
+        ValidationError,
+      );
+      await expect(
+        addListItem(db, alice, list.id, { ...q("Bad link"), url: "javascript:alert(1)" }),
+      ).rejects.toThrow();
+      expect(await titles(alice, list.id)).toEqual(["Word Ladder", "Custom puzzle"]);
+    });
+
+    it("adds problems from my bank with their first pattern as topic", async () => {
+      const graphs = await createPattern(db, alice, "Graphs");
+      const a = await createProblem(db, alice, {
+        title: "Clone Graph",
+        url: "https://leetcode.com/problems/clone-graph/",
+        difficulty: "medium",
+        patternIds: [graphs.id],
+      });
+      const b = await createProblem(db, alice, { title: "Mine", url: "", difficulty: "hard" });
+      const list = await createList(db, alice, { title: "Mine" });
+      expect(await addProblemsToList(db, alice, list.id, [b.id, a.id, a.id])).toEqual({
+        added: 2,
+        skipped: 0,
+      });
+      expect(await addProblemsToList(db, alice, list.id, [a.id])).toEqual({ added: 0, skipped: 1 });
+      const detail = await getListDetail(db, alice, list.id);
+      expect(detail.items.map((i) => [i.title, i.topic, i.problem?.id])).toEqual([
+        ["Mine", "", b.id],
+        ["Clone Graph", "Graphs", a.id],
+      ]);
+      // Someone else's problem can't be added.
+      const bobs = await createProblem(db, bob, { title: "Bob's", url: "", difficulty: "easy" });
+      await expect(addProblemsToList(db, alice, list.id, [bobs.id])).rejects.toThrow(NotFoundError);
+    });
+
+    it("moves and removes items", async () => {
+      const list = await createList(db, alice, { title: "Mine" });
+      for (const t of ["A", "B", "C"]) await addListItem(db, alice, list.id, q(t));
+      const [a, , c] = (await getListDetail(db, alice, list.id)).items;
+      await moveListItem(db, alice, c.id, -1);
+      expect(await titles(alice, list.id)).toEqual(["A", "C", "B"]);
+      await moveListItem(db, alice, a.id, -5);
+      await moveListItem(db, alice, a.id, 10);
+      expect(await titles(alice, list.id)).toEqual(["C", "B", "A"]);
+      await removeListItem(db, alice, c.id);
+      expect(await titles(alice, list.id)).toEqual(["B", "A"]);
+      await addListItem(db, alice, list.id, q("D"));
+      expect(await titles(alice, list.id)).toEqual(["B", "A", "D"]);
+    });
+
+    it("only the owner can change a list, even a public one", async () => {
+      const list = await createList(db, alice, { title: "Public", visibility: "public" });
+      await addListItem(db, alice, list.id, q("A"));
+      const item = (await getListDetail(db, bob, list.id)).items[0];
+      await expect(updateList(db, bob, list.id, { title: "Mine now" })).rejects.toThrow(
+        NotFoundError,
+      );
+      await expect(deleteList(db, bob, list.id)).rejects.toThrow(NotFoundError);
+      await expect(addListItem(db, bob, list.id, q("B"))).rejects.toThrow(NotFoundError);
+      await expect(removeListItem(db, bob, item.id)).rejects.toThrow(NotFoundError);
+      await expect(moveListItem(db, bob, item.id, 1)).rejects.toThrow(NotFoundError);
+      // Built-in lists belong to nobody.
+      await expect(updateList(db, alice, blind75, { title: "Mine" })).rejects.toThrow(
+        NotFoundError,
+      );
+      expect(await titles(alice, list.id)).toEqual(["A"]);
+    });
+
+    it("publish, follow, unpublish: followers lose the list but keep problems", async () => {
+      const list = await createList(db, alice, { title: "Alice's 3", visibility: "public" });
+      for (const t of ["A", "B", "C"]) await addListItem(db, alice, list.id, q(t));
+      const found = (await browseLists(db, bob, "alice's")).map((l) => l.title);
+      expect(found).toEqual(["Alice's 3"]);
+      expect(await browseLists(db, bob, "nothing like this")).toEqual([]);
+      await followList(db, bob, list.id);
+      expect((await followedLists(db, bob)).map((l) => l.progress.total)).toEqual([3]);
+
+      await updateList(db, alice, list.id, { title: "Alice's 3", visibility: "private" });
+      expect(await followedLists(db, bob)).toEqual([]);
+      expect((await browseLists(db, bob)).map((l) => l.id)).not.toContain(list.id);
+      expect(await listProblems(db, bob)).toHaveLength(3);
+    });
+
+    it("copies any visible list into a private list I own", async () => {
+      const copy = await copyList(db, bob, blind75);
+      expect([copy.title, copy.visibility, copy.userId]).toEqual([
+        "Blind 75 (copy)",
+        "private",
+        bob,
+      ]);
+      const detail = await getListDetail(db, bob, copy.id);
+      expect(detail.items).toHaveLength(75);
+      expect(detail.items[0].title).toBe("Contains Duplicate");
+      const priv = await privateList(alice);
+      await expect(copyList(db, bob, priv)).rejects.toThrow(NotFoundError);
+    });
   });
 });
