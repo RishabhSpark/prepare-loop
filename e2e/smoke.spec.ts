@@ -146,6 +146,18 @@ test.describe("signed in", () => {
     await expect(following.getByText("1/75")).toBeVisible();
     await expect(following.getByText("1/150")).toBeVisible();
 
+    // Progress shows on Today, and topics show solved/total on the DSA chips.
+    await page.goto("/");
+    await expect(page.getByText("Your lists")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Blind 75" })).toBeVisible();
+    await page.goto("/dsa");
+    await expect(
+      page
+        .getByRole("group", { name: "Filter by pattern" })
+        .getByRole("button", { name: /Arrays & Hashing.*of \d+ solved/ }),
+    ).toBeVisible();
+    await page.goto("/lists");
+
     // Back to just Blind 75: the list page shows my status per question…
     await following.getByRole("link", { name: "Blind 75" }).click();
     await expect(page.getByRole("heading", { name: "Blind 75" })).toBeVisible();

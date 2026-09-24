@@ -14,10 +14,13 @@ import { cn } from "@/lib/utils";
 export function ProblemFilters({
   patterns,
   lists,
+  progress,
 }: {
   patterns: PatternOption[];
   /** Lists to filter by (built-in, mine, followed). */
   lists: { id: string; title: string; systemKey: string | null }[];
+  /** Solved / total problems per pattern id. */
+  progress: Record<string, { total: number; completed: number }>;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -139,6 +142,19 @@ export function ProblemFilters({
                 )}
               >
                 {p.name}
+                {progress[p.id] && (
+                  <>
+                    <span
+                      aria-hidden
+                      className={cn("ml-1.5 tabular-nums", on ? "opacity-80" : "opacity-70")}
+                    >
+                      {progress[p.id].completed}/{progress[p.id].total}
+                    </span>
+                    <span className="sr-only">
+                      , {progress[p.id].completed} of {progress[p.id].total} solved
+                    </span>
+                  </>
+                )}
               </button>
             );
           })}

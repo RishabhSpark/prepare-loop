@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/table";
 import { getDb } from "@/db/client";
 import { filterableLists, followedLists } from "@/db/repos/lists";
-import { listPatterns } from "@/db/repos/patterns";
+import { listPatterns, patternProgress } from "@/db/repos/patterns";
 import { listProblems } from "@/db/repos/problems";
 import { todayFor } from "@/core/dates";
 import { problemFiltersFromSearchParams } from "@/lib/problem-form";
@@ -33,6 +33,7 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
   const { settings, today } = await loadUserContext(db, userId);
   const timeZone = settings.timeZone;
   const patterns = (await listPatterns(db, userId)).map(({ id, name }) => ({ id, name }));
+  const topicProgress = Object.fromEntries(await patternProgress(db, userId));
   const filters = problemFiltersFromSearchParams(params, today);
   const problems = await listProblems(db, userId, filters);
   const following = await followedLists(db, userId);
@@ -50,7 +51,7 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
         />
         <FollowedListsStrip lists={following} />
         <Suspense>
-          <ProblemFilters patterns={patterns} lists={lists} />
+          <ProblemFilters patterns={patterns} lists={lists} progress={topicProgress} />
         </Suspense>
         {problems.length === 0 ? (
           <p className="text-muted-foreground py-8 text-center text-sm">
