@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { DIFFICULTIES } from "@/db/schema";
+import { DIFFICULTIES } from "@/core/domain";
 import { useFormAction } from "@/hooks/use-form-action";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { DIFFICULTY_LABELS } from "@/lib/problem-form";

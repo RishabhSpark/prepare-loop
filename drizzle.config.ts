@@ -1,10 +1,12 @@
 import { defineConfig } from "drizzle-kit";
+import { dialectOf } from "./src/db/dialect";
 
+const url = process.env.DATABASE_URL;
+
+/** SQLite migrations. Postgres has its own: drizzle.pg.config.ts. */
 export default defineConfig({
   dialect: "sqlite",
-  schema: "./src/db/schema.ts",
-  out: "./drizzle",
-  dbCredentials: {
-    url: process.env.DATABASE_URL ?? "offer-loop.db",
-  },
+  schema: "./src/db/schema/sqlite.ts",
+  out: "./drizzle/sqlite",
+  dbCredentials: { url: url && dialectOf(url) === "sqlite" ? url : "offer-loop.db" },
 });

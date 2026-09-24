@@ -6,7 +6,7 @@ import type { PatternOption } from "@/components/dsa/pattern-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { DIFFICULTIES, PROBLEM_STATUSES } from "@/db/schema";
+import { DIFFICULTIES, PROBLEM_STATUSES } from "@/core/domain";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { DIFFICULTY_LABELS, STATUS_LABELS } from "@/lib/problem-form";
 
