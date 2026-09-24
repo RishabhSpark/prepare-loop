@@ -22,41 +22,49 @@ export function mockInputSchema(today: ISODate) {
 export type MockInput = z.input<ReturnType<typeof mockInputSchema>>;
 export type MockInterview = typeof mockInterviews.$inferSelect;
 
-export function listMocks(db: Db, userId: string): MockInterview[] {
-  return db
+export async function listMocks(db: Db, userId: string): Promise<MockInterview[]> {
+  return await db
     .select()
     .from(mockInterviews)
     .where(eq(mockInterviews.userId, userId))
-    .orderBy(desc(mockInterviews.date), desc(mockInterviews.createdAt))
-    .all();
+    .orderBy(desc(mockInterviews.date), desc(mockInterviews.createdAt));
 }
 
-export function createMock(db: Db, userId: string, raw: MockInput, today: ISODate) {
+export async function createMock(db: Db, userId: string, raw: MockInput, today: ISODate) {
   const input = mockInputSchema(today).parse(raw);
-  return db
-    .insert(mockInterviews)
-    .values({ userId, ...input })
-    .returning()
-    .get();
+  return (
+    await db
+      .insert(mockInterviews)
+      .values({ userId, ...input })
+      .returning()
+  )[0];
 }
 
-export function updateMock(db: Db, userId: string, id: string, raw: MockInput, today: ISODate) {
+export async function updateMock(
+  db: Db,
+  userId: string,
+  id: string,
+  raw: MockInput,
+  today: ISODate,
+) {
   const input = mockInputSchema(today).parse(raw);
-  const row = db
-    .update(mockInterviews)
-    .set({ ...input, updatedAt: new Date() })
-    .where(and(eq(mockInterviews.id, id), eq(mockInterviews.userId, userId)))
-    .returning()
-    .get();
+  const row = (
+    await db
+      .update(mockInterviews)
+      .set({ ...input, updatedAt: new Date() })
+      .where(and(eq(mockInterviews.id, id), eq(mockInterviews.userId, userId)))
+      .returning()
+  )[0];
   if (!row) throw new NotFoundError("Mock interview");
   return row;
 }
 
-export function deleteMock(db: Db, userId: string, id: string) {
-  const row = db
-    .delete(mockInterviews)
-    .where(and(eq(mockInterviews.id, id), eq(mockInterviews.userId, userId)))
-    .returning({ id: mockInterviews.id })
-    .get();
+export async function deleteMock(db: Db, userId: string, id: string) {
+  const row = (
+    await db
+      .delete(mockInterviews)
+      .where(and(eq(mockInterviews.id, id), eq(mockInterviews.userId, userId)))
+      .returning({ id: mockInterviews.id })
+  )[0];
   if (!row) throw new NotFoundError("Mock interview");
 }

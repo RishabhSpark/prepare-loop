@@ -12,11 +12,11 @@ export const metadata = { title: "Offers" };
 
 export default async function OffersPage() {
   const userId = await requireUserId();
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
-  const offers = listOffers(db, userId);
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
+  const offers = await listOffers(db, userId);
   const withOffer = new Set(offers.map((o) => o.applicationId));
-  const applications = listApplications(db, userId)
+  const applications = (await listApplications(db, userId))
     .sort((a, b) => Number(b.stage === "offer") - Number(a.stage === "offer"))
     .map((a) => ({
       id: a.id,

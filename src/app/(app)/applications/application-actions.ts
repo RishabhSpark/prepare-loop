@@ -26,15 +26,18 @@ function done(state: ActionState) {
 
 async function context() {
   const userId = await requireUserId();
-  const db = getDb();
-  return { userId, db, today: loadUserContext(db, userId).today };
+  const db = await getDb();
+  return { userId, db, today: (await loadUserContext(db, userId)).today };
 }
 
 export async function createApplicationAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const { userId, db, today } = await context();
   const { input, newCompany } = applicationFromForm(fd);
   return done(
-    toActionState(() => createApplication(db, userId, input, today, { newCompany }), "Added."),
+    await toActionState(
+      async () => await createApplication(db, userId, input, today, { newCompany }),
+      "Added.",
+    ),
   );
 }
 
@@ -45,7 +48,12 @@ export async function updateApplicationAction(
 ): Promise<ActionState> {
   const { userId, db, today } = await context();
   const { input } = applicationFromForm(fd);
-  return done(toActionState(() => updateApplication(db, userId, id, input, today), "Saved."));
+  return done(
+    await toActionState(
+      async () => await updateApplication(db, userId, id, input, today),
+      "Saved.",
+    ),
+  );
 }
 
 export async function moveApplicationAction(
@@ -54,7 +62,9 @@ export async function moveApplicationAction(
   index: number,
 ): Promise<ActionState> {
   const { userId, db, today } = await context();
-  return done(toActionState(() => moveApplication(db, userId, id, stage, index, today)));
+  return done(
+    await toActionState(async () => await moveApplication(db, userId, id, stage, index, today)),
+  );
 }
 
 /** Marks a follow-up done: clears it, or schedules the next one `againInDays` from today. */
@@ -64,10 +74,10 @@ export async function completeFollowUpAction(
 ): Promise<ActionState> {
   const { userId, db, today } = await context();
   return done(
-    toActionState(
-      () => {
-        setFollowUp(db, userId, id, nextFollowUp(today, againInDays));
-        completeMatchingTasks(db, userId, today, ["follow_up"], id);
+    await toActionState(
+      async () => {
+        await setFollowUp(db, userId, id, nextFollowUp(today, againInDays));
+        await completeMatchingTasks(db, userId, today, ["follow_up"], id);
       },
       againInDays === null ? "Follow-up done." : "Follow-up done, next one scheduled.",
     ),
@@ -76,7 +86,7 @@ export async function completeFollowUpAction(
 
 export async function deleteApplicationAction(id: string): Promise<ActionState> {
   const { userId, db } = await context();
-  const state = toActionState(() => deleteApplication(db, userId, id));
+  const state = await toActionState(async () => await deleteApplication(db, userId, id));
   if (state?.error) return state;
   revalidatePath("/", "layout");
   redirect("/applications");

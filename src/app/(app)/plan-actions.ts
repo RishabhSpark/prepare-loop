@@ -21,21 +21,23 @@ export async function setTaskStatusAction(
 ): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    toActionState(() => setPlanItemStatus(getDb(), userId, itemId, status, actualMinutes)),
+    await toActionState(
+      async () => await setPlanItemStatus(await getDb(), userId, itemId, status, actualMinutes),
+    ),
   );
 }
 
 /** Rebuilds today's pending tasks, optionally with a different time budget (minutes). */
 export async function regeneratePlanAction(budgetMinutes?: number): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = getDb();
-  const { settings, today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { settings, today } = await loadUserContext(db, userId);
   return done(
-    toActionState(
-      () =>
-        regeneratePlan(db, userId, settings, today, {
+    await toActionState(
+      async () =>
+        await regeneratePlan(db, userId, settings, today, {
           budgetMinutes,
-          extras: plannerExtras(db, userId),
+          extras: await plannerExtras(db, userId),
         }),
       "Plan regenerated.",
     ),

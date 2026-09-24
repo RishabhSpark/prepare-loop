@@ -18,8 +18,8 @@ export function configuredProviders() {
 }
 
 // Lazy config so the database is only opened when auth is first used, not at build time.
-export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
-  adapter: DrizzleAdapter(getDb(), {
+export const { handlers, auth, signIn, signOut } = NextAuth(async () => ({
+  adapter: DrizzleAdapter(await getDb(), {
     usersTable: users,
     accountsTable: accounts,
     sessionsTable: sessions,

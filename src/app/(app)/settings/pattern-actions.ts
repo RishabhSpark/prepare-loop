@@ -27,12 +27,18 @@ export async function createPatternAction(
   formData: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => createPattern(getDb(), userId, str(formData, "name"))));
+  return done(
+    await toActionState(
+      async () => await createPattern(await getDb(), userId, str(formData, "name")),
+    ),
+  );
 }
 
 export async function renamePatternAction(id: string, name: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => renamePattern(getDb(), userId, id, name)));
+  return done(
+    await toActionState(async () => await renamePattern(await getDb(), userId, id, name)),
+  );
 }
 
 export async function setPatternStudyStatusAction(
@@ -40,15 +46,17 @@ export async function setPatternStudyStatusAction(
   status: PatternStudyStatus,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => setPatternStudyStatus(getDb(), userId, id, status)));
+  return done(
+    await toActionState(async () => await setPatternStudyStatus(await getDb(), userId, id, status)),
+  );
 }
 
 export async function movePatternAction(id: string, delta: number): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => movePattern(getDb(), userId, id, delta)));
+  return done(await toActionState(async () => await movePattern(await getDb(), userId, id, delta)));
 }
 
 export async function deletePatternAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => deletePattern(getDb(), userId, id)));
+  return done(await toActionState(async () => await deletePattern(await getDb(), userId, id)));
 }

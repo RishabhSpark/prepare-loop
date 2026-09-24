@@ -9,8 +9,12 @@ import type { Fetch } from "./http";
  * A Gmail client for a user that refreshes (and saves) the access token when it has
  * expired or Gmail rejects it.
  */
-export function gmailClientFor(db: Db, userId: string, fetchFn: Fetch = fetch): GmailClient | null {
-  const tokens = loadGmailTokens(db, userId);
+export async function gmailClientFor(
+  db: Db,
+  userId: string,
+  fetchFn: Fetch = fetch,
+): Promise<GmailClient | null> {
+  const tokens = await loadGmailTokens(db, userId);
   const client = googleClient();
   if (!tokens || !client) return null;
   let current = { accessToken: tokens.accessToken, expiresAt: tokens.expiresAt };
@@ -22,7 +26,7 @@ export function gmailClientFor(db: Db, userId: string, fetchFn: Fetch = fetch): 
         if (error instanceof GoogleAuthError) throw error;
         throw new GoogleAuthError("Couldn't refresh Gmail access", false);
       }
-      updateGmailAccessToken(db, userId, current.accessToken, current.expiresAt);
+      await updateGmailAccessToken(db, userId, current.accessToken, current.expiresAt);
     }
     return current.accessToken;
   }, fetchFn);

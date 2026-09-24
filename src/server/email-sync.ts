@@ -54,7 +54,7 @@ export async function syncEmail(
   },
 ): Promise<SyncResult> {
   const ids = await mail.listMessageIds(buildGmailQuery(lookbackDays), MAX_MESSAGES_PER_SYNC);
-  const done = processedMessageIds(db, userId, ids);
+  const done = await processedMessageIds(db, userId, ids);
   const result: SyncResult = {
     found: ids.length,
     alreadyProcessed: done.size,
@@ -87,7 +87,11 @@ export async function syncEmail(
       result.failed += 1;
       if (error instanceof ExtractionParseError) {
         // A reply we can't use: remember it so it isn't retried forever.
-        recordMessage(db, userId, { ...base, parseStatus: "failed", parseError: error.message });
+        await recordMessage(db, userId, {
+          ...base,
+          parseStatus: "failed",
+          parseError: error.message,
+        });
         continue;
       }
       if (error instanceof HttpError) {
@@ -103,11 +107,15 @@ export async function syncEmail(
     }
 
     if (extraction.eventType === "not_job_related") {
-      recordMessage(db, userId, { ...base, parseStatus: "not_job_related", extracted: extraction });
+      await recordMessage(db, userId, {
+        ...base,
+        parseStatus: "not_job_related",
+        extracted: extraction,
+      });
       result.notJobRelated += 1;
       continue;
     }
-    const message = recordMessage(db, userId, {
+    const message = await recordMessage(db, userId, {
       ...base,
       parseStatus: "parsed",
       extracted: extraction,
@@ -115,8 +123,8 @@ export async function syncEmail(
     const proposal = proposeChange(
       extraction,
       receivedDate,
-      listCompanies(db, userId),
-      listApplications(db, userId).map((a) => ({
+      await listCompanies(db, userId),
+      (await listApplications(db, userId)).map((a) => ({
         id: a.id,
         companyId: a.companyId,
         role: a.role,
@@ -124,9 +132,10 @@ export async function syncEmail(
         updatedAt: a.updatedAt.getTime(),
       })),
     );
-    if (proposal && addSuggestion(db, userId, message.id, proposal)) result.suggestions += 1;
+    if (proposal && (await addSuggestion(db, userId, message.id, proposal)))
+      result.suggestions += 1;
   }
 
-  markGmailSynced(db, userId, now());
+  await markGmailSynced(db, userId, now());
   return result;
 }

@@ -19,8 +19,8 @@ export async function createProblemAction(
   formData: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = toActionState(
-    () => createProblem(getDb(), userId, problemFromForm(formData)),
+  const state = await toActionState(
+    async () => await createProblem(await getDb(), userId, problemFromForm(formData)),
     "Added to your backlog.",
   );
   if (state?.ok) refresh();
@@ -33,8 +33,8 @@ export async function updateProblemAction(
   formData: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = toActionState(
-    () => updateProblem(getDb(), userId, id, problemFromForm(formData)),
+  const state = await toActionState(
+    async () => await updateProblem(await getDb(), userId, id, problemFromForm(formData)),
     "Saved.",
   );
   if (state?.ok) refresh();
@@ -43,7 +43,7 @@ export async function updateProblemAction(
 
 export async function deleteProblemAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = toActionState(() => deleteProblem(getDb(), userId, id));
+  const state = await toActionState(async () => await deleteProblem(await getDb(), userId, id));
   if (state?.error) return state;
   refresh();
   redirect("/dsa");

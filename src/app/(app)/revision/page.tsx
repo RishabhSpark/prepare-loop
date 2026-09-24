@@ -11,9 +11,9 @@ export const metadata = { title: "Revision queue" };
 
 export default async function RevisionPage() {
   const userId = await requireUserId();
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
-  const due = listDueProblems(db, userId, today);
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
+  const due = await listDueProblems(db, userId, today);
 
   return (
     <>

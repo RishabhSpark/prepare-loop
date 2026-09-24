@@ -36,26 +36,26 @@ const shortDate = (d: string) =>
 
 export default async function DashboardPage() {
   const userId = await requireUserId();
-  const db = getDb();
-  const { settings, today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { settings, today } = await loadUserContext(db, userId);
 
-  const problems = listProblems(db, userId);
-  const attempts = listAllAttempts(db, userId);
+  const problems = await listProblems(db, userId);
+  const attempts = await listAllAttempts(db, userId);
   const weekly = countPerWeek(firstAttemptDates(attempts), today, WEEKS);
   const stats = patternStats(
-    listPatterns(db, userId),
+    await listPatterns(db, userId),
     problems.map((p) => ({ id: p.id, patternIds: p.patterns.map((x) => x.id) })),
     attempts,
   ).filter((s) => s.cleanRate !== null);
   stats.sort((a, b) => a.cleanRate! - b.cleanRate! || a.sortOrder - b.sortOrder);
 
-  const practices = listPractices(db, userId);
-  const reviews = listConceptReviews(db, userId);
+  const practices = await listPractices(db, userId);
+  const reviews = await listConceptReviews(db, userId);
   const monthAgo = addDays(today, -29);
-  const streak = currentStreak(activeDates(db, userId), today);
-  const stages = funnel([...stageHistories(db, userId).values()]);
+  const streak = currentStreak(await activeDates(db, userId), today);
+  const stages = funnel([...(await stageHistories(db, userId)).values()]);
   const days = Array.from({ length: DAYS }, (_, i) => addDays(today, i - DAYS + 1));
-  const time = plannedVsActual(listPlanItems(db, userId, days[0]!, today), days);
+  const time = plannedVsActual(await listPlanItems(db, userId, days[0]!, today), days);
   const mastered = problems.filter((p) => p.status === "mastered").length;
 
   return (

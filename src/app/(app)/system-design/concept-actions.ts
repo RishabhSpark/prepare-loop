@@ -18,7 +18,10 @@ function done(state: ActionState) {
 export async function createConceptAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    toActionState(() => createConcept(getDb(), userId, conceptFromForm(fd)), "Concept added."),
+    await toActionState(
+      async () => await createConcept(await getDb(), userId, conceptFromForm(fd)),
+      "Concept added.",
+    ),
   );
 }
 
@@ -29,23 +32,26 @@ export async function updateConceptAction(
 ): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    toActionState(() => updateConcept(getDb(), userId, id, conceptFromForm(fd)), "Saved."),
+    await toActionState(
+      async () => await updateConcept(await getDb(), userId, id, conceptFromForm(fd)),
+      "Saved.",
+    ),
   );
 }
 
 export async function deleteConceptAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => deleteConcept(getDb(), userId, id)));
+  return done(await toActionState(async () => await deleteConcept(await getDb(), userId, id)));
 }
 
 export async function reviewConceptAction(id: string, confidence: number): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
   return done(
-    toActionState(() => {
-      reviewConcept(db, userId, id, { date: today, confidence });
-      completeMatchingTasks(db, userId, today, ["sd_concept_review"], id);
+    await toActionState(async () => {
+      await reviewConcept(db, userId, id, { date: today, confidence });
+      await completeMatchingTasks(db, userId, today, ["sd_concept_review"], id);
     }, "Marked reviewed."),
   );
 }

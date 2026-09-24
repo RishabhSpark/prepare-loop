@@ -22,9 +22,9 @@ export const metadata = { title: "Interview" };
 export default async function InterviewPage(props: PageProps<"/interviews/[id]">) {
   const userId = await requireUserId();
   const { id } = await props.params;
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
-  const interview = getInterview(db, userId, id);
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
+  const interview = await getInterview(db, userId, id);
   if (!interview) notFound();
   const days = diffDays(today, interview.scheduledDate);
   const when =
@@ -78,8 +78,8 @@ export default async function InterviewPage(props: PageProps<"/interviews/[id]">
               </p>
               <InterviewStories
                 interviewId={interview.id}
-                stories={listStories(db, userId).map((s) => ({ id: s.id, name: s.title }))}
-                selected={storyIdsByInterview(db, userId).get(interview.id) ?? []}
+                stories={(await listStories(db, userId)).map((s) => ({ id: s.id, name: s.title }))}
+                selected={(await storyIdsByInterview(db, userId)).get(interview.id) ?? []}
               />
             </div>
           </CardContent>
@@ -92,11 +92,11 @@ export default async function InterviewPage(props: PageProps<"/interviews/[id]">
             <EditInterview
               id={interview.id}
               today={today}
-              applications={listApplications(db, userId).map((a) => ({
+              applications={(await listApplications(db, userId)).map((a) => ({
                 id: a.id,
                 label: `${a.companyName} — ${a.role}`,
               }))}
-              patterns={listPatterns(db, userId).map(({ id, name }) => ({ id, name }))}
+              patterns={(await listPatterns(db, userId)).map(({ id, name }) => ({ id, name }))}
               values={{
                 applicationId: interview.applicationId,
                 roundType: interview.roundType,

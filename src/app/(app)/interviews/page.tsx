@@ -23,11 +23,11 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export default async function InterviewsPage(props: PageProps<"/interviews">) {
   const userId = await requireUserId();
   const params = await props.searchParams;
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
   const month =
     typeof params.month === "string" && isMonth(params.month) ? params.month : monthOf(today);
-  const all = listInterviews(db, userId);
+  const all = await listInterviews(db, userId);
   const upcoming = upcomingInterviews(all, today);
   const past = all.filter((i) => i.scheduledDate < today).reverse();
   const byDate = new Map<string, typeof all>();
@@ -46,11 +46,11 @@ export default async function InterviewsPage(props: PageProps<"/interviews">) {
         actions={
           <AddInterview
             today={today}
-            applications={listApplications(db, userId).map((a) => ({
+            applications={(await listApplications(db, userId)).map((a) => ({
               id: a.id,
               label: `${a.companyName} — ${a.role}`,
             }))}
-            patterns={listPatterns(db, userId).map(({ id, name }) => ({ id, name }))}
+            patterns={(await listPatterns(db, userId)).map(({ id, name }) => ({ id, name }))}
           />
         }
       />

@@ -21,25 +21,25 @@ export function practiceInputSchema(today: ISODate) {
 export type PracticeInput = z.input<ReturnType<typeof practiceInputSchema>>;
 export type Practice = typeof sdPractices.$inferSelect;
 
-export function listPractices(db: Db, userId: string): Practice[] {
-  return db
+export async function listPractices(db: Db, userId: string): Promise<Practice[]> {
+  return await db
     .select()
     .from(sdPractices)
     .where(eq(sdPractices.userId, userId))
-    .orderBy(desc(sdPractices.date), desc(sdPractices.createdAt))
-    .all();
+    .orderBy(desc(sdPractices.date), desc(sdPractices.createdAt));
 }
 
-export function createPractice(db: Db, userId: string, raw: PracticeInput, today: ISODate) {
+export async function createPractice(db: Db, userId: string, raw: PracticeInput, today: ISODate) {
   const input = practiceInputSchema(today).parse(raw);
-  return db
-    .insert(sdPractices)
-    .values({ userId, ...input })
-    .returning()
-    .get();
+  return (
+    await db
+      .insert(sdPractices)
+      .values({ userId, ...input })
+      .returning()
+  )[0];
 }
 
-export function updatePractice(
+export async function updatePractice(
   db: Db,
   userId: string,
   id: string,
@@ -47,21 +47,23 @@ export function updatePractice(
   today: ISODate,
 ) {
   const input = practiceInputSchema(today).parse(raw);
-  const row = db
-    .update(sdPractices)
-    .set({ ...input, updatedAt: new Date() })
-    .where(and(eq(sdPractices.id, id), eq(sdPractices.userId, userId)))
-    .returning()
-    .get();
+  const row = (
+    await db
+      .update(sdPractices)
+      .set({ ...input, updatedAt: new Date() })
+      .where(and(eq(sdPractices.id, id), eq(sdPractices.userId, userId)))
+      .returning()
+  )[0];
   if (!row) throw new NotFoundError("Practice session");
   return row;
 }
 
-export function deletePractice(db: Db, userId: string, id: string) {
-  const row = db
-    .delete(sdPractices)
-    .where(and(eq(sdPractices.id, id), eq(sdPractices.userId, userId)))
-    .returning({ id: sdPractices.id })
-    .get();
+export async function deletePractice(db: Db, userId: string, id: string) {
+  const row = (
+    await db
+      .delete(sdPractices)
+      .where(and(eq(sdPractices.id, id), eq(sdPractices.userId, userId)))
+      .returning({ id: sdPractices.id })
+  )[0];
   if (!row) throw new NotFoundError("Practice session");
 }

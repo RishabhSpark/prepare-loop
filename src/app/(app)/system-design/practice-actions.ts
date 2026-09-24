@@ -17,12 +17,13 @@ function done(state: ActionState) {
 
 export async function createPracticeAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
   return done(
-    toActionState(() => {
-      const practice = createPractice(db, userId, practiceFromForm(fd), today);
-      if (practice.date === today) completeMatchingTasks(db, userId, today, ["sd_practice"], null);
+    await toActionState(async () => {
+      const practice = await createPractice(db, userId, practiceFromForm(fd), today);
+      if (practice.date === today)
+        await completeMatchingTasks(db, userId, today, ["sd_practice"], null);
     }, "Logged."),
   );
 }
@@ -33,14 +34,17 @@ export async function updatePracticeAction(
   fd: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
   return done(
-    toActionState(() => updatePractice(db, userId, id, practiceFromForm(fd), today), "Saved."),
+    await toActionState(
+      async () => await updatePractice(db, userId, id, practiceFromForm(fd), today),
+      "Saved.",
+    ),
   );
 }
 
 export async function deletePracticeAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => deletePractice(getDb(), userId, id)));
+  return done(await toActionState(async () => await deletePractice(await getDb(), userId, id)));
 }

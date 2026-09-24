@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, max, sql } from "drizzle-orm";
+import { and, asc, desc, eq, max } from "drizzle-orm";
 import { z } from "zod";
 import { isISODate, type ISODate } from "@/core/dates";
 import {
@@ -38,28 +38,31 @@ export type AttemptInput = z.input<ReturnType<typeof attemptInputSchema>>;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type DbOrTx = Db | Tx;
 
-function ownedProblem(db: DbOrTx, userId: string, problemId: string) {
-  const row = db
-    .select()
-    .from(problems)
-    .where(and(eq(problems.id, problemId), eq(problems.userId, userId)))
-    .get();
+async function ownedProblem(db: DbOrTx, userId: string, problemId: string) {
+  const row = (
+    await db
+      .select()
+      .from(problems)
+      .where(and(eq(problems.id, problemId), eq(problems.userId, userId)))
+  )[0];
   if (!row) throw new NotFoundError("Problem");
   return row;
 }
 
-function lastAttemptDate(db: DbOrTx, problemId: string): ISODate | null {
+async function lastAttemptDate(db: DbOrTx, problemId: string): Promise<ISODate | null> {
   return (
-    db
-      .select({ value: max(attempts.date) })
-      .from(attempts)
-      .where(eq(attempts.problemId, problemId))
-      .get()?.value ?? null
+    (
+      await db
+        .select({ value: max(attempts.date) })
+        .from(attempts)
+        .where(eq(attempts.problemId, problemId))
+    )[0]?.value ?? null
   );
 }
 
-function writeSchedule(db: DbOrTx, problemId: string, s: ScheduleState) {
-  db.update(problems)
+async function writeSchedule(db: DbOrTx, problemId: string, s: ScheduleState) {
+  await db
+    .update(problems)
     .set({
       status: s.status,
       nextReviewDate: s.nextReviewDate,
@@ -69,25 +72,24 @@ function writeSchedule(db: DbOrTx, problemId: string, s: ScheduleState) {
       masteredAt: s.masteredAt,
       updatedAt: new Date(),
     })
-    .where(eq(problems.id, problemId))
-    .run();
+    .where(eq(problems.id, problemId));
 }
 
 /** Rebuilds a problem's schedule from its whole history using the current settings. */
-function recompute(db: DbOrTx, problemId: string, config: SchedulingConfig) {
-  const problem = db.select().from(problems).where(eq(problems.id, problemId)).get()!;
-  const history: HistoryEvent[] = db
-    .select({ date: attempts.date, result: attempts.result, createdAt: attempts.createdAt })
-    .from(attempts)
-    .where(eq(attempts.problemId, problemId))
-    .orderBy(asc(attempts.createdAt), asc(sql`rowid`))
-    .all()
-    .map((a) => ({
-      kind: "attempt",
-      date: a.date,
-      result: a.result,
-      order: a.createdAt.getTime(),
-    }));
+async function recompute(db: DbOrTx, problemId: string, config: SchedulingConfig) {
+  const problem = (await db.select().from(problems).where(eq(problems.id, problemId)))[0]!;
+  const history: HistoryEvent[] = (
+    await db
+      .select({ date: attempts.date, result: attempts.result, createdAt: attempts.createdAt })
+      .from(attempts)
+      .where(eq(attempts.problemId, problemId))
+      .orderBy(asc(attempts.createdAt))
+  ).map((a) => ({
+    kind: "attempt",
+    date: a.date,
+    result: a.result,
+    order: a.createdAt.getTime(),
+  }));
   if (problem.unmasteredOn && problem.unmasteredAt) {
     history.push({
       kind: "unmaster",
@@ -95,16 +97,15 @@ function recompute(db: DbOrTx, problemId: string, config: SchedulingConfig) {
       order: problem.unmasteredAt.getTime(),
     });
   }
-  writeSchedule(db, problemId, replaySchedule(history, config));
+  await writeSchedule(db, problemId, replaySchedule(history, config));
 }
 
-export function listAttempts(db: Db, userId: string, problemId: string): Attempt[] {
-  return db
+export async function listAttempts(db: Db, userId: string, problemId: string): Promise<Attempt[]> {
+  return await db
     .select()
     .from(attempts)
     .where(and(eq(attempts.problemId, problemId), eq(attempts.userId, userId)))
-    .orderBy(desc(attempts.date), desc(attempts.createdAt), desc(sql`rowid`))
-    .all();
+    .orderBy(desc(attempts.date), desc(attempts.createdAt));
 }
 
 /**
@@ -112,24 +113,25 @@ export function listAttempts(db: Db, userId: string, problemId: string): Attempt
  * latest one is applied to the current schedule (so a changed ladder only affects the
  * future); a back-dated one replays the whole history.
  */
-export function logAttempt(
+export async function logAttempt(
   db: Db,
   userId: string,
   problemId: string,
   raw: AttemptInput,
   { today, config }: ScheduleContext,
-): Attempt {
+): Promise<Attempt> {
   const input = attemptInputSchema(today).parse(raw);
-  return db.transaction((tx) => {
-    const problem = ownedProblem(tx, userId, problemId);
-    const previous = lastAttemptDate(tx, problemId);
-    const attempt = tx
-      .insert(attempts)
-      .values({ userId, problemId, ...input })
-      .returning()
-      .get();
+  return await db.transaction(async (tx) => {
+    const problem = await ownedProblem(tx, userId, problemId);
+    const previous = await lastAttemptDate(tx, problemId);
+    const attempt = (
+      await tx
+        .insert(attempts)
+        .values({ userId, problemId, ...input })
+        .returning()
+    )[0];
     if (previous !== null && input.date < previous) {
-      recompute(tx, problemId, config);
+      await recompute(tx, problemId, config);
     } else {
       const current: ScheduleState = {
         status: problem.status,
@@ -140,62 +142,64 @@ export function logAttempt(
         masteredAt: problem.masteredAt,
         lastAttemptDate: previous,
       };
-      writeSchedule(tx, problemId, applyAttempt(current, input, config));
+      await writeSchedule(tx, problemId, applyAttempt(current, input, config));
     }
     return attempt;
   });
 }
 
-function ownedAttempt(db: DbOrTx, userId: string, attemptId: string) {
-  const row = db
-    .select()
-    .from(attempts)
-    .where(and(eq(attempts.id, attemptId), eq(attempts.userId, userId)))
-    .get();
+async function ownedAttempt(db: DbOrTx, userId: string, attemptId: string) {
+  const row = (
+    await db
+      .select()
+      .from(attempts)
+      .where(and(eq(attempts.id, attemptId), eq(attempts.userId, userId)))
+  )[0];
   if (!row) throw new NotFoundError("Attempt");
   return row;
 }
 
 /** Edits an attempt; the problem's schedule is rebuilt from its history. */
-export function updateAttempt(
+export async function updateAttempt(
   db: Db,
   userId: string,
   attemptId: string,
   raw: AttemptInput,
   { today, config }: ScheduleContext,
-): Attempt {
+): Promise<Attempt> {
   const input = attemptInputSchema(today).parse(raw);
-  return db.transaction((tx) => {
-    const existing = ownedAttempt(tx, userId, attemptId);
-    const row = tx
-      .update(attempts)
-      .set({ ...input, updatedAt: new Date() })
-      .where(eq(attempts.id, attemptId))
-      .returning()
-      .get();
-    recompute(tx, existing.problemId, config);
+  return await db.transaction(async (tx) => {
+    const existing = await ownedAttempt(tx, userId, attemptId);
+    const row = (
+      await tx
+        .update(attempts)
+        .set({ ...input, updatedAt: new Date() })
+        .where(eq(attempts.id, attemptId))
+        .returning()
+    )[0];
+    await recompute(tx, existing.problemId, config);
     return row;
   });
 }
 
 /** Deletes an attempt; the problem's schedule is rebuilt from what's left. */
-export function deleteAttempt(
+export async function deleteAttempt(
   db: Db,
   userId: string,
   attemptId: string,
   { config }: Pick<ScheduleContext, "config">,
 ) {
-  db.transaction((tx) => {
-    const existing = ownedAttempt(tx, userId, attemptId);
-    tx.delete(attempts).where(eq(attempts.id, attemptId)).run();
-    recompute(tx, existing.problemId, config);
+  await db.transaction(async (tx) => {
+    const existing = await ownedAttempt(tx, userId, attemptId);
+    await tx.delete(attempts).where(eq(attempts.id, attemptId));
+    await recompute(tx, existing.problemId, config);
   });
 }
 
 /** Takes a mastered problem back into the regular revision queue, due today. */
-export function unmasterProblem(db: Db, userId: string, problemId: string, today: ISODate) {
-  db.transaction((tx) => {
-    const problem = ownedProblem(tx, userId, problemId);
+export async function unmasterProblem(db: Db, userId: string, problemId: string, today: ISODate) {
+  await db.transaction(async (tx) => {
+    const problem = await ownedProblem(tx, userId, problemId);
     if (problem.status !== "mastered") throw new ValidationError("This problem isn't mastered");
     const next = unmaster(
       {
@@ -209,19 +213,18 @@ export function unmasterProblem(db: Db, userId: string, problemId: string, today
       },
       today,
     );
-    writeSchedule(tx, problemId, next);
-    tx.update(problems)
+    await writeSchedule(tx, problemId, next);
+    await tx
+      .update(problems)
       .set({ unmasteredOn: today, unmasteredAt: new Date() })
-      .where(eq(problems.id, problemId))
-      .run();
+      .where(eq(problems.id, problemId));
   });
 }
 
 /** Every attempt the user has logged (for stats). */
-export function listAllAttempts(db: Db, userId: string) {
-  return db
+export async function listAllAttempts(db: Db, userId: string) {
+  return await db
     .select({ problemId: attempts.problemId, result: attempts.result, date: attempts.date })
     .from(attempts)
-    .where(eq(attempts.userId, userId))
-    .all();
+    .where(eq(attempts.userId, userId));
 }

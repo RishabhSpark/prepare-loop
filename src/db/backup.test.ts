@@ -21,24 +21,24 @@ import { createUser } from "./test-helpers";
 const today = "2026-09-24";
 
 /** Fills one user's account with at least one row in every table. */
-function seed(db: Db, userId: string) {
-  completeOnboarding(db, userId, {
+async function seed(db: Db, userId: string) {
+  await completeOnboarding(db, userId, {
     timeZone: "UTC",
     targetDate: "2026-10-10",
     minutesByWeekday: [0, 60, 60, 60, 60, 60, 120],
     dailyNewProblemGoal: 2,
   });
-  const settings = getSettings(db, userId)!;
+  const settings = (await getSettings(db, userId))!;
   const ctx = { today, config: settings };
-  const tp = createPattern(db, userId, "Two Pointers");
-  const dp = createPattern(db, userId, "DP");
-  const a = createProblem(db, userId, {
+  const tp = await createPattern(db, userId, "Two Pointers");
+  const dp = await createPattern(db, userId, "DP");
+  const a = await createProblem(db, userId, {
     title: "Two Sum",
     url: "https://example.com/1",
     difficulty: "easy",
     patternIds: [tp.id],
   });
-  createProblem(db, userId, {
+  await createProblem(db, userId, {
     title: "Coin Change",
     url: "",
     difficulty: "medium",
@@ -46,59 +46,59 @@ function seed(db: Db, userId: string) {
   });
   // Clean solves with a final 14-day gap: mastered on the last one.
   for (const d of ["2026-09-01", "2026-09-04", "2026-09-10", "2026-09-24"]) {
-    logAttempt(db, userId, a.id, { date: d, result: "clean", minutes: 10 }, ctx);
+    await logAttempt(db, userId, a.id, { date: d, result: "clean", minutes: 10 }, ctx);
   }
-  const c = createConcept(db, userId, {
+  const c = await createConcept(db, userId, {
     name: "Caching",
     category: "storage",
     confidence: 2,
     resourceLinks: ["https://example.com/c"],
   });
-  reviewConcept(db, userId, c.id, { date: today, confidence: 3 });
-  createPractice(
+  await reviewConcept(db, userId, c.id, { date: today, confidence: 3 });
+  await createPractice(
     db,
     userId,
     { problemName: "URL shortener", date: today, selfRating: 3, missed: "analytics" },
     today,
   );
-  const acme = createCompany(db, userId, {
+  const acme = await createCompany(db, userId, {
     name: "Acme",
     tier: 1,
     website: "https://acme.example",
   });
-  const app = createApplication(
+  const app = await createApplication(
     db,
     userId,
     { companyId: acme.id, role: "SWE", source: "referral", stage: "wishlist" },
     today,
   );
-  moveApplication(db, userId, app.id, "applied", 0, today);
-  createContact(db, userId, { name: "Priya", companyId: acme.id, email: "p@acme.example" });
-  createContact(db, userId, { name: "No company" });
-  const iv = createInterview(db, userId, {
+  await moveApplication(db, userId, app.id, "applied", 0, today);
+  await createContact(db, userId, { name: "Priya", companyId: acme.id, email: "p@acme.example" });
+  await createContact(db, userId, { name: "No company" });
+  const iv = await createInterview(db, userId, {
     applicationId: app.id,
     roundType: "dsa",
     scheduledDate: "2026-09-26",
     patternIds: [tp.id],
   });
-  addChecklistItem(db, userId, iv.id, "Redo graphs");
-  const story = createStory(db, userId, {
+  await addChecklistItem(db, userId, iv.id, "Redo graphs");
+  const story = await createStory(db, userId, {
     title: "Led migration",
     action: "dual writes",
     tags: ["leadership"],
   });
-  setInterviewStories(db, userId, iv.id, [story.id]);
-  createMock(db, userId, { date: today, type: "behavioral", rating: 4 }, today);
-  createOffer(db, userId, {
+  await setInterviewStories(db, userId, iv.id, [story.id]);
+  await createMock(db, userId, { date: today, type: "behavioral", rating: 4 }, today);
+  await createOffer(db, userId, {
     applicationId: app.id,
     currency: "USD",
     base: 100000,
     equityTotal: 40000,
     equityVestingYears: 4,
   });
-  const plan = getOrCreatePlan(db, userId, settings, today);
-  if (plan.items[0]) setPlanItemStatus(db, userId, plan.items[0].id, "done", 20);
-  saveReflection(db, userId, today, { wentWell: "Consistent" });
+  const plan = await getOrCreatePlan(db, userId, settings, today);
+  if (plan.items[0]) await setPlanItemStatus(db, userId, plan.items[0].id, "done", 20);
+  await saveReflection(db, userId, today, { wentWell: "Consistent" });
   return { problemId: a.id };
 }
 
@@ -131,15 +131,15 @@ describe("backup", () => {
   let alice: string;
   let bob: string;
 
-  beforeEach(() => {
-    db = openTestDb();
-    alice = createUser(db);
-    bob = createUser(db);
+  beforeEach(async () => {
+    db = await openTestDb();
+    alice = await createUser(db);
+    bob = await createUser(db);
   });
 
-  it("exports every table with rows and no user ids or auth data", () => {
-    seed(db, alice);
-    const backup = exportUserData(db, alice, new Date("2026-09-24T10:00:00Z"));
+  it("exports every table with rows and no user ids or auth data", async () => {
+    await seed(db, alice);
+    const backup = await exportUserData(db, alice, new Date("2026-09-24T10:00:00Z"));
     expect(backup).toMatchObject({
       app: "offer-loop",
       version: 1,
@@ -153,64 +153,68 @@ describe("backup", () => {
     expect(json).not.toMatch(/session|access_token/);
   });
 
-  it("round-trips: export → wipe → import reproduces identical data", () => {
-    seed(db, alice);
-    const before = exportUserData(db, alice);
-    const counts = restoreUserData(db, alice, JSON.parse(JSON.stringify(before)));
+  it("round-trips: export → wipe → import reproduces identical data", async () => {
+    await seed(db, alice);
+    const before = await exportUserData(db, alice);
+    const counts = await restoreUserData(db, alice, JSON.parse(JSON.stringify(before)));
     expect(counts.problems).toBe(2);
-    const after = exportUserData(db, alice);
+    const after = await exportUserData(db, alice);
     expect(normalize(after)).toEqual(normalize(before));
     // Fresh ids were assigned.
     expect(after.data.problems?.[0]?.id).not.toBe(before.data.problems?.[0]?.id);
   });
 
-  it("restores into another account without touching the original", () => {
-    seed(db, alice);
-    const backup = JSON.parse(JSON.stringify(exportUserData(db, alice)));
-    restoreUserData(db, bob, backup);
-    expect(normalize(exportUserData(db, bob))).toEqual(normalize(exportUserData(db, alice)));
-    restoreUserData(db, bob, { app: "offer-loop", version: 1, exportedAt: "", data: {} });
-    expect(exportUserData(db, bob).data.problems).toEqual([]);
-    expect(exportUserData(db, alice).data.problems).toHaveLength(2);
+  it("restores into another account without touching the original", async () => {
+    await seed(db, alice);
+    const backup = JSON.parse(JSON.stringify(await exportUserData(db, alice)));
+    await restoreUserData(db, bob, backup);
+    expect(normalize(await exportUserData(db, bob))).toEqual(
+      normalize(await exportUserData(db, alice)),
+    );
+    await restoreUserData(db, bob, { app: "offer-loop", version: 1, exportedAt: "", data: {} });
+    expect((await exportUserData(db, bob)).data.problems).toEqual([]);
+    expect((await exportUserData(db, alice)).data.problems).toHaveLength(2);
   });
 
-  it("keeps un-mastering history through a restore", () => {
-    const { problemId } = seed(db, alice);
-    unmasterProblem(db, alice, problemId, today);
-    const before = exportUserData(db, alice);
-    restoreUserData(db, alice, JSON.parse(JSON.stringify(before)));
+  it("keeps un-mastering history through a restore", async () => {
+    const { problemId } = await seed(db, alice);
+    await unmasterProblem(db, alice, problemId, today);
+    const before = await exportUserData(db, alice);
+    await restoreUserData(db, alice, JSON.parse(JSON.stringify(before)));
     expect(
-      exportUserData(db, alice).data.problems?.find((p) => p.title === "Two Sum"),
+      (await exportUserData(db, alice)).data.problems?.find((p) => p.title === "Two Sum"),
     ).toMatchObject({
       status: "revising",
       unmasteredOn: today,
     });
   });
 
-  it("rejects invalid backups and changes nothing", () => {
-    seed(db, alice);
-    const good = JSON.parse(JSON.stringify(exportUserData(db, alice))) as Backup;
-    const expectRejected = (raw: unknown, message: RegExp) => {
-      expect(() => restoreUserData(db, alice, raw)).toThrow(message);
-      expect(exportUserData(db, alice).data.problems).toHaveLength(2);
+  it("rejects invalid backups and changes nothing", async () => {
+    await seed(db, alice);
+    const good = JSON.parse(JSON.stringify(await exportUserData(db, alice))) as Backup;
+    const expectRejected = async (raw: unknown, message: RegExp) => {
+      await expect(async () => await restoreUserData(db, alice, raw)).rejects.toThrow(message);
+      expect((await exportUserData(db, alice)).data.problems).toHaveLength(2);
     };
-    expectRejected({ app: "other", version: 1, data: {} }, /isn't an Offer Loop backup/);
-    expectRejected({ ...good, version: 99 }, /Unsupported backup version/);
-    expectRejected({ ...good, data: { ...good.data, hackers: [] } }, /Unknown section/);
-    expectRejected(
+    await expectRejected({ app: "other", version: 1, data: {} }, /isn't an Offer Loop backup/);
+    await expectRejected({ ...good, version: 99 }, /Unsupported backup version/);
+    await expectRejected({ ...good, data: { ...good.data, hackers: [] } }, /Unknown section/);
+    await expectRejected(
       {
         ...good,
         data: { ...good.data, problems: [{ ...good.data.problems![0], difficulty: "insane" }] },
       },
       /problems row 1/,
     );
-    expectRejected(
+    await expectRejected(
       {
         ...good,
         data: { ...good.data, attempts: [{ ...good.data.attempts![0], problemId: "missing" }] },
       },
       /missing problemId/,
     );
-    expect(() => restoreUserData(db, alice, "not json")).toThrow(BackupError);
+    await expect(async () => await restoreUserData(db, alice, "not json")).rejects.toThrow(
+      BackupError,
+    );
   });
 });

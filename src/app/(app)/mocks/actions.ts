@@ -21,8 +21,8 @@ function mockFromForm(fd: FormData) {
 
 async function ctx() {
   const userId = await requireUserId();
-  const db = getDb();
-  return { userId, db, today: loadUserContext(db, userId).today };
+  const db = await getDb();
+  return { userId, db, today: (await loadUserContext(db, userId)).today };
 }
 
 function done(state: ActionState) {
@@ -32,7 +32,12 @@ function done(state: ActionState) {
 
 export async function createMockAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const { userId, db, today } = await ctx();
-  return done(toActionState(() => createMock(db, userId, mockFromForm(fd), today), "Logged."));
+  return done(
+    await toActionState(
+      async () => await createMock(db, userId, mockFromForm(fd), today),
+      "Logged.",
+    ),
+  );
 }
 
 export async function updateMockAction(
@@ -41,10 +46,15 @@ export async function updateMockAction(
   fd: FormData,
 ): Promise<ActionState> {
   const { userId, db, today } = await ctx();
-  return done(toActionState(() => updateMock(db, userId, id, mockFromForm(fd), today), "Saved."));
+  return done(
+    await toActionState(
+      async () => await updateMock(db, userId, id, mockFromForm(fd), today),
+      "Saved.",
+    ),
+  );
 }
 
 export async function deleteMockAction(id: string): Promise<ActionState> {
   const { userId, db } = await ctx();
-  return done(toActionState(() => deleteMock(db, userId, id)));
+  return done(await toActionState(async () => await deleteMock(db, userId, id)));
 }

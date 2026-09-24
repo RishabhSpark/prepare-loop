@@ -14,7 +14,7 @@ export async function saveSettingsAction(
   const userId = await requireUserId();
   const parsed = parseSettingsForm(formData);
   if (!parsed.success) return { error: firstIssue(parsed.error, SETTINGS_LABELS) };
-  saveSettings(getDb(), userId, parsed.data);
+  await saveSettings(await getDb(), userId, parsed.data);
   revalidatePath("/", "layout");
   return { ok: true, message: "Settings saved." };
 }

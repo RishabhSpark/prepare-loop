@@ -13,9 +13,9 @@ export async function saveReflectionAction(
   fd: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = toActionState(
-    () =>
-      saveReflection(getDb(), userId, week, {
+  const state = await toActionState(
+    async () =>
+      await saveReflection(await getDb(), userId, week, {
         wentWell: text(fd, "wentWell"),
         toImprove: text(fd, "toImprove"),
         nextWeekFocus: text(fd, "nextWeekFocus"),

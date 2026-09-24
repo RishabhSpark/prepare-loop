@@ -15,18 +15,18 @@ import { currentUser, requireUserId } from "@/lib/session";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const userId = await requireUserId();
-  const db = getDb();
-  const settings = getSettings(db, userId);
+  const db = await getDb();
+  const settings = await getSettings(db, userId);
   if (!settings) redirect("/onboarding");
   const today = todayFor(settings.timeZone, new Date());
-  const dueCount = countDue(db, userId, today);
-  const followUpCount = countDueFollowUps(db, userId, today);
+  const dueCount = await countDue(db, userId, today);
+  const followUpCount = await countDueFollowUps(db, userId, today);
   const user = await currentUser();
 
   const counts = {
     "/revision": dueCount,
     "/applications": followUpCount,
-    "/inbox": countPendingSuggestions(db, userId),
+    "/inbox": await countPendingSuggestions(db, userId),
   };
   const footer = (
     <div className="flex items-center gap-1">

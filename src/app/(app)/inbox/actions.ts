@@ -15,12 +15,12 @@ import { extractJobEmail, llmConfig } from "@/server/llm";
 
 export async function syncEmailAction(): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = getDb();
-  const { settings } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { settings } = await loadUserContext(db, userId);
   const llm = llmConfig();
   if (!llm)
     return { error: "Email reading isn't configured (LLM_BASE_URL, LLM_API_KEY, LLM_MODEL)." };
-  const mail = gmailClientFor(db, userId);
+  const mail = await gmailClientFor(db, userId);
   if (!mail) return { error: "Connect Gmail first." };
   try {
     const r = await syncEmail(db, userId, {
@@ -58,16 +58,22 @@ export async function approveSuggestionAction(
   edits: ApprovalEdits = {},
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = getDb();
-  const { today } = loadUserContext(db, userId);
-  const state = toActionState(() => approveSuggestion(db, userId, id, today, edits), "Applied.");
+  const db = await getDb();
+  const { today } = await loadUserContext(db, userId);
+  const state = await toActionState(
+    async () => await approveSuggestion(db, userId, id, today, edits),
+    "Applied.",
+  );
   if (state?.ok) revalidatePath("/", "layout");
   return state;
 }
 
 export async function rejectSuggestionAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = toActionState(() => rejectSuggestion(getDb(), userId, id), "Dismissed.");
+  const state = await toActionState(
+    async () => await rejectSuggestion(await getDb(), userId, id),
+    "Dismissed.",
+  );
   if (state?.ok) revalidatePath("/", "layout");
   return state;
 }

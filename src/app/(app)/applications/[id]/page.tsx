@@ -24,12 +24,12 @@ export const metadata = { title: "Application" };
 export default async function ApplicationPage(props: PageProps<"/applications/[id]">) {
   const userId = await requireUserId();
   const { id } = await props.params;
-  const db = getDb();
-  const { settings, today } = loadUserContext(db, userId);
-  const app = getApplication(db, userId, id);
+  const db = await getDb();
+  const { settings, today } = await loadUserContext(db, userId);
+  const app = await getApplication(db, userId, id);
   if (!app) notFound();
-  const events = listStageEvents(db, userId, id);
-  const companies = listCompanies(db, userId).map((c) => ({ id: c.id, name: c.name }));
+  const events = await listStageEvents(db, userId, id);
+  const companies = (await listCompanies(db, userId)).map((c) => ({ id: c.id, name: c.name }));
   const time = (d: Date) =>
     `${todayFor(settings.timeZone, d)} ${new Intl.DateTimeFormat("en-GB", {
       timeZone: settings.timeZone,
@@ -118,13 +118,13 @@ export default async function ApplicationPage(props: PageProps<"/applications/[i
             today={today}
             defaultApplicationId={app.id}
             applications={[{ id: app.id, label: `${app.companyName} — ${app.role}` }]}
-            patterns={listPatterns(db, userId).map(({ id, name }) => ({ id, name }))}
+            patterns={(await listPatterns(db, userId)).map(({ id, name }) => ({ id, name }))}
           />
         </CardHeader>
         <CardContent>
           <InterviewList
             showCompany={false}
-            interviews={listInterviews(db, userId, { applicationId: app.id })}
+            interviews={await listInterviews(db, userId, { applicationId: app.id })}
             empty="No interviews scheduled yet."
           />
         </CardContent>
@@ -138,7 +138,7 @@ export default async function ApplicationPage(props: PageProps<"/applications/[i
             compact
             companies={companies}
             defaultCompanyId={app.companyId}
-            contacts={listContacts(db, userId, { companyId: app.companyId })}
+            contacts={await listContacts(db, userId, { companyId: app.companyId })}
           />
         </CardContent>
       </Card>

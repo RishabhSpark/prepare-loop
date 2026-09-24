@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "That file isn't valid JSON" }, { status: 400 });
   }
   try {
-    const counts = restoreUserData(getDb(), userId, body);
+    const counts = await restoreUserData(await getDb(), userId, body);
     revalidatePath("/", "layout");
     return Response.json({ ok: true, counts });
   } catch (error) {

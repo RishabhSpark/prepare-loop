@@ -17,19 +17,23 @@ export type SuggestionWithEmail = EmailSuggestion & {
 };
 
 /** Which of these Gmail message ids have already been processed for the user. */
-export function processedMessageIds(db: Db, userId: string, ids: string[]): Set<string> {
+export async function processedMessageIds(
+  db: Db,
+  userId: string,
+  ids: string[],
+): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   return new Set(
-    db
-      .select({ id: emailMessages.gmailMessageId })
-      .from(emailMessages)
-      .where(and(eq(emailMessages.userId, userId), inArray(emailMessages.gmailMessageId, ids)))
-      .all()
-      .map((r) => r.id),
+    (
+      await db
+        .select({ id: emailMessages.gmailMessageId })
+        .from(emailMessages)
+        .where(and(eq(emailMessages.userId, userId), inArray(emailMessages.gmailMessageId, ids)))
+    ).map((r) => r.id),
   );
 }
 
-export function recordMessage(
+export async function recordMessage(
   db: Db,
   userId: string,
   m: {
@@ -42,22 +46,23 @@ export function recordMessage(
     parseError?: string | null;
     extracted?: Extraction | null;
   },
-): EmailMessage {
-  return db
-    .insert(emailMessages)
-    .values({
-      userId,
-      gmailMessageId: m.gmailMessageId,
-      receivedDate: m.receivedDate,
-      sender: m.sender.slice(0, 300),
-      subject: m.subject.slice(0, 500),
-      snippet: m.snippet.slice(0, SNIPPET_MAX),
-      parseStatus: m.parseStatus,
-      parseError: m.parseError ?? null,
-      extracted: m.extracted ?? null,
-    })
-    .returning()
-    .get();
+): Promise<EmailMessage> {
+  return (
+    await db
+      .insert(emailMessages)
+      .values({
+        userId,
+        gmailMessageId: m.gmailMessageId,
+        receivedDate: m.receivedDate,
+        sender: m.sender.slice(0, 300),
+        subject: m.subject.slice(0, 500),
+        snippet: m.snippet.slice(0, SNIPPET_MAX),
+        parseStatus: m.parseStatus,
+        parseError: m.parseError ?? null,
+        extracted: m.extracted ?? null,
+      })
+      .returning()
+  )[0];
 }
 
 function sameChange(a: ProposedChange, b: ProposedChange) {
@@ -71,83 +76,93 @@ function sameChange(a: ProposedChange, b: ProposedChange) {
 }
 
 /** Adds a pending suggestion unless an identical one is already waiting. */
-export function addSuggestion(
+export async function addSuggestion(
   db: Db,
   userId: string,
   emailMessageId: string,
   proposed: ProposedChange,
-): EmailSuggestion | null {
-  const pending = listPendingSuggestions(db, userId);
+): Promise<EmailSuggestion | null> {
+  const pending = await listPendingSuggestions(db, userId);
   if (pending.some((p) => sameChange(p.proposed, proposed))) return null;
-  return db.insert(emailSuggestions).values({ userId, emailMessageId, proposed }).returning().get();
-}
-
-export function listPendingSuggestions(db: Db, userId: string): SuggestionWithEmail[] {
-  return db
-    .select({
-      suggestion: emailSuggestions,
-      sender: emailMessages.sender,
-      subject: emailMessages.subject,
-      snippet: emailMessages.snippet,
-      receivedDate: emailMessages.receivedDate,
-    })
-    .from(emailSuggestions)
-    .innerJoin(emailMessages, eq(emailMessages.id, emailSuggestions.emailMessageId))
-    .where(and(eq(emailSuggestions.userId, userId), eq(emailSuggestions.status, "pending")))
-    .orderBy(desc(emailMessages.receivedDate))
-    .all()
-    .map((r) => ({
-      ...r.suggestion,
-      email: {
-        sender: r.sender,
-        subject: r.subject,
-        snippet: r.snippet,
-        receivedDate: r.receivedDate,
-      },
-    }));
-}
-
-export function countPendingSuggestions(db: Db, userId: string): number {
   return (
-    db
-      .select({ n: sql<number>`count(*)` })
+    await db.insert(emailSuggestions).values({ userId, emailMessageId, proposed }).returning()
+  )[0];
+}
+
+export async function listPendingSuggestions(
+  db: Db,
+  userId: string,
+): Promise<SuggestionWithEmail[]> {
+  return (
+    await db
+      .select({
+        suggestion: emailSuggestions,
+        sender: emailMessages.sender,
+        subject: emailMessages.subject,
+        snippet: emailMessages.snippet,
+        receivedDate: emailMessages.receivedDate,
+      })
       .from(emailSuggestions)
+      .innerJoin(emailMessages, eq(emailMessages.id, emailSuggestions.emailMessageId))
       .where(and(eq(emailSuggestions.userId, userId), eq(emailSuggestions.status, "pending")))
-      .get()?.n ?? 0
+      .orderBy(desc(emailMessages.receivedDate))
+  ).map((r) => ({
+    ...r.suggestion,
+    email: {
+      sender: r.sender,
+      subject: r.subject,
+      snippet: r.snippet,
+      receivedDate: r.receivedDate,
+    },
+  }));
+}
+
+export async function countPendingSuggestions(db: Db, userId: string): Promise<number> {
+  return (
+    (
+      await db
+        .select({ n: sql<number>`count(*)`.mapWith(Number) })
+        .from(emailSuggestions)
+        .where(and(eq(emailSuggestions.userId, userId), eq(emailSuggestions.status, "pending")))
+    )[0]?.n ?? 0
   );
 }
 
-export function listRecentMessages(db: Db, userId: string, limit = 50): EmailMessage[] {
-  return db
+export async function listRecentMessages(
+  db: Db,
+  userId: string,
+  limit = 50,
+): Promise<EmailMessage[]> {
+  return await db
     .select()
     .from(emailMessages)
     .where(eq(emailMessages.userId, userId))
     .orderBy(desc(emailMessages.receivedDate), desc(emailMessages.createdAt))
-    .limit(limit)
-    .all();
+    .limit(limit);
 }
 
-function pendingSuggestion(db: Db, userId: string, id: string): EmailSuggestion {
-  const row = db
-    .select()
-    .from(emailSuggestions)
-    .where(and(eq(emailSuggestions.id, id), eq(emailSuggestions.userId, userId)))
-    .get();
+async function pendingSuggestion(db: Db, userId: string, id: string): Promise<EmailSuggestion> {
+  const row = (
+    await db
+      .select()
+      .from(emailSuggestions)
+      .where(and(eq(emailSuggestions.id, id), eq(emailSuggestions.userId, userId)))
+  )[0];
   if (!row) throw new NotFoundError("Suggestion");
   if (row.status !== "pending") throw new ValidationError("This suggestion was already handled");
   return row;
 }
 
-function decide(db: Db, id: string, status: "approved" | "rejected") {
-  db.update(emailSuggestions)
+async function decide(db: Db, id: string, status: "approved" | "rejected") {
+  await db
+    .update(emailSuggestions)
     .set({ status, decidedAt: new Date(), updatedAt: new Date() })
-    .where(eq(emailSuggestions.id, id))
-    .run();
+    .where(eq(emailSuggestions.id, id));
 }
 
-export function rejectSuggestion(db: Db, userId: string, id: string) {
-  pendingSuggestion(db, userId, id);
-  decide(db, id, "rejected");
+export async function rejectSuggestion(db: Db, userId: string, id: string) {
+  await pendingSuggestion(db, userId, id);
+  await decide(db, id, "rejected");
 }
 
 /** Edits the user may make before approving. */
@@ -165,14 +180,14 @@ export type ApprovalEdits = z.infer<typeof approvalEditsSchema>;
  * Applies a suggestion (optionally edited) through the normal repositories — the only way
  * an email ever changes the user's data — then marks it approved.
  */
-export function approveSuggestion(
+export async function approveSuggestion(
   db: Db,
   userId: string,
   id: string,
   today: ISODate,
   rawEdits: ApprovalEdits = {},
 ) {
-  const suggestion = pendingSuggestion(db, userId, id);
+  const suggestion = await pendingSuggestion(db, userId, id);
   const edits = approvalEditsSchema.parse(rawEdits);
   const p = suggestion.proposed;
 
@@ -180,7 +195,7 @@ export function approveSuggestion(
     const companyId = edits.companyId !== undefined ? edits.companyId : p.companyId;
     const tier: CompanyTier = edits.newCompanyTier ?? 2;
     const stage = edits.stage ?? p.stage;
-    createApplication(
+    await createApplication(
       db,
       userId,
       {
@@ -197,7 +212,7 @@ export function approveSuggestion(
       },
     );
   } else {
-    moveApplication(
+    await moveApplication(
       db,
       userId,
       p.applicationId,
@@ -207,5 +222,5 @@ export function approveSuggestion(
       "email_suggestion",
     );
   }
-  decide(db, id, "approved");
+  await decide(db, id, "approved");
 }

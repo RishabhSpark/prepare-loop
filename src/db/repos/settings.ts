@@ -30,21 +30,25 @@ function toSettings(row: Row): UserSettings {
 }
 
 /** The user's settings, or null if they haven't finished onboarding. */
-export function getSettings(db: Db, userId: string): UserSettings | null {
-  const row = db.select().from(userSettings).where(eq(userSettings.userId, userId)).get();
+export async function getSettings(db: Db, userId: string): Promise<UserSettings | null> {
+  const row = (await db.select().from(userSettings).where(eq(userSettings.userId, userId)))[0];
   return row ? toSettings(row) : null;
 }
 
 /** Store onboarding answers together with default tunables (overwrites existing settings). */
-export function completeOnboarding(db: Db, userId: string, answers: OnboardingAnswers) {
-  return saveSettings(db, userId, withDefaultTunables(answers));
+export async function completeOnboarding(db: Db, userId: string, answers: OnboardingAnswers) {
+  return await saveSettings(db, userId, withDefaultTunables(answers));
 }
 
-export function saveSettings(db: Db, userId: string, settings: UserSettings): UserSettings {
+export async function saveSettings(
+  db: Db,
+  userId: string,
+  settings: UserSettings,
+): Promise<UserSettings> {
   const values = userSettingsSchema.parse(settings);
-  db.insert(userSettings)
+  await db
+    .insert(userSettings)
     .values({ userId, ...values })
-    .onConflictDoUpdate({ target: userSettings.userId, set: { ...values, updatedAt: new Date() } })
-    .run();
+    .onConflictDoUpdate({ target: userSettings.userId, set: { ...values, updatedAt: new Date() } });
   return values;
 }

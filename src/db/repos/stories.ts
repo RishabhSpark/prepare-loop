@@ -24,33 +24,31 @@ export type Story = typeof stories.$inferSelect & { tags: string[] };
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type DbOrTx = Db | Tx;
 
-function tagsFor(db: DbOrTx, storyIds: string[]) {
+async function tagsFor(db: DbOrTx, storyIds: string[]) {
   const map = new Map<string, string[]>();
   if (storyIds.length === 0) return map;
-  for (const r of db
+  for (const r of await db
     .select({ storyId: storyTags.storyId, name: tags.name })
     .from(storyTags)
     .innerJoin(tags, eq(tags.id, storyTags.tagId))
     .where(inArray(storyTags.storyId, storyIds))
-    .orderBy(asc(tags.name))
-    .all()) {
+    .orderBy(asc(tags.name))) {
     map.set(r.storyId, [...(map.get(r.storyId) ?? []), r.name]);
   }
   return map;
 }
 
-export function listStories(
+export async function listStories(
   db: Db,
   userId: string,
   { tag, search }: { tag?: string; search?: string } = {},
-): Story[] {
-  const rows = db
+): Promise<Story[]> {
+  const rows = await db
     .select()
     .from(stories)
     .where(eq(stories.userId, userId))
-    .orderBy(asc(sql`lower(${stories.title})`))
-    .all();
-  const byStory = tagsFor(
+    .orderBy(asc(sql`lower(${stories.title})`));
+  const byStory = await tagsFor(
     db,
     rows.map((r) => r.id),
   );
@@ -66,119 +64,121 @@ export function listStories(
 }
 
 /** Tags in use, with how many stories carry each. */
-export function listTags(db: Db, userId: string): { name: string; count: number }[] {
-  return db
-    .select({ name: tags.name, count: sql<number>`count(${storyTags.storyId})` })
+export async function listTags(db: Db, userId: string): Promise<{ name: string; count: number }[]> {
+  return await db
+    .select({ name: tags.name, count: sql<number>`count(${storyTags.storyId})`.mapWith(Number) })
     .from(tags)
     .innerJoin(storyTags, eq(storyTags.tagId, tags.id))
     .where(eq(tags.userId, userId))
     .groupBy(tags.id)
-    .orderBy(asc(tags.name))
-    .all();
+    .orderBy(asc(tags.name));
 }
 
-function writeTags(tx: Tx, userId: string, storyId: string, names: string[]) {
-  tx.delete(storyTags).where(eq(storyTags.storyId, storyId)).run();
+async function writeTags(tx: Tx, userId: string, storyId: string, names: string[]) {
+  await tx.delete(storyTags).where(eq(storyTags.storyId, storyId));
   for (const name of [...new Set(names)]) {
-    const existing = tx
-      .select({ id: tags.id })
-      .from(tags)
-      .where(and(eq(tags.userId, userId), eq(sql`lower(${tags.name})`, name)))
-      .get();
-    const tagId = existing?.id ?? tx.insert(tags).values({ userId, name }).returning().get().id;
-    tx.insert(storyTags).values({ storyId, tagId }).run();
+    const existing = (
+      await tx
+        .select({ id: tags.id })
+        .from(tags)
+        .where(and(eq(tags.userId, userId), eq(sql`lower(${tags.name})`, name)))
+    )[0];
+    const tagId =
+      existing?.id ?? (await tx.insert(tags).values({ userId, name }).returning())[0].id;
+    await tx.insert(storyTags).values({ storyId, tagId });
   }
   // Drop tags no story uses any more.
   const used = tx.select({ id: storyTags.tagId }).from(storyTags);
-  tx.delete(tags)
-    .where(and(eq(tags.userId, userId), notInArray(tags.id, used)))
-    .run();
+  await tx.delete(tags).where(and(eq(tags.userId, userId), notInArray(tags.id, used)));
 }
 
-export function createStory(db: Db, userId: string, raw: StoryInput): Story {
+export async function createStory(db: Db, userId: string, raw: StoryInput): Promise<Story> {
   const { tags: names, ...input } = storyInputSchema.parse(raw);
-  return db.transaction((tx) => {
-    const row = tx
-      .insert(stories)
-      .values({ userId, ...input })
-      .returning()
-      .get();
-    writeTags(tx, userId, row.id, names);
+  return await db.transaction(async (tx) => {
+    const row = (
+      await tx
+        .insert(stories)
+        .values({ userId, ...input })
+        .returning()
+    )[0];
+    await writeTags(tx, userId, row.id, names);
     return { ...row, tags: [...new Set(names)].sort() };
   });
 }
 
-export function updateStory(db: Db, userId: string, id: string, raw: StoryInput): Story {
+export async function updateStory(
+  db: Db,
+  userId: string,
+  id: string,
+  raw: StoryInput,
+): Promise<Story> {
   const { tags: names, ...input } = storyInputSchema.parse(raw);
-  return db.transaction((tx) => {
-    const row = tx
-      .update(stories)
-      .set({ ...input, updatedAt: new Date() })
-      .where(and(eq(stories.id, id), eq(stories.userId, userId)))
-      .returning()
-      .get();
+  return await db.transaction(async (tx) => {
+    const row = (
+      await tx
+        .update(stories)
+        .set({ ...input, updatedAt: new Date() })
+        .where(and(eq(stories.id, id), eq(stories.userId, userId)))
+        .returning()
+    )[0];
     if (!row) throw new NotFoundError("Story");
-    writeTags(tx, userId, id, names);
+    await writeTags(tx, userId, id, names);
     return { ...row, tags: [...new Set(names)].sort() };
   });
 }
 
-export function deleteStory(db: Db, userId: string, id: string) {
-  db.transaction((tx) => {
-    const row = tx
-      .delete(stories)
-      .where(and(eq(stories.id, id), eq(stories.userId, userId)))
-      .returning({ id: stories.id })
-      .get();
+export async function deleteStory(db: Db, userId: string, id: string) {
+  await db.transaction(async (tx) => {
+    const row = (
+      await tx
+        .delete(stories)
+        .where(and(eq(stories.id, id), eq(stories.userId, userId)))
+        .returning({ id: stories.id })
+    )[0];
     if (!row) throw new NotFoundError("Story");
     const used = tx.select({ id: storyTags.tagId }).from(storyTags);
-    tx.delete(tags)
-      .where(and(eq(tags.userId, userId), notInArray(tags.id, used)))
-      .run();
+    await tx.delete(tags).where(and(eq(tags.userId, userId), notInArray(tags.id, used)));
   });
 }
 
 /** Sets which stories to review before an interview. */
-export function setInterviewStories(
+export async function setInterviewStories(
   db: Db,
   userId: string,
   interviewId: string,
   storyIds: string[],
 ) {
   const unique = [...new Set(storyIds)];
-  db.transaction((tx) => {
-    const iv = tx
-      .select({ id: interviews.id })
-      .from(interviews)
-      .where(and(eq(interviews.id, interviewId), eq(interviews.userId, userId)))
-      .get();
+  await db.transaction(async (tx) => {
+    const iv = (
+      await tx
+        .select({ id: interviews.id })
+        .from(interviews)
+        .where(and(eq(interviews.id, interviewId), eq(interviews.userId, userId)))
+    )[0];
     if (!iv) throw new NotFoundError("Interview");
     if (unique.length > 0) {
-      const owned = tx
+      const owned = await tx
         .select({ id: stories.id })
         .from(stories)
-        .where(and(eq(stories.userId, userId), inArray(stories.id, unique)))
-        .all();
+        .where(and(eq(stories.userId, userId), inArray(stories.id, unique)));
       if (owned.length !== unique.length) throw new ValidationError("Unknown story selected");
     }
-    tx.delete(interviewStories).where(eq(interviewStories.interviewId, interviewId)).run();
+    await tx.delete(interviewStories).where(eq(interviewStories.interviewId, interviewId));
     if (unique.length > 0) {
-      tx.insert(interviewStories)
-        .values(unique.map((storyId) => ({ interviewId, storyId })))
-        .run();
+      await tx.insert(interviewStories).values(unique.map((storyId) => ({ interviewId, storyId })));
     }
   });
 }
 
 /** Story ids linked to each of the user's interviews. */
-export function storyIdsByInterview(db: Db, userId: string): Map<string, string[]> {
+export async function storyIdsByInterview(db: Db, userId: string): Promise<Map<string, string[]>> {
   const map = new Map<string, string[]>();
-  for (const r of db
+  for (const r of await db
     .select({ interviewId: interviewStories.interviewId, storyId: interviewStories.storyId })
     .from(interviewStories)
     .innerJoin(interviews, eq(interviews.id, interviewStories.interviewId))
-    .where(eq(interviews.userId, userId))
-    .all()) {
+    .where(eq(interviews.userId, userId))) {
     map.set(r.interviewId, [...(map.get(r.interviewId) ?? []), r.storyId]);
   }
   return map;

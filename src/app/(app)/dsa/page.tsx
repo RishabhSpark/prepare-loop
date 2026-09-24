@@ -27,12 +27,12 @@ export const metadata = { title: "DSA" };
 export default async function DsaPage(props: PageProps<"/dsa">) {
   const userId = await requireUserId();
   const params = await props.searchParams;
-  const db = getDb();
-  const { settings, today } = loadUserContext(db, userId);
+  const db = await getDb();
+  const { settings, today } = await loadUserContext(db, userId);
   const timeZone = settings.timeZone;
-  const patterns = listPatterns(db, userId).map(({ id, name }) => ({ id, name }));
+  const patterns = (await listPatterns(db, userId)).map(({ id, name }) => ({ id, name }));
   const filters = problemFiltersFromSearchParams(params, today);
-  const problems = listProblems(db, userId, filters);
+  const problems = await listProblems(db, userId, filters);
   const filtered = Object.values(filters).some(Boolean);
 
   return (

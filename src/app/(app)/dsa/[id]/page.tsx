@@ -73,18 +73,20 @@ function ScheduleSummary({
 export default async function ProblemPage(props: PageProps<"/dsa/[id]">) {
   const userId = await requireUserId();
   const { id } = await props.params;
-  const db = getDb();
-  const { settings, today } = loadUserContext(db, userId);
-  const problem = getProblem(db, userId, id);
+  const db = await getDb();
+  const { settings, today } = await loadUserContext(db, userId);
+  const problem = await getProblem(db, userId, id);
   if (!problem) notFound();
-  const patterns = listPatterns(db, userId).map(({ id, name }) => ({ id, name }));
-  const attempts = listAttempts(db, userId, id).map(({ id, date, result, minutes, notes }) => ({
-    id,
-    date,
-    result,
-    minutes,
-    notes,
-  }));
+  const patterns = (await listPatterns(db, userId)).map(({ id, name }) => ({ id, name }));
+  const attempts = (await listAttempts(db, userId, id)).map(
+    ({ id, date, result, minutes, notes }) => ({
+      id,
+      date,
+      result,
+      minutes,
+      notes,
+    }),
+  );
 
   return (
     <>

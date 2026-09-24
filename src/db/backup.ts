@@ -1,5 +1,5 @@
 import { eq, getTableColumns, inArray, type Table } from "drizzle-orm";
-import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import type { Db } from "./client";
@@ -42,7 +42,7 @@ const OWNED = {
   dailyPlans: s.dailyPlans,
   dailyPlanItems: s.dailyPlanItems,
   weeklyReviews: s.weeklyReviews,
-} satisfies Record<string, SQLiteTable>;
+} satisfies Record<string, PgTable>;
 
 /** Link tables without a user column, owned through a parent row. */
 const LINKS = {
@@ -56,13 +56,13 @@ const LINKS = {
     table: s.interviewStories,
     via: { parent: "interviews", column: "interviewId" },
   },
-} satisfies Record<string, { table: SQLiteTable; via: Link }>;
+} satisfies Record<string, { table: PgTable; via: Link }>;
 
 type TableName = keyof typeof OWNED | keyof typeof LINKS;
-const ALL: Record<TableName, SQLiteTable> = {
+const ALL: Record<TableName, PgTable> = {
   ...OWNED,
   ...Object.fromEntries(Object.entries(LINKS).map(([k, v]) => [k, v.table])),
-} as unknown as Record<TableName, SQLiteTable>;
+} as unknown as Record<TableName, PgTable>;
 /** Insert order: owned tables first (in order), then link tables. */
 const ORDER = [...Object.keys(OWNED), ...Object.keys(LINKS)] as TableName[];
 
@@ -71,8 +71,8 @@ const NULLABLE_REFS = new Set(["companyId", "refId"]);
 
 type Row = Record<string, unknown>;
 
-function column(table: SQLiteTable, key: string): SQLiteColumn {
-  return (getTableColumns(table) as unknown as Record<string, SQLiteColumn>)[key]!;
+function column(table: PgTable, key: string): PgColumn {
+  return (getTableColumns(table) as unknown as Record<string, PgColumn>)[key]!;
 }
 export type Backup = {
   app: typeof BACKUP_APP;
@@ -84,7 +84,7 @@ export type Backup = {
 function timestampColumns(table: Table): Set<string> {
   return new Set(
     Object.entries(getTableColumns(table))
-      .filter(([, col]) => col.columnType === "SQLiteTimestamp")
+      .filter(([, col]) => col.dataType === "date")
       .map(([key]) => key),
   );
 }
@@ -98,16 +98,13 @@ function serialize(row: Row): Row {
   return out;
 }
 
-export function exportUserData(db: Db, userId: string, now = new Date()): Backup {
+export async function exportUserData(db: Db, userId: string, now = new Date()): Promise<Backup> {
   const data: Partial<Record<TableName, Row[]>> = {};
   for (const [name, table] of Object.entries(OWNED)) {
     const userCol = column(table, "userId");
-    data[name as TableName] = db
-      .select()
-      .from(table)
-      .where(eq(userCol, userId))
-      .all()
-      .map((r) => serialize(r as Row));
+    data[name as TableName] = (await db.select().from(table).where(eq(userCol, userId))).map((r) =>
+      serialize(r as Row),
+    );
   }
   for (const [name, { table, via }] of Object.entries(LINKS)) {
     const parentIds = (data[via.parent as TableName] ?? []).map((r) => r.id as string);
@@ -115,12 +112,9 @@ export function exportUserData(db: Db, userId: string, now = new Date()): Backup
     data[name as TableName] =
       parentIds.length === 0
         ? []
-        : db
-            .select()
-            .from(table)
-            .where(inArray(col, parentIds))
-            .all()
-            .map((r) => serialize(r as Row));
+        : (await db.select().from(table).where(inArray(col, parentIds))).map((r) =>
+            serialize(r as Row),
+          );
   }
   return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), data };
 }
@@ -193,11 +187,11 @@ function prepare(raw: unknown, userId: string): Map<TableName, Row[]> {
 }
 
 /** Deletes all of the user's data (children first). */
-function wipe(tx: Parameters<Parameters<Db["transaction"]>[0]>[0], userId: string) {
+async function wipe(tx: Parameters<Parameters<Db["transaction"]>[0]>[0], userId: string) {
   for (const name of [...Object.keys(OWNED)].reverse()) {
     const table = OWNED[name as keyof typeof OWNED];
     const userCol = column(table, "userId");
-    tx.delete(table).where(eq(userCol, userId)).run();
+    await tx.delete(table).where(eq(userCol, userId));
   }
 }
 
@@ -205,17 +199,19 @@ function wipe(tx: Parameters<Parameters<Db["transaction"]>[0]>[0], userId: strin
  * Replaces all of `userId`'s data with the backup's. Throws `BackupError` (and changes
  * nothing) if the backup is invalid. Returns the number of rows restored per section.
  */
-export function restoreUserData(db: Db, userId: string, raw: unknown): Record<string, number> {
+export async function restoreUserData(
+  db: Db,
+  userId: string,
+  raw: unknown,
+): Promise<Record<string, number>> {
   const rows = prepare(raw, userId);
-  db.transaction((tx) => {
-    wipe(tx, userId);
+  await db.transaction(async (tx) => {
+    await wipe(tx, userId);
     for (const name of ORDER) {
       const list = rows.get(name) ?? [];
-      // Chunked to stay well under SQLite's variable limit.
+      // Chunked to stay well under the databases' bound-parameter limits.
       for (let i = 0; i < list.length; i += 200) {
-        tx.insert(ALL[name])
-          .values(list.slice(i, i + 200) as never)
-          .run();
+        await tx.insert(ALL[name]).values(list.slice(i, i + 200) as never);
       }
     }
   });

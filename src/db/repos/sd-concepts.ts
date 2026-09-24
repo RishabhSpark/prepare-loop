@@ -30,9 +30,9 @@ export type ConceptInput = z.input<typeof conceptInputSchema>;
 export type Concept = typeof sdConcepts.$inferSelect;
 export type ConceptReview = typeof sdConceptReviews.$inferSelect;
 
-function uniqueName<T>(name: string, fn: () => T): T {
+async function uniqueName<T>(name: string, fn: () => Promise<T>): Promise<T> {
   try {
-    return fn();
+    return await fn();
   } catch (error) {
     if (isUniqueViolation(error))
       throw new ValidationError(`You already have a concept named "${name}"`);
@@ -40,92 +40,100 @@ function uniqueName<T>(name: string, fn: () => T): T {
   }
 }
 
-export function listConcepts(db: Db, userId: string): Concept[] {
-  return db
+export async function listConcepts(db: Db, userId: string): Promise<Concept[]> {
+  return await db
     .select()
     .from(sdConcepts)
     .where(eq(sdConcepts.userId, userId))
-    .orderBy(asc(sdConcepts.name))
-    .all();
+    .orderBy(asc(sdConcepts.name));
 }
 
-export function listConceptCategories(db: Db, userId: string): string[] {
-  const set = new Set(
-    listConcepts(db, userId)
-      .map((c) => c.category)
-      .filter(Boolean),
-  );
+export async function listConceptCategories(db: Db, userId: string): Promise<string[]> {
+  const set = new Set((await listConcepts(db, userId)).map((c) => c.category).filter(Boolean));
   return [...set].sort((a, b) => a.localeCompare(b));
 }
 
-export function createConcept(db: Db, userId: string, raw: ConceptInput): Concept {
+export async function createConcept(db: Db, userId: string, raw: ConceptInput): Promise<Concept> {
   const input = conceptInputSchema.parse(raw);
-  return uniqueName(input.name, () =>
-    db
-      .insert(sdConcepts)
-      .values({ userId, ...input })
-      .returning()
-      .get(),
+  return await uniqueName(
+    input.name,
+    async () =>
+      (
+        await db
+          .insert(sdConcepts)
+          .values({ userId, ...input })
+          .returning()
+      )[0],
   );
 }
 
-export function updateConcept(db: Db, userId: string, id: string, raw: ConceptInput): Concept {
+export async function updateConcept(
+  db: Db,
+  userId: string,
+  id: string,
+  raw: ConceptInput,
+): Promise<Concept> {
   const input = conceptInputSchema.parse(raw);
-  const row = uniqueName(input.name, () =>
-    db
-      .update(sdConcepts)
-      .set({ ...input, updatedAt: new Date() })
-      .where(and(eq(sdConcepts.id, id), eq(sdConcepts.userId, userId)))
-      .returning()
-      .get(),
+  const row = await uniqueName(
+    input.name,
+    async () =>
+      (
+        await db
+          .update(sdConcepts)
+          .set({ ...input, updatedAt: new Date() })
+          .where(and(eq(sdConcepts.id, id), eq(sdConcepts.userId, userId)))
+          .returning()
+      )[0],
   );
   if (!row) throw new NotFoundError("Concept");
   return row;
 }
 
-export function deleteConcept(db: Db, userId: string, id: string) {
-  const row = db
-    .delete(sdConcepts)
-    .where(and(eq(sdConcepts.id, id), eq(sdConcepts.userId, userId)))
-    .returning({ id: sdConcepts.id })
-    .get();
+export async function deleteConcept(db: Db, userId: string, id: string) {
+  const row = (
+    await db
+      .delete(sdConcepts)
+      .where(and(eq(sdConcepts.id, id), eq(sdConcepts.userId, userId)))
+      .returning({ id: sdConcepts.id })
+  )[0];
   if (!row) throw new NotFoundError("Concept");
 }
 
 /** Records a review on `date`, optionally updating confidence. */
-export function reviewConcept(
+export async function reviewConcept(
   db: Db,
   userId: string,
   id: string,
   { date, confidence }: { date: ISODate; confidence?: number },
-): Concept {
+): Promise<Concept> {
   if (!isISODate(date)) throw new ValidationError("Invalid date");
-  return db.transaction((tx) => {
-    const concept = tx
-      .select()
-      .from(sdConcepts)
-      .where(and(eq(sdConcepts.id, id), eq(sdConcepts.userId, userId)))
-      .get();
+  return await db.transaction(async (tx) => {
+    const concept = (
+      await tx
+        .select()
+        .from(sdConcepts)
+        .where(and(eq(sdConcepts.id, id), eq(sdConcepts.userId, userId)))
+    )[0];
     if (!concept) throw new NotFoundError("Concept");
     const confidenceAfter =
       confidence === undefined ? concept.confidence : confidenceSchema.parse(confidence);
-    tx.insert(sdConceptReviews).values({ userId, conceptId: id, date, confidenceAfter }).run();
+    await tx.insert(sdConceptReviews).values({ userId, conceptId: id, date, confidenceAfter });
     const lastReviewedDate =
       concept.lastReviewedDate && concept.lastReviewedDate > date ? concept.lastReviewedDate : date;
-    return tx
-      .update(sdConcepts)
-      .set({ confidence: confidenceAfter, lastReviewedDate, updatedAt: new Date() })
-      .where(eq(sdConcepts.id, id))
-      .returning()
-      .get();
+    return (
+      await tx
+        .update(sdConcepts)
+        .set({ confidence: confidenceAfter, lastReviewedDate, updatedAt: new Date() })
+        .where(eq(sdConcepts.id, id))
+        .returning()
+    )[0];
   });
 }
 
-export function listConceptReviews(db: Db, userId: string): ConceptReview[] {
-  return db
+export async function listConceptReviews(db: Db, userId: string): Promise<ConceptReview[]> {
+  return await db
     .select()
     .from(sdConceptReviews)
     .where(eq(sdConceptReviews.userId, userId))
-    .orderBy(desc(sdConceptReviews.date))
-    .all();
+    .orderBy(desc(sdConceptReviews.date));
 }

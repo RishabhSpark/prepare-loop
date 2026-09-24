@@ -17,36 +17,36 @@ beforeAll(() => {
 });
 
 describe("gmail connection repository", () => {
-  it("stores tokens encrypted and returns them decrypted", () => {
-    const db = openTestDb();
-    const alice = createUser(db);
-    const bob = createUser(db);
-    saveGmailConnection(db, alice, {
+  it("stores tokens encrypted and returns them decrypted", async () => {
+    const db = await openTestDb();
+    const alice = await createUser(db);
+    const bob = await createUser(db);
+    await saveGmailConnection(db, alice, {
       googleEmail: "a@gmail.com",
       accessToken: "access-1",
       refreshToken: "refresh-1",
       expiresAt: new Date(1000),
       scope: "gmail.readonly",
     });
-    const raw = db.select().from(gmailConnections).get()!;
+    const raw = (await db.select().from(gmailConnections))[0]!;
     expect(raw.accessTokenEnc).not.toContain("access-1");
     expect(raw.refreshTokenEnc).not.toContain("refresh-1");
-    expect(loadGmailTokens(db, alice)).toEqual({
+    expect(await loadGmailTokens(db, alice)).toEqual({
       accessToken: "access-1",
       refreshToken: "refresh-1",
       expiresAt: new Date(1000),
     });
-    expect(loadGmailTokens(db, bob)).toBeNull();
+    expect(await loadGmailTokens(db, bob)).toBeNull();
 
-    updateGmailAccessToken(db, alice, "access-2", new Date(2000));
-    markGmailSynced(db, alice, new Date(3000));
-    expect(loadGmailTokens(db, alice)?.accessToken).toBe("access-2");
-    expect(getGmailStatus(db, alice)).toEqual({
+    await updateGmailAccessToken(db, alice, "access-2", new Date(2000));
+    await markGmailSynced(db, alice, new Date(3000));
+    expect((await loadGmailTokens(db, alice))?.accessToken).toBe("access-2");
+    expect(await getGmailStatus(db, alice)).toEqual({
       googleEmail: "a@gmail.com",
       lastSyncedAt: new Date(3000),
       scope: "gmail.readonly",
     });
-    deleteGmailConnection(db, alice);
-    expect(getGmailStatus(db, alice)).toBeNull();
+    await deleteGmailConnection(db, alice);
+    expect(await getGmailStatus(db, alice)).toBeNull();
   });
 });

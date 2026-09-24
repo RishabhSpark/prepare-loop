@@ -14,6 +14,6 @@ export async function completeOnboardingAction(
   const userId = await requireUserId();
   const parsed = parseOnboardingForm(formData);
   if (!parsed.success) return { error: firstIssue(parsed.error, SETTINGS_LABELS) };
-  completeOnboarding(getDb(), userId, parsed.data);
+  await completeOnboarding(await getDb(), userId, parsed.data);
   redirect("/");
 }

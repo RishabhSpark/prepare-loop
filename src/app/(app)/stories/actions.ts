@@ -25,7 +25,12 @@ function done(state: ActionState) {
 
 export async function createStoryAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => createStory(getDb(), userId, storyFromForm(fd)), "Added."));
+  return done(
+    await toActionState(
+      async () => await createStory(await getDb(), userId, storyFromForm(fd)),
+      "Added.",
+    ),
+  );
 }
 
 export async function updateStoryAction(
@@ -34,12 +39,17 @@ export async function updateStoryAction(
   fd: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => updateStory(getDb(), userId, id, storyFromForm(fd)), "Saved."));
+  return done(
+    await toActionState(
+      async () => await updateStory(await getDb(), userId, id, storyFromForm(fd)),
+      "Saved.",
+    ),
+  );
 }
 
 export async function deleteStoryAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(toActionState(() => deleteStory(getDb(), userId, id)));
+  return done(await toActionState(async () => await deleteStory(await getDb(), userId, id)));
 }
 
 export async function setInterviewStoriesAction(
@@ -50,6 +60,9 @@ export async function setInterviewStoriesAction(
   const userId = await requireUserId();
   const ids = fd.getAll("storyIds").filter((v): v is string => typeof v === "string");
   return done(
-    toActionState(() => setInterviewStories(getDb(), userId, interviewId, ids), "Saved."),
+    await toActionState(
+      async () => await setInterviewStories(await getDb(), userId, interviewId, ids),
+      "Saved.",
+    ),
   );
 }
