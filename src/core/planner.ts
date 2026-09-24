@@ -407,9 +407,12 @@ function prepSuggestions(
 
   const stories = input.stories ?? [];
   if (STORY_ROUNDS.includes(iv.roundType)) {
+    // Stories linked to the interview, else stories tagged with the round type, else all.
     const linked = new Set(iv.storyIds ?? []);
-    const picked = stories.filter((s) => linked.has(s.id));
-    const pool = picked.length > 0 ? picked : stories;
+    const roundTags = [iv.roundType, iv.roundType.replace("_", " "), ROUND_NAMES[iv.roundType]];
+    const byLink = stories.filter((s) => linked.has(s.id));
+    const byTag = stories.filter((s) => s.tags.some((t) => roundTags.includes(t.toLowerCase())));
+    const pool = byLink.length > 0 ? byLink : byTag.length > 0 ? byTag : stories;
     return pool.slice(0, SUGGESTION_LIMIT).map((s) => ({ label: s.title, href: "/stories" }));
   }
 

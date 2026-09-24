@@ -188,6 +188,40 @@ describe("interview prep", () => {
   });
 });
 
+describe("behavioral prep", () => {
+  const behavioral = (storyIds: string[] = []) => ({
+    id: "hm",
+    companyName: "Acme",
+    roundType: "hiring_manager" as const,
+    scheduledDate: "2026-09-25",
+    scheduledTime: null,
+    focusPatternIds: [],
+    storyIds,
+  });
+  const stories = [
+    { id: "a", title: "Conflict with PM", tags: ["conflict"] },
+    { id: "b", title: "Why this company", tags: ["hiring manager"] },
+    { id: "c", title: "Mentoring", tags: ["leadership"] },
+  ];
+
+  it("uses linked stories first", () => {
+    const plan = generatePlan(input({ stories, interviews: [behavioral(["c"])] }));
+    expect(plan.tasks[0]?.suggestions.map((s) => s.label)).toEqual(["Mentoring"]);
+  });
+
+  it("falls back to stories tagged with the round type, then all stories", () => {
+    expect(
+      generatePlan(input({ stories, interviews: [behavioral()] })).tasks[0]?.suggestions.map(
+        (s) => s.label,
+      ),
+    ).toEqual(["Why this company"]);
+    expect(
+      generatePlan(input({ stories: [stories[0]!, stories[2]!], interviews: [behavioral()] }))
+        .tasks[0]?.suggestions.length,
+    ).toBe(2);
+  });
+});
+
 describe("revisions and follow-ups", () => {
   it("lists due revisions oldest first, with maintenance checks after", () => {
     const plan = generatePlan(

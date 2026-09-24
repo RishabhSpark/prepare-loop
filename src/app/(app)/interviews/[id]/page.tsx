@@ -9,11 +9,13 @@ import { getDb } from "@/db/client";
 import { listApplications } from "@/db/repos/applications";
 import { getInterview } from "@/db/repos/interviews";
 import { listPatterns } from "@/db/repos/patterns";
+import { listStories, storyIdsByInterview } from "@/db/repos/stories";
 import { ROUND_LABELS } from "@/lib/pipeline-labels";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
 import { Checklist } from "./checklist";
 import { EditInterview } from "./edit-interview";
+import { InterviewStories } from "./interview-stories";
 
 export default async function InterviewPage(props: PageProps<"/interviews/[id]">) {
   const userId = await requireUserId();
@@ -67,6 +69,17 @@ export default async function InterviewPage(props: PageProps<"/interviews/[id]">
               interviewId={interview.id}
               items={interview.checklist.map(({ id, text, done }) => ({ id, text, done }))}
             />
+            <div className="mt-6 border-t pt-4">
+              <h3 className="mb-1 text-sm font-medium">Stories to review</h3>
+              <p className="text-muted-foreground mb-3 text-xs">
+                Shown in your daily plan when you prep for this interview.
+              </p>
+              <InterviewStories
+                interviewId={interview.id}
+                stories={listStories(db, userId).map((s) => ({ id: s.id, name: s.title }))}
+                selected={storyIdsByInterview(db, userId).get(interview.id) ?? []}
+              />
+            </div>
           </CardContent>
         </Card>
         <Card>

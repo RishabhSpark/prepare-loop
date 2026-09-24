@@ -5,17 +5,24 @@ import { cn } from "@/lib/utils";
 
 export type PatternOption = { id: string; name: string };
 
-/** Toggle chips for choosing patterns; submits as repeated `patternIds` fields. */
+/** Toggle chips for choosing several items; submits as repeated `name` fields. */
 export function PatternPicker({
   patterns,
   defaultSelected = [],
+  name = "patternIds",
+  label = "Patterns",
+  empty,
 }: {
   patterns: PatternOption[];
   defaultSelected?: string[];
+  name?: string;
+  label?: string;
+  empty?: React.ReactNode;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set(defaultSelected));
 
   if (patterns.length === 0) {
+    if (empty) return <p className="text-muted-foreground text-xs">{empty}</p>;
     return (
       <p className="text-muted-foreground text-xs">
         No patterns yet — add some in{" "}
@@ -37,7 +44,7 @@ export function PatternPicker({
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Patterns">
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
       {patterns.map((p) => {
         const on = selected.has(p.id);
         return (
@@ -60,7 +67,7 @@ export function PatternPicker({
       {[...selected]
         .filter((id) => patterns.some((p) => p.id === id))
         .map((id) => (
-          <input key={id} type="hidden" name="patternIds" value={id} />
+          <input key={id} type="hidden" name={name} value={id} />
         ))}
     </div>
   );
