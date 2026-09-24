@@ -6,7 +6,7 @@ Conventions
   indexed; every query is scoped by it. (Omitted from the listings below for brevity — marked `[u]`.)
 - `created_at`, `updated_at` INTEGER epoch ms on every domain table (omitted below).
 - `*_date` = `TEXT 'YYYY-MM-DD'` in the user's time zone; `*_at` = INTEGER epoch ms.
-- Enums are TEXT with CHECK constraints generated from TS const arrays.
+- Enums are TEXT columns typed from TS const arrays and validated with zod before every write.
 
 ## Auth (Auth.js Drizzle adapter standard tables)
 - **users**: id, name, email, image, email_verified
