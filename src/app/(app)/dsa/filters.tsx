@@ -8,11 +8,17 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { DIFFICULTIES, PROBLEM_STATUSES } from "@/core/domain";
 import { useHotkey } from "@/hooks/use-hotkey";
-import { DSA_LISTS } from "@/presets/dsa";
 import { DIFFICULTY_LABELS, STATUS_LABELS } from "@/lib/problem-form";
 import { cn } from "@/lib/utils";
 
-export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
+export function ProblemFilters({
+  patterns,
+  lists,
+}: {
+  patterns: PatternOption[];
+  /** Lists to filter by (built-in, mine, followed). */
+  lists: { id: string; title: string; systemKey: string | null }[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -33,6 +39,9 @@ export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
   );
 
   const activePattern = params.get("pattern") ?? "";
+  // Older links use a built-in list's key (?list=blind75); show them as that list.
+  const listParam = params.get("list") ?? "";
+  const activeList = lists.find((l) => l.id === listParam || l.systemKey === listParam)?.id ?? "";
 
   return (
     <div className="flex flex-col gap-2">
@@ -50,13 +59,13 @@ export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
           <NativeSelect
             className="w-full"
             aria-label="Filter by list"
-            value={params.get("list") ?? ""}
+            value={activeList}
             onChange={(e) => set("list", e.target.value)}
           >
             <option value="">All lists</option>
-            {DSA_LISTS.map((l) => (
+            {lists.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.label}
+                {l.title}
               </option>
             ))}
           </NativeSelect>

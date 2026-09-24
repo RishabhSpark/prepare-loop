@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getDb } from "@/db/client";
-import { followedLists } from "@/db/repos/lists";
+import { filterableLists, followedLists } from "@/db/repos/lists";
 import { listPatterns } from "@/db/repos/patterns";
 import { listProblems } from "@/db/repos/problems";
 import { todayFor } from "@/core/dates";
@@ -36,6 +36,7 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
   const filters = problemFiltersFromSearchParams(params, today);
   const problems = await listProblems(db, userId, filters);
   const following = await followedLists(db, userId);
+  const lists = await filterableLists(db, userId);
   const filtered = Object.values(filters).some(Boolean);
 
   return (
@@ -49,7 +50,7 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
         />
         <FollowedListsStrip lists={following} />
         <Suspense>
-          <ProblemFilters patterns={patterns} />
+          <ProblemFilters patterns={patterns} lists={lists} />
         </Suspense>
         {problems.length === 0 ? (
           <p className="text-muted-foreground py-8 text-center text-sm">

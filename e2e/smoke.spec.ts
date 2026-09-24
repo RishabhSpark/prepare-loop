@@ -156,7 +156,9 @@ test.describe("signed in", () => {
     await page.goto("/dsa?list=blind75");
     await expect(page.getByText(/^75 problems match/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Valid Sudoku", exact: true })).toHaveCount(0);
-    await page.getByLabel("Filter by list").selectOption("neetcode150");
+    await expect(page.getByLabel("Filter by list")).toHaveValue(/.+/);
+    await page.getByLabel("Filter by list").selectOption({ label: "NeetCode 150" });
+    await expect(page).toHaveURL(/list=[0-9a-f-]{36}/);
     await expect(page.getByRole("link", { name: "Valid Sudoku", exact: true })).toBeVisible();
 
     // Unfollowing keeps the problems.

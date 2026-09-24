@@ -1,6 +1,5 @@
 import { DIFFICULTIES, PROBLEM_STATUSES, type Difficulty, type ProblemStatus } from "@/db/schema";
 import type { ProblemFilters, ProblemInput } from "@/db/repos/problems";
-import { DSA_LISTS } from "@/presets/dsa";
 import { str } from "./forms";
 
 export function problemFromForm(fd: FormData): ProblemInput {
@@ -27,7 +26,6 @@ export function problemFiltersFromSearchParams(
 ): ProblemFilters {
   const difficulty = one(params, "difficulty");
   const status = one(params, "status");
-  const list = one(params, "list");
   return {
     patternId: one(params, "pattern"),
     difficulty: (DIFFICULTIES as readonly string[]).includes(difficulty ?? "")
@@ -38,7 +36,7 @@ export function problemFiltersFromSearchParams(
       : undefined,
     search: one(params, "q"),
     dueOn: one(params, "review") === "due" ? today : undefined,
-    listId: DSA_LISTS.find((l) => l.id === list)?.id,
+    listId: one(params, "list"),
   };
 }
 

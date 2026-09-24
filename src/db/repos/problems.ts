@@ -1,7 +1,6 @@
-import { and, asc, desc, eq, inArray, isNotNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import type { ISODate } from "@/core/dates";
 import { dueQueue } from "@/core/scheduling";
-import { dsaListRows, leetcodeUrl, type DsaListId } from "@/presets/dsa";
 import { z } from "zod";
 import type { Db } from "../client";
 import {
@@ -14,6 +13,7 @@ import {
   type ProblemStatus,
 } from "../schema";
 import { NotFoundError, ValidationError } from "./errors";
+import { problemIdsInList } from "./lists";
 
 export const problemInputSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200, "Title is too long"),
@@ -35,8 +35,8 @@ export type ProblemFilters = {
   search?: string;
   /** Only problems due for review on or before this date. */
   dueOn?: ISODate;
-  /** Only problems from this preset list, matched by LeetCode link or title. */
-  listId?: DsaListId;
+  /** Only problems in this list (id, or a built-in list's key like "blind75"). */
+  listId?: string;
 };
 
 export type ProblemPatternRef = { id: string; name: string };
@@ -234,18 +234,9 @@ export async function listProblems(
   }
   if (filters.dueOn) conditions.push(...dueConditions(filters.dueOn));
   if (filters.listId) {
-    const rows = dsaListRows(filters.listId);
-    const match = or(
-      inArray(
-        problems.url,
-        rows.map(([, slug]) => leetcodeUrl(slug)),
-      ),
-      inArray(
-        sql`lower(trim(${problems.title}))`,
-        rows.map(([title]) => title.toLowerCase()),
-      ),
-    );
-    if (match) conditions.push(match);
+    const ids = await problemIdsInList(db, userId, filters.listId);
+    if (ids.length === 0) return [];
+    conditions.push(inArray(problems.id, ids));
   }
   if (filters.patternId) {
     conditions.push(
