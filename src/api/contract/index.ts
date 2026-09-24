@@ -1,9 +1,14 @@
 import * as core from "./core";
 import * as dsa from "./dsa";
+import * as dsaWrites from "./dsa-writes";
 import * as insight from "./insight";
 import * as jobs from "./jobs";
 import * as sd from "./sd";
 import type { Operation } from "./define";
+
+function isOperation<T>(value: T): value is Extract<T, Operation> {
+  return typeof value === "object" && value !== null && "name" in value && "input" in value;
+}
 
 export * from "./define";
 
@@ -28,6 +33,7 @@ export const OPERATIONS = [
   dsa.browseLists,
   dsa.followedLists,
   dsa.showList,
+  ...Object.values(dsaWrites).filter(isOperation),
   // System design
   sd.listConcepts,
   sd.showConcept,

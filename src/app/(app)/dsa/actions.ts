@@ -2,9 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getDb } from "@/db/client";
-import { createProblem, deleteProblem, updateProblem } from "@/db/repos/problems";
-import { toActionState } from "@/lib/action-result";
+import { runAs } from "@/api/server/run";
+import { fromOperation } from "@/lib/action-result";
 import type { ActionState } from "@/lib/forms";
 import { problemFromForm } from "@/lib/problem-form";
 import { requireUserId } from "@/lib/session";
@@ -14,13 +13,24 @@ function refresh() {
   revalidatePath("/settings");
 }
 
+function fields(formData: FormData) {
+  const p = problemFromForm(formData);
+  return {
+    title: p.title,
+    url: p.url ?? "",
+    difficulty: p.difficulty,
+    patterns: p.patternIds ?? [],
+    keyIdea: p.keyIdeaNotes ?? "",
+  };
+}
+
 export async function createProblemAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = await toActionState(
-    async () => await createProblem(await getDb(), userId, problemFromForm(formData)),
+  const state = await fromOperation(
+    () => runAs(userId, "problems.add", fields(formData)),
     "Added to your backlog.",
   );
   if (state?.ok) refresh();
@@ -33,8 +43,8 @@ export async function updateProblemAction(
   formData: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = await toActionState(
-    async () => await updateProblem(await getDb(), userId, id, problemFromForm(formData)),
+  const state = await fromOperation(
+    () => runAs(userId, "problems.update", { problem: id, ...fields(formData) }),
     "Saved.",
   );
   if (state?.ok) refresh();
@@ -43,7 +53,7 @@ export async function updateProblemAction(
 
 export async function deleteProblemAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  const state = await toActionState(async () => await deleteProblem(await getDb(), userId, id));
+  const state = await fromOperation(() => runAs(userId, "problems.delete", { problem: id }));
   if (state?.error) return state;
   refresh();
   redirect("/dsa");

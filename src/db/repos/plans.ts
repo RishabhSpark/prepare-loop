@@ -322,14 +322,15 @@ export async function completeMatchingTasks(
   kinds: PlanTaskKind[],
   refId: string | null,
   actualMinutes: number | null = null,
-) {
+): Promise<number> {
   const plan = await getPlan(db, userId, today);
-  if (!plan) return;
+  if (!plan) return 0;
   const matches = plan.items.filter(
     (i) =>
       i.status === "pending" && kinds.includes(i.kind) && (refId === null || i.refId === refId),
   );
   for (const item of matches) await setPlanItemStatus(db, userId, item.id, "done", actualMinutes);
+  return matches.length;
 }
 
 export type PlanItemWithDate = PlanItem & { date: ISODate };

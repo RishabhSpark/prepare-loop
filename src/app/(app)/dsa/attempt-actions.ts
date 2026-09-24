@@ -1,29 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getDb } from "@/db/client";
-import { deleteAttempt, logAttempt, unmasterProblem, updateAttempt } from "@/db/repos/attempts";
-import { completeMatchingTasks } from "@/db/repos/plans";
-import { getProblem } from "@/db/repos/problems";
-import { toActionState } from "@/lib/action-result";
+import { runAs } from "@/api/server/run";
+import { fromOperation } from "@/lib/action-result";
 import { attemptFromForm } from "@/lib/attempt-form";
 import type { ActionState } from "@/lib/forms";
 import { requireUserId } from "@/lib/session";
-import { loadUserContext } from "@/lib/user-context";
 
 function refresh() {
   revalidatePath("/", "layout");
 }
 
-async function scheduleMessage(userId: string, problemId: string) {
-  const p = await getProblem(await getDb(), userId, problemId);
-  if (!p) return "Logged.";
-  if (p.status === "mastered") {
-    return p.nextReviewDate
-      ? `Mastered — maintenance check on ${p.nextReviewDate}.`
-      : "Mastered — it leaves the review queue.";
-  }
-  return p.nextReviewDate ? `Logged. Next review on ${p.nextReviewDate}.` : "Logged.";
+function fields(formData: FormData) {
+  const a = attemptFromForm(formData);
+  return {
+    result: a.result,
+    date: a.date,
+    notes: a.notes ?? "",
+    ...(a.minutes === null || a.minutes === undefined ? {} : { minutes: a.minutes }),
+  };
 }
 
 export async function logAttemptAction(
@@ -32,25 +27,11 @@ export async function logAttemptAction(
   formData: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = await getDb();
-  const { settings, today } = await loadUserContext(db, userId);
-  const input = attemptFromForm(formData);
-  const state = await toActionState(async () => {
-    await logAttempt(db, userId, problemId, input, { today, config: settings });
-    if (input.date === today) {
-      await completeMatchingTasks(
-        db,
-        userId,
-        today,
-        ["new_problem", "revision"],
-        problemId,
-        input.minutes ?? null,
-      );
-    }
-  });
-  if (!state?.ok) return state;
-  refresh();
-  return { ok: true, message: await scheduleMessage(userId, problemId) };
+  const state = await fromOperation(() =>
+    runAs(userId, "attempts.log", { problem: problemId, ...fields(formData) }),
+  );
+  if (state?.ok) refresh();
+  return state;
 }
 
 export async function updateAttemptAction(
@@ -59,15 +40,8 @@ export async function updateAttemptAction(
   formData: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = await getDb();
-  const { settings, today } = await loadUserContext(db, userId);
-  const state = await toActionState(
-    async () =>
-      await updateAttempt(db, userId, attemptId, attemptFromForm(formData), {
-        today,
-        config: settings,
-      }),
-    "Attempt updated.",
+  const state = await fromOperation(() =>
+    runAs(userId, "attempts.update", { attempt: attemptId, ...fields(formData) }),
   );
   if (state?.ok) refresh();
   return state;
@@ -75,21 +49,15 @@ export async function updateAttemptAction(
 
 export async function deleteAttemptAction(attemptId: string): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = await getDb();
-  const { settings } = await loadUserContext(db, userId);
-  const state = await toActionState(
-    async () => await deleteAttempt(db, userId, attemptId, { config: settings }),
-  );
+  const state = await fromOperation(() => runAs(userId, "attempts.delete", { attempt: attemptId }));
   if (state?.ok) refresh();
   return state;
 }
 
 export async function unmasterAction(problemId: string): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = await getDb();
-  const { today } = await loadUserContext(db, userId);
-  const state = await toActionState(
-    async () => await unmasterProblem(db, userId, problemId, today),
+  const state = await fromOperation(
+    () => runAs(userId, "problems.unmaster", { problem: problemId }),
     "Back in the revision queue.",
   );
   if (state?.ok) refresh();

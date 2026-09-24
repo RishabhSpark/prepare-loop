@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import type { Db } from "./client";
 import { createApplication, moveApplication } from "./repos/applications";
 import { logAttempt } from "./repos/attempts";
@@ -15,6 +16,7 @@ import { createConcept, reviewConcept } from "./repos/sd-concepts";
 import { createPractice } from "./repos/sd-practices";
 import { createStory, setInterviewStories } from "./repos/stories";
 import { saveReflection } from "./repos/weekly-reviews";
+import { problemListItems } from "./schema";
 
 /**
  * Fills one user's account with at least one row in every table and returns the ids.
@@ -53,8 +55,10 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
     topic: "Arrays",
   });
   // Clean solves with a final 14-day gap: mastered on the last one.
+  let attemptId = "";
   for (const d of ["2026-09-01", "2026-09-04", "2026-09-10", "2026-09-24"]) {
-    await logAttempt(db, userId, a.id, { date: d, result: "clean", minutes: 10 }, ctx);
+    attemptId = (await logAttempt(db, userId, a.id, { date: d, result: "clean", minutes: 10 }, ctx))
+      .id;
   }
   const c = await createConcept(db, userId, {
     name: "Caching",
@@ -113,7 +117,14 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
   await saveReflection(db, userId, today, { wentWell: "Consistent" });
   return {
     problemId: a.id,
+    attemptId,
     listId: list.id,
+    listItemId: (
+      await db
+        .select({ id: problemListItems.id })
+        .from(problemListItems)
+        .where(eq(problemListItems.listId, list.id))
+    )[0]!.id,
     otherProblemId: b.id,
     patternId: tp.id,
     otherPatternId: dp.id,

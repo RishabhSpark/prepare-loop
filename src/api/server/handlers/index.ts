@@ -2,6 +2,7 @@ import "server-only";
 import type { OperationName } from "@/api/contract";
 import { coreHandlers } from "./core";
 import { dsaReadHandlers } from "./dsa";
+import { dsaWriteHandlers } from "./dsa-writes";
 import { insightReadHandlers } from "./insight";
 import { jobsReadHandlers } from "./jobs";
 import { sdReadHandlers } from "./sd";
@@ -11,6 +12,7 @@ import type { HandlerMap } from "./types";
 export const HANDLERS = {
   ...coreHandlers,
   ...dsaReadHandlers,
+  ...dsaWriteHandlers,
   ...sdReadHandlers,
   ...jobsReadHandlers,
   ...insightReadHandlers,

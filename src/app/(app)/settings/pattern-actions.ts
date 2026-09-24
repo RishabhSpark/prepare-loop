@@ -1,16 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getDb } from "@/db/client";
-import {
-  createPattern,
-  deletePattern,
-  movePattern,
-  renamePattern,
-  setPatternStudyStatus,
-} from "@/db/repos/patterns";
-import type { PatternStudyStatus } from "@/db/schema";
-import { toActionState } from "@/lib/action-result";
+import { runAs } from "@/api/server/run";
+import type { PatternStudyStatus } from "@/core/domain";
+import { fromOperation } from "@/lib/action-result";
 import { str, type ActionState } from "@/lib/forms";
 import { requireUserId } from "@/lib/session";
 
@@ -28,17 +21,13 @@ export async function createPatternAction(
 ): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    await toActionState(
-      async () => await createPattern(await getDb(), userId, str(formData, "name")),
-    ),
+    await fromOperation(() => runAs(userId, "patterns.add", { name: str(formData, "name") })),
   );
 }
 
 export async function renamePatternAction(id: string, name: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(
-    await toActionState(async () => await renamePattern(await getDb(), userId, id, name)),
-  );
+  return done(await fromOperation(() => runAs(userId, "patterns.rename", { pattern: id, name })));
 }
 
 export async function setPatternStudyStatusAction(
@@ -46,17 +35,17 @@ export async function setPatternStudyStatusAction(
   status: PatternStudyStatus,
 ): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(
-    await toActionState(async () => await setPatternStudyStatus(await getDb(), userId, id, status)),
-  );
+  return done(await fromOperation(() => runAs(userId, "patterns.status", { pattern: id, status })));
 }
 
 export async function movePatternAction(id: string, delta: number): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(await toActionState(async () => await movePattern(await getDb(), userId, id, delta)));
+  return done(
+    await fromOperation(() => runAs(userId, "patterns.move", { pattern: id, by: delta })),
+  );
 }
 
 export async function deletePatternAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(await toActionState(async () => await deletePattern(await getDb(), userId, id)));
+  return done(await fromOperation(() => runAs(userId, "patterns.delete", { pattern: id })));
 }
