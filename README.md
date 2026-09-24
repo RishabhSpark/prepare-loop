@@ -16,7 +16,7 @@ See [`docs/vision.md`](docs/vision.md), [`docs/plan.md`](docs/plan.md) and
 | 2     | Attempts, timer, spaced-repetition scheduling, revision queue            | Done  |
 | 3     | System design concepts and practice log                                  | Done  |
 | 4     | Companies, applications kanban, contacts, follow-ups, interviews         | Done  |
-| 5     | Daily planner, Today page, dashboard, weekly review                      | —     |
+| 5     | Daily planner, Today page, dashboard, weekly review                      | Done  |
 | 6     | Stories, mocks, offers, JSON export/import                               | —     |
 | 7     | Gmail sync (read-only, suggestions only)                                 | —     |
 | 8     | Polish                                                                   | —     |
@@ -38,6 +38,34 @@ Log each attempt as **failed**, **solved with hints** or **solved clean**:
 
 Every number above can be changed in Settings. The rules live in
 `src/core/scheduling.ts`, and `scheduling.test.ts` covers the edge cases.
+
+## How the daily planner works
+
+The Today page builds a plan from your own data and saves it, so it doesn't reshuffle
+when you refresh. Tasks are added in this order until your time for the day (set in
+Settings, adjustable on the page) is used up:
+
+1. **Interview prep** for interviews in the next 3 days. Each comes with suggestions:
+   problems to redo from the interview's focus patterns (or your weakest patterns),
+   weak concepts for system design rounds, and stories for behavioral rounds.
+2. **Due revisions**, oldest first.
+3. **Application follow-ups** due today or overdue.
+4. **New problems** from your backlog, starting with your weakest pattern (lowest
+   clean-solve rate among patterns you've started; ties and no data fall back to your
+   pattern order). A one-hour "study the pattern" task comes before the first problem
+   of a pattern you haven't studied yet.
+5. **System design**: a practice session or concept review if you haven't done either
+   in 3 days, whichever you did less recently.
+
+Priorities 1–3 are always included, even past your budget, and flagged as over budget.
+Unfinished or skipped tasks from your last plan get a boost within their group.
+**Regenerate** rebuilds the pending tasks and keeps the ones you've done or skipped.
+Logging the matching attempt, follow-up, concept review or practice session ticks the
+task off automatically. Your **streak** counts days with at least one completed task.
+The pace banner compares your backlog with the study days left before your target
+date. It warns you but never changes your goal.
+
+The logic lives in `src/core/planner.ts` and `src/core/pace.ts`, both covered by tests.
 
 ## Tech stack
 
