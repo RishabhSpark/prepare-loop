@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: /data/offer-loop.db
+      AUTH_URL: http://localhost:3000
+      AUTH_TRUST_HOST: "true"
+    volumes:
+      - offer-loop-data:/data
+    restart: unless-stopped
+
+volumes:
+  offer-loop-data:
