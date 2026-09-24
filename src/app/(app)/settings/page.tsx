@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { listPatterns } from "@/db/repos/patterns";
 import { getSettings } from "@/db/repos/settings";
 import { requireUserId } from "@/lib/session";
+import { Backup } from "./backup";
 import { PatternManager } from "./pattern-manager";
 import { SettingsForm } from "./settings-form";
 
@@ -19,6 +20,7 @@ export default async function SettingsPage() {
       <div className="flex flex-col gap-6">
         <PatternManager patterns={patterns} />
         <SettingsForm settings={settings} />
+        <Backup />
       </div>
     </>
   );
