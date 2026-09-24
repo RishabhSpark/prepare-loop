@@ -19,6 +19,7 @@ import {
   ROUND_TYPES,
 } from "@/core/domain";
 import type { CompanyTier } from "@/core/domain";
+import { PLAN_TASK_KINDS, type Suggestion } from "@/core/planner";
 import type { TaskDurations } from "@/core/settings";
 
 export * from "@/core/domain";
@@ -386,4 +387,52 @@ export const interviewPatterns = sqliteTable(
       .references(() => patterns.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.interviewId, t.patternId] })],
+);
+
+// ---------------------------------------------------------------------------
+// Planner
+// ---------------------------------------------------------------------------
+
+export const PLAN_ITEM_STATUSES = ["pending", "done", "skipped"] as const;
+
+export const dailyPlans = sqliteTable(
+  "daily_plans",
+  {
+    id: id(),
+    userId: userId(),
+    date: text("date").notNull(),
+    budgetMinutes: integer("budget_minutes").notNull(),
+    generatedAt: integer("generated_at", { mode: "timestamp_ms" }).notNull(),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("daily_plans_user_date_uq").on(t.userId, t.date)],
+);
+
+export const dailyPlanItems = sqliteTable(
+  "daily_plan_items",
+  {
+    id: id(),
+    userId: userId(),
+    planId: text("plan_id")
+      .notNull()
+      .references(() => dailyPlans.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: PLAN_TASK_KINDS }).notNull(),
+    refId: text("ref_id"),
+    title: text("title").notNull(),
+    detail: text("detail").notNull().default(""),
+    suggestions: text("suggestions", { mode: "json" }).$type<Suggestion[]>().notNull(),
+    estMinutes: integer("est_minutes").notNull(),
+    priority: integer("priority").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    isOverflow: integer("is_overflow", { mode: "boolean" }).notNull().default(false),
+    carriedOver: integer("carried_over", { mode: "boolean" }).notNull().default(false),
+    status: text("status", { enum: PLAN_ITEM_STATUSES }).notNull().default("pending"),
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    actualMinutes: integer("actual_minutes"),
+    ...timestamps,
+  },
+  (t) => [
+    index("daily_plan_items_plan_idx").on(t.planId, t.sortOrder),
+    index("daily_plan_items_user_status_idx").on(t.userId, t.status),
+  ],
 );
