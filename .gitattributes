@@ -1,0 +1,14 @@
+# Every committed blob in this repo is LF. Pin it so Windows checkouts with
+# core.autocrlf=true don't leave files that `git status` calls modified while
+# `git diff` is empty. Matches prettier and the Linux CI runners.
+* text=auto eol=lf
+
+# Binary assets git shouldn't touch.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.db binary
