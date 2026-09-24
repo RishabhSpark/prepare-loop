@@ -13,6 +13,8 @@ import { loadUserContext } from "@/lib/user-context";
 import { cn } from "@/lib/utils";
 import { PlanList } from "./plan-list";
 
+export const metadata = { title: "Today" };
+
 function formatDay(date: string) {
   return new Intl.DateTimeFormat("en", {
     weekday: "long",

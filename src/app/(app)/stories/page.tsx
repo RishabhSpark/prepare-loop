@@ -8,6 +8,8 @@ import { requireUserId } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { Stories } from "./stories";
 
+export const metadata = { title: "Stories" };
+
 export default async function StoriesPage(props: PageProps<"/stories">) {
   const userId = await requireUserId();
   const params = await props.searchParams;

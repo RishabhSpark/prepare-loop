@@ -24,6 +24,8 @@ import { listPractices } from "@/db/repos/sd-practices";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
 
+export const metadata = { title: "Dashboard" };
+
 const WEEKS = 8;
 const DAYS = 14;
 

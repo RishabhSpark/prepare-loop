@@ -14,6 +14,8 @@ import { googleClient } from "@/server/google";
 import { GmailCard } from "./gmail-card";
 import { SyncButton, Suggestions } from "./suggestions";
 
+export const metadata = { title: "Email inbox" };
+
 const GMAIL_MESSAGES: Record<string, string> = {
   connected: "Gmail connected.",
   denied: "Gmail access was not granted.",

@@ -7,6 +7,8 @@ import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
 import { QueueItem } from "./queue-item";
 
+export const metadata = { title: "Revision queue" };
+
 export default async function RevisionPage() {
   const userId = await requireUserId();
   const db = getDb();

@@ -19,6 +19,8 @@ import { loadUserContext } from "@/lib/user-context";
 import { Contacts } from "../contacts";
 import { EditApplication } from "./edit-application";
 
+export const metadata = { title: "Application" };
+
 export default async function ApplicationPage(props: PageProps<"/applications/[id]">) {
   const userId = await requireUserId();
   const { id } = await props.params;

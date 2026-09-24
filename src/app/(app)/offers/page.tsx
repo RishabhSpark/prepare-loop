@@ -8,6 +8,8 @@ import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
 import { Offers } from "./offers";
 
+export const metadata = { title: "Offers" };
+
 export default async function OffersPage() {
   const userId = await requireUserId();
   const db = getDb();

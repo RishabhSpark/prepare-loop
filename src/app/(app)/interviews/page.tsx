@@ -16,6 +16,8 @@ import { loadUserContext } from "@/lib/user-context";
 import { cn } from "@/lib/utils";
 import { AddInterview } from "./add-interview";
 
+export const metadata = { title: "Interviews" };
+
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default async function InterviewsPage(props: PageProps<"/interviews">) {

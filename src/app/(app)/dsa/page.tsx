@@ -22,6 +22,8 @@ import { loadUserContext } from "@/lib/user-context";
 import { ProblemFilters } from "./filters";
 import { QuickAdd } from "./quick-add";
 
+export const metadata = { title: "DSA" };
+
 export default async function DsaPage(props: PageProps<"/dsa">) {
   const userId = await requireUserId();
   const params = await props.searchParams;

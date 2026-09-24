@@ -5,6 +5,8 @@ import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
 import { Mocks } from "./mocks";
 
+export const metadata = { title: "Mock interviews" };
+
 export default async function MocksPage() {
   const userId = await requireUserId();
   const db = getDb();

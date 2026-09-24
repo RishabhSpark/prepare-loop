@@ -12,6 +12,8 @@ import { loadUserContext } from "@/lib/user-context";
 import { Concepts } from "./concepts";
 import { PracticeLog } from "./practice-log";
 
+export const metadata = { title: "System design" };
+
 function reviewedLabel(date: string | null, today: string) {
   const d = daysSince(date, today);
   if (d === null) return "never";

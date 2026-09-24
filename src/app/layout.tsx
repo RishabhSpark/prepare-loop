@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Offer Loop",
+  title: { default: "Offer Loop", template: "%s · Offer Loop" },
   description: "Interview prep and job search tracker",
 };
 
