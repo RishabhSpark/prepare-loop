@@ -1,0 +1,59 @@
+name: Delete merged branches
+
+# Deletes a pull request's branch once it's merged (same-repository branches only; never
+# the default branch). Run it by hand to clean up branches merged before this existed:
+# it only deletes a branch whose tip is exactly the commit that was merged, so a branch
+# that got new work after its PR merged is kept. Uses the built-in GITHUB_TOKEN.
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  merged-pr:
+    name: Delete this PR's branch
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref != github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/${BRANCH}" \
+            && echo "Deleted ${BRANCH}" \
+            || echo "::notice::${BRANCH} was already deleted"
+
+  backlog:
+    name: Delete every merged branch
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete branches whose tip was merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          gh pr list -R "$REPO" --state merged --limit 1000 --json headRefName,headRefOid,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | "\(.headRefName) \(.headRefOid)"' | sort -u > merged.txt
+          gh pr list -R "$REPO" --state open --limit 1000 --json headRefName --jq '.[].headRefName' | sort -u > open.txt
+          gh api --paginate "repos/$REPO/branches" --jq '.[] | "\(.name) \(.commit.sha)"' | sort -u > branches.txt
+          deleted=0
+          while read -r name sha; do
+            [ "$name" = "$DEFAULT" ] && continue
+            grep -qx "$name" open.txt && continue
+            grep -qx "$name $sha" merged.txt || continue
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$name" >/dev/null && echo "Deleted $name" && deleted=$((deleted+1))
+          done < branches.txt
+          echo "::notice::Deleted $deleted merged branch(es)."

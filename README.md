@@ -357,14 +357,30 @@ npm test
 
 ### Continuous integration
 
-GitHub Actions runs on every pull request and push to `main`:
+GitHub Actions workflows:
 
-- **CI** (`.github/workflows/ci.yml`): lint, typecheck, format check, the test suite on
-  both SQLite and Postgres, a migration drift check for both (fails if a schema changed
-  without `npm run db:generate`), the production build, and the browser smoke test on
-  SQLite and on a real Postgres server (the Playwright report is uploaded if it fails).
-- **Security audit** (`.github/workflows/security.yml`): `npm audit` on production
-  dependencies, failing only on **critical** advisories. It also runs every Monday.
+- **CI** (`.github/workflows/ci.yml`) runs on every pull request and push to `main`:
+  - lint, typecheck and format check
+  - the test suite on SQLite and on Postgres, which includes:
+    - the user-isolation tests
+    - the check that every server action and route runs an operation
+    - the contract-lock and generated-reference checks
+    - every documented CLI command
+  - the migration drift check for both databases
+  - workflow linting with actionlint, and skill validation against the Agent Skills spec
+  - the production build
+  - the CLI build, a check that it contains no server code, and a check of exactly what the npm package would publish
+  - the browser smoke test and CLI end-to-end tests, on SQLite and on a real Postgres server
+- **Security audit** (`security.yml`) runs `npm audit` on the app's production dependencies
+  and on the packages bundled into the CLI. It fails only on **critical** advisories, and
+  also runs every Monday.
+- **Release CLI** (`release-cli.yml`): the release-please release PR, then npm publishing.
+  See [Releasing the CLI](#releasing-the-cli).
+- **Docker image** (`docker-image.yml`) builds the app image. It publishes to
+  `ghcr.io/<owner>/offer-loop` from `main`; pull requests that touch the image only build it.
+- **Delete merged branches** (`delete-merged-branch.yml`) deletes a pull request's branch
+  once it's merged. Run it by hand from the Actions tab to clear out older merged branches.
+  It only deletes a branch whose tip is exactly the commit that was merged.
 
 ### Releasing the CLI
 
