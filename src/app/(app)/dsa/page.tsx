@@ -42,7 +42,11 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
     <>
       <PageHeader title="DSA" description="Your problems, from backlog to mastered." />
       <div className="flex flex-col gap-4">
-        <QuickAdd patterns={patterns} autoFocus={params.add === "1"} />
+        <QuickAdd
+          patterns={patterns}
+          autoFocus={params.add === "1"}
+          activePatternId={filters.patternId}
+        />
         <ImportPresets
           title="Import a proven list"
           items={DSA_LISTS.map(({ id, label, description }) => ({ id, label, description }))}
