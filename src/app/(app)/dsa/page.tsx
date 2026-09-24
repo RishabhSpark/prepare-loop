@@ -19,7 +19,10 @@ import { todayFor } from "@/core/dates";
 import { problemFiltersFromSearchParams } from "@/lib/problem-form";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
+import { ImportPresets } from "@/components/presets/import-presets";
+import { DSA_LISTS } from "@/presets/dsa";
 import { ProblemFilters } from "./filters";
+import { importDsaListAction } from "./preset-actions";
 import { QuickAdd } from "./quick-add";
 
 export const metadata = { title: "DSA" };
@@ -40,6 +43,11 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
       <PageHeader title="DSA" description="Your problems, from backlog to mastered." />
       <div className="flex flex-col gap-4">
         <QuickAdd patterns={patterns} autoFocus={params.add === "1"} />
+        <ImportPresets
+          title="Import a proven list"
+          items={DSA_LISTS.map(({ id, label, description }) => ({ id, label, description }))}
+          action={importDsaListAction}
+        />
         <Suspense>
           <ProblemFilters patterns={patterns} />
         </Suspense>

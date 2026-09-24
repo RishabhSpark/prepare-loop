@@ -35,11 +35,13 @@ export type PracticeRow = {
 
 function PracticeForm({
   practice,
+  initialName,
   today,
   action,
   onDone,
 }: {
   practice?: PracticeRow;
+  initialName?: string;
   today: string;
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
   onDone: () => void;
@@ -57,7 +59,7 @@ function PracticeForm({
           name="problemName"
           required
           autoFocus
-          defaultValue={practice?.problemName}
+          defaultValue={practice?.problemName ?? initialName}
         />
       </Field>
       <div className="grid grid-cols-2 gap-4">
@@ -96,8 +98,18 @@ function PracticeForm({
   );
 }
 
-export function PracticeLog({ practices, today }: { practices: PracticeRow[]; today: string }) {
-  const [dialog, setDialog] = useState<{ practice?: PracticeRow } | null>(null);
+export function PracticeLog({
+  practices,
+  today,
+  prefill,
+}: {
+  practices: PracticeRow[];
+  today: string;
+  prefill?: string;
+}) {
+  const [dialog, setDialog] = useState<{ practice?: PracticeRow; name?: string } | null>(
+    prefill ? { name: prefill } : null,
+  );
   const [pending, startTransition] = useTransition();
   const close = () => setDialog(null);
 
@@ -180,6 +192,7 @@ export function PracticeLog({ practices, today }: { practices: PracticeRow[]; to
             <PracticeForm
               key={dialog.practice?.id ?? "new"}
               practice={dialog.practice}
+              initialName={dialog.name}
               today={today}
               action={
                 dialog.practice
