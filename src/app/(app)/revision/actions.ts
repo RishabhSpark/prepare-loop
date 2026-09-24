@@ -1,0 +1,39 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { AttemptResult } from "@/core/domain";
+import { getDb } from "@/db/client";
+import { logAttempt } from "@/db/repos/attempts";
+import { getProblem } from "@/db/repos/problems";
+import { toActionState } from "@/lib/action-result";
+import type { ActionState } from "@/lib/forms";
+import { requireUserId } from "@/lib/session";
+import { loadUserContext } from "@/lib/user-context";
+
+/** One-click result from the revision queue, dated today. */
+export async function quickLogAction(
+  problemId: string,
+  result: AttemptResult,
+  minutes: number | null,
+): Promise<ActionState> {
+  const userId = await requireUserId();
+  const db = getDb();
+  const { settings, today } = loadUserContext(db, userId);
+  const state = toActionState(() =>
+    logAttempt(
+      db,
+      userId,
+      problemId,
+      { date: today, result, minutes },
+      { today, config: settings },
+    ),
+  );
+  if (!state?.ok) return state;
+  revalidatePath("/", "layout");
+  const p = getProblem(db, userId, problemId);
+  const when = p?.nextReviewDate ? `next review ${p.nextReviewDate}` : "out of the queue";
+  return {
+    ok: true,
+    message: p?.status === "mastered" ? `${p.title}: mastered, ${when}.` : `${p?.title}: ${when}.`,
+  };
+}

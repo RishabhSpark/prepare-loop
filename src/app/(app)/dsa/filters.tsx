@@ -26,7 +26,7 @@ export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
-  const hasFilters = ["q", "pattern", "difficulty", "status"].some((k) => params.get(k));
+  const hasFilters = ["q", "pattern", "difficulty", "status", "review"].some((k) => params.get(k));
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -79,6 +79,16 @@ export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
               {STATUS_LABELS[s]}
             </option>
           ))}
+        </NativeSelect>
+      </div>
+      <div className="w-40">
+        <NativeSelect
+          aria-label="Filter by review"
+          value={params.get("review") ?? ""}
+          onChange={(e) => set("review", e.target.value)}
+        >
+          <option value="">Any review date</option>
+          <option value="due">Due for review</option>
         </NativeSelect>
       </div>
       {hasFilters && (

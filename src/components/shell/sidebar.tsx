@@ -5,7 +5,14 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS, isActive } from "./nav";
 
-export function Sidebar({ footer }: { footer: React.ReactNode }) {
+export function Sidebar({
+  footer,
+  counts = {},
+}: {
+  footer: React.ReactNode;
+  /** Small counters shown next to nav items, keyed by href. */
+  counts?: Record<string, number>;
+}) {
   const pathname = usePathname();
 
   return (
@@ -27,6 +34,11 @@ export function Sidebar({ footer }: { footer: React.ReactNode }) {
             >
               <Icon className="size-4" />
               {label}
+              {(counts[href] ?? 0) > 0 && (
+                <span className="bg-primary text-primary-foreground ml-auto rounded-full px-1.5 text-[10px] leading-4 font-medium tabular-nums">
+                  {counts[href]}
+                </span>
+              )}
             </Link>
           );
         })}

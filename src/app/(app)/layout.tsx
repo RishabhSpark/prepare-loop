@@ -4,17 +4,23 @@ import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { UserMenu } from "@/components/shell/user-menu";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
+import { todayFor } from "@/core/dates";
+import { countDue } from "@/db/repos/problems";
 import { getSettings } from "@/db/repos/settings";
 import { currentUser, requireUserId } from "@/lib/session";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const userId = await requireUserId();
-  if (!getSettings(getDb(), userId)) redirect("/onboarding");
+  const db = getDb();
+  const settings = getSettings(db, userId);
+  if (!settings) redirect("/onboarding");
+  const dueCount = countDue(db, userId, todayFor(settings.timeZone, new Date()));
   const user = await currentUser();
 
   return (
     <div className="flex min-h-screen">
       <Sidebar
+        counts={{ "/revision": dueCount }}
         footer={
           <div className="flex items-center gap-1">
             <div className="min-w-0 flex-1">
