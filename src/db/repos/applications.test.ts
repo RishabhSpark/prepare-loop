@@ -3,6 +3,7 @@ import { openTestDb, type Db } from "../client";
 import { createUser } from "../test-helpers";
 import {
   countApplicationsByCompany,
+  countDueFollowUps,
   createApplication,
   deleteApplication,
   getApplication,
@@ -141,6 +142,9 @@ describe("applications repository", () => {
   it("sets follow-ups, counts by company, and blocks deleting companies in use", () => {
     const app = create();
     setFollowUp(db, alice, app.id, "2026-09-30");
+    expect(countDueFollowUps(db, alice, today)).toBe(0);
+    expect(countDueFollowUps(db, alice, "2026-09-30")).toBe(1);
+    expect(countDueFollowUps(db, bob, "2026-09-30")).toBe(0);
     expect(getApplication(db, alice, app.id)?.nextFollowUpDate).toBe("2026-09-30");
     setFollowUp(db, alice, app.id, null);
     expect(getApplication(db, alice, app.id)?.nextFollowUpDate).toBeNull();

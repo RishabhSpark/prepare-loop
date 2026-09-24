@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { TabsNav } from "@/components/tabs-nav";
 import { UrlSelect } from "@/components/url-select";
+import { diffDays } from "@/core/dates";
 import { APPLICATION_STAGES, type ApplicationStage } from "@/core/domain";
+import { dueFollowUps } from "@/core/pipeline";
 import { getDb } from "@/db/client";
 import { countApplicationsByCompany, listApplications } from "@/db/repos/applications";
 import { listCompanies } from "@/db/repos/companies";
@@ -15,6 +17,7 @@ import { ApplicationsTable } from "./applications-table";
 import { Board } from "./board";
 import { Companies } from "./companies";
 import { Contacts } from "./contacts";
+import { FollowUps } from "./follow-ups";
 
 const TABS = ["board", "table", "companies", "contacts"] as const;
 type Tab = (typeof TABS)[number];
@@ -28,6 +31,16 @@ export default async function ApplicationsPage(props: PageProps<"/applications">
   const companies = listCompanies(db, userId);
   const companyOptions = companies.map((c) => ({ id: c.id, name: c.name }));
   const applications = tab === "board" || tab === "table" ? listApplications(db, userId) : [];
+
+  const boardCards = applications.map((a) => ({
+    id: a.id,
+    stage: a.stage,
+    companyName: a.companyName,
+    companyTier: a.companyTier,
+    role: a.role,
+    appliedDate: a.appliedDate,
+    nextFollowUpDate: a.nextFollowUpDate,
+  }));
 
   const stageFilter = APPLICATION_STAGES.includes(params.stage as ApplicationStage)
     ? (params.stage as ApplicationStage)
@@ -52,25 +65,28 @@ export default async function ApplicationsPage(props: PageProps<"/applications">
           { key: "contacts", label: "Contacts", href: "/applications?tab=contacts" },
         ]}
       />
+      {(tab === "board" || tab === "table") && (
+        <FollowUps
+          items={dueFollowUps(applications, today).map((a) => {
+            const overdue = diffDays(a.nextFollowUpDate!, today);
+            return {
+              id: a.id,
+              companyName: a.companyName,
+              role: a.role,
+              stageLabel: STAGE_LABELS[a.stage],
+              dueLabel:
+                overdue === 0 ? "due today" : `${overdue} day${overdue === 1 ? "" : "s"} overdue`,
+            };
+          })}
+        />
+      )}
       {tab === "board" &&
         (applications.length === 0 ? (
           <p className="text-muted-foreground py-8 text-center text-sm">
             No applications yet. Add one — including companies still on your wishlist.
           </p>
         ) : (
-          <Board
-            key={applications.map((a) => `${a.id}:${a.stage}:${a.boardPosition}`).join("|")}
-            today={today}
-            cards={applications.map((a) => ({
-              id: a.id,
-              stage: a.stage,
-              companyName: a.companyName,
-              companyTier: a.companyTier,
-              role: a.role,
-              appliedDate: a.appliedDate,
-              nextFollowUpDate: a.nextFollowUpDate,
-            }))}
-          />
+          <Board key={JSON.stringify(boardCards)} today={today} cards={boardCards} />
         ))}
       {tab === "table" && (
         <>

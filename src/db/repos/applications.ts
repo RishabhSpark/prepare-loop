@@ -2,7 +2,7 @@ import { and, asc, desc, eq, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import { isISODate, type ISODate } from "@/core/dates";
 import { APPLICATION_SOURCES, APPLICATION_STAGES, type ApplicationStage } from "@/core/domain";
-import { reorderColumn, stageMove } from "@/core/pipeline";
+import { dueFollowUps, reorderColumn, stageMove } from "@/core/pipeline";
 import type { Db } from "../client";
 import { STAGE_EVENT_SOURCES, applicationStageEvents, applications, companies } from "../schema";
 import { createCompany, optionalUrl, type CompanyInput } from "./companies";
@@ -259,4 +259,8 @@ export function deleteApplication(db: Db, userId: string, id: string) {
     .returning({ id: applications.id })
     .get();
   if (!row) throw new NotFoundError("Application");
+}
+
+export function countDueFollowUps(db: Db, userId: string, today: ISODate): number {
+  return dueFollowUps(listApplications(db, userId), today).length;
 }

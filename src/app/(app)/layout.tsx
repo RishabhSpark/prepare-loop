@@ -5,6 +5,7 @@ import { UserMenu } from "@/components/shell/user-menu";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { todayFor } from "@/core/dates";
+import { countDueFollowUps } from "@/db/repos/applications";
 import { countDue } from "@/db/repos/problems";
 import { getSettings } from "@/db/repos/settings";
 import { currentUser, requireUserId } from "@/lib/session";
@@ -14,13 +15,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const db = getDb();
   const settings = getSettings(db, userId);
   if (!settings) redirect("/onboarding");
-  const dueCount = countDue(db, userId, todayFor(settings.timeZone, new Date()));
+  const today = todayFor(settings.timeZone, new Date());
+  const dueCount = countDue(db, userId, today);
+  const followUpCount = countDueFollowUps(db, userId, today);
   const user = await currentUser();
 
   return (
     <div className="flex min-h-screen">
       <Sidebar
-        counts={{ "/revision": dueCount }}
+        counts={{ "/revision": dueCount, "/applications": followUpCount }}
         footer={
           <div className="flex items-center gap-1">
             <div className="min-w-0 flex-1">
