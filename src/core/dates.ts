@@ -69,3 +69,28 @@ export const WEEKDAY_NAMES = [
   "Friday",
   "Saturday",
 ] as const;
+
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+/**
+ * Resolves what a user typed for a date — `today`, `tomorrow`, `yesterday`, `mon`…`sun`
+ * (the next such day, never today), `+3d` / `-2d` / `+1w`, or `YYYY-MM-DD` — relative to
+ * `today`. Returns null if it isn't one of those or isn't a real date.
+ */
+export function resolveDate(input: string, today: ISODate): ISODate | null {
+  const value = input.trim().toLowerCase();
+  if (value === "today") return today;
+  if (value === "tomorrow") return addDays(today, 1);
+  if (value === "yesterday") return addDays(today, -1);
+  const weekday = WEEKDAYS.indexOf(value);
+  if (weekday !== -1) {
+    const ahead = (weekday - weekdayOf(today) + 7) % 7 || 7;
+    return addDays(today, ahead);
+  }
+  const relative = /^([+-])(\d{1,4})([dw])$/.exec(value);
+  if (relative) {
+    const n = Number(relative[2]) * (relative[3] === "w" ? 7 : 1);
+    return addDays(today, relative[1] === "-" ? -n : n);
+  }
+  return isISODate(value) ? value : null;
+}

@@ -1,0 +1,23 @@
+{
+  "name": "offerloop",
+  "version": "0.1.0",
+  "description": "Command-line interface and agent skill for Offer Loop, the interview prep and job-search tracker",
+  "type": "module",
+  "bin": {
+    "offerloop": "dist/offerloop.js"
+  },
+  "files": [
+    "dist/offerloop.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "interview-prep",
+    "job-search",
+    "cli",
+    "agent-skill"
+  ]
+}

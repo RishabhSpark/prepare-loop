@@ -43,6 +43,13 @@ jobs:
             exit 1
           fi
       - run: npm run build
+      - name: CLI builds, without server code
+        run: |
+          npm run cli:build
+          if grep -qE "drizzle-orm|@libsql|next-auth|server-only" cli/dist/offerloop.js; then
+            echo "::error::Server code ended up in the CLI bundle. Import it with 'import type' only."
+            exit 1
+          fi
 
   e2e:
     name: Browser smoke test (${{ matrix.database }})
@@ -74,6 +81,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
+      - run: npm run cli:build
       - run: npm run test:e2e
       - name: Upload the Playwright report on failure
         if: failure()
