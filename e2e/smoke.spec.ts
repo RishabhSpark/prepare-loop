@@ -5,6 +5,7 @@ import { E2E_SESSION_TOKEN } from "./global-setup";
 const PAGES = [
   "/",
   "/dsa",
+  "/lists",
   "/revision",
   "/system-design",
   "/system-design?tab=practice",
