@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { DIFFICULTIES, PROBLEM_STATUSES } from "@/core/domain";
 import { useHotkey } from "@/hooks/use-hotkey";
+import { DSA_LISTS } from "@/presets/dsa";
 import { DIFFICULTY_LABELS, STATUS_LABELS } from "@/lib/problem-form";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +28,9 @@ export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
-  const hasFilters = ["q", "pattern", "difficulty", "status", "review"].some((k) => params.get(k));
+  const hasFilters = ["q", "list", "pattern", "difficulty", "status", "review"].some((k) =>
+    params.get(k),
+  );
 
   const activePattern = params.get("pattern") ?? "";
 
@@ -43,6 +46,21 @@ export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
           onChange={(e) => set("q", e.target.value)}
           className="w-full sm:w-56"
         />
+        <div className="w-36">
+          <NativeSelect
+            className="w-full"
+            aria-label="Filter by list"
+            value={params.get("list") ?? ""}
+            onChange={(e) => set("list", e.target.value)}
+          >
+            <option value="">All lists</option>
+            {DSA_LISTS.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
         <div className="w-36">
           <NativeSelect
             className="w-full"

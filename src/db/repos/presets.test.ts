@@ -30,6 +30,22 @@ describe("preset imports", () => {
     expect((await importDsaList(db, alice, "blind75")).added).toBe(0);
   });
 
+  it("filters back down to one list after importing both", async () => {
+    await importDsaList(db, alice, "blind75");
+    await importDsaList(db, alice, "neetcode150");
+    await createProblem(db, alice, { title: "My own problem", url: "", difficulty: "easy" });
+    expect(await listProblems(db, alice, {})).toHaveLength(151);
+    expect(await listProblems(db, alice, { listId: "blind75" })).toHaveLength(75);
+    expect(await listProblems(db, alice, { listId: "neetcode150" })).toHaveLength(150);
+  });
+
+  it("matches a list by title when the link differs", async () => {
+    await createProblem(db, alice, { title: " two sum ", url: "", difficulty: "easy" });
+    await createProblem(db, alice, { title: "Other", url: "", difficulty: "easy" });
+    const titles = (await listProblems(db, alice, { listId: "blind75" })).map((p) => p.title);
+    expect(titles).toEqual(["two sum"]);
+  });
+
   it("skips problems the user already added by title", async () => {
     await createProblem(db, alice, { title: "two sum", url: "", difficulty: "easy" });
     const res = await importDsaList(db, alice, "blind75");
