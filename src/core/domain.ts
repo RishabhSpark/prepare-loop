@@ -11,3 +11,43 @@ export type AttemptResult = (typeof ATTEMPT_RESULTS)[number];
 
 export const PATTERN_STUDY_STATUSES = ["not_started", "studying", "comfortable"] as const;
 export type PatternStudyStatus = (typeof PATTERN_STUDY_STATUSES)[number];
+
+export const APPLICATION_STAGES = [
+  "wishlist",
+  "applied",
+  "recruiter_screen",
+  "technical_screen",
+  "onsite",
+  "offer",
+  "rejected",
+  "withdrawn",
+] as const;
+export type ApplicationStage = (typeof APPLICATION_STAGES)[number];
+
+/** Stages where the process is over and no follow-up is expected. */
+export const CLOSED_STAGES: readonly ApplicationStage[] = ["rejected", "withdrawn"];
+
+export const APPLICATION_SOURCES = [
+  "referral",
+  "cold_outreach",
+  "job_board",
+  "recruiter_inbound",
+  "other",
+] as const;
+export type ApplicationSource = (typeof APPLICATION_SOURCES)[number];
+
+export const COMPANY_TIERS = [1, 2, 3] as const;
+export type CompanyTier = (typeof COMPANY_TIERS)[number];
+
+export const ROUND_TYPES = [
+  "dsa",
+  "system_design",
+  "behavioral",
+  "practical",
+  "hiring_manager",
+  "other",
+] as const;
+export type RoundType = (typeof ROUND_TYPES)[number];
+
+export const INTERVIEW_OUTCOMES = ["pending", "passed", "failed", "unknown"] as const;
+export type InterviewOutcome = (typeof INTERVIEW_OUTCOMES)[number];

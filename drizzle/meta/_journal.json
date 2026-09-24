@@ -29,6 +29,34 @@
       "when": 1790241664826,
       "tag": "0003_sd_practices",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1790241948632,
+      "tag": "0004_companies",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1790242122686,
+      "tag": "0005_applications",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1790242377268,
+      "tag": "0006_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1790242571545,
+      "tag": "0007_interviews",
+      "breakpoints": true
     }
   ]
 }

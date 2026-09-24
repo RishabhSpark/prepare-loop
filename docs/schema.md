@@ -50,9 +50,9 @@ Conventions
   applied_date, next_follow_up_date, job_url, notes, board_position INT
 - **application_stage_events** [u]: id, application_id, from_stage (nullable), to_stage, at, source (`manual|email_suggestion|import`)
 - **contacts** [u]: id, company_id (nullable), name, role, relationship, email, linkedin_url, last_contacted_date, notes
-- **application_contacts**: application_id, contact_id (PK both) — e.g. the referrer/recruiter
+- Contacts link to a company; an application shows the contacts at its company.
 - **interviews** [u]: id, application_id, round_type (`dsa|system_design|behavioral|practical|hiring_manager|other`),
-  scheduled_at, duration_minutes, outcome (`pending|passed|failed|unknown`), feedback_notes
+  scheduled_date + scheduled_time (in the user's time zone), duration_minutes, outcome (`pending|passed|failed|unknown`), feedback_notes
 - **interview_checklist_items** [u]: id, interview_id, text, done BOOL, sort_order
 - **interview_patterns**: interview_id, pattern_id — optional "focus patterns" for prep
 - **interview_stories**: interview_id, story_id — stories to review for this round

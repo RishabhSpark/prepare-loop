@@ -9,11 +9,16 @@ import {
 } from "drizzle-orm/sqlite-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 import {
+  APPLICATION_SOURCES,
+  APPLICATION_STAGES,
   ATTEMPT_RESULTS,
   DIFFICULTIES,
+  INTERVIEW_OUTCOMES,
   PATTERN_STUDY_STATUSES,
   PROBLEM_STATUSES,
+  ROUND_TYPES,
 } from "@/core/domain";
+import type { CompanyTier } from "@/core/domain";
 import type { TaskDurations } from "@/core/settings";
 
 export * from "@/core/domain";
@@ -248,4 +253,137 @@ export const sdPractices = sqliteTable(
     ...timestamps,
   },
   (t) => [index("sd_practices_user_date_idx").on(t.userId, t.date)],
+);
+
+// ---------------------------------------------------------------------------
+// Job search
+// ---------------------------------------------------------------------------
+
+export const companies = sqliteTable(
+  "companies",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    tier: integer("tier").$type<CompanyTier>().notNull(),
+    website: text("website"),
+    notes: text("notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("companies_user_name_uq").on(t.userId, sql`lower(${t.name})`)],
+);
+
+export const STAGE_EVENT_SOURCES = ["manual", "email_suggestion", "import"] as const;
+
+export const applications = sqliteTable(
+  "applications",
+  {
+    id: id(),
+    userId: userId(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "restrict" }),
+    role: text("role").notNull(),
+    source: text("source", { enum: APPLICATION_SOURCES }).notNull(),
+    stage: text("stage", { enum: APPLICATION_STAGES }).notNull(),
+    appliedDate: text("applied_date"),
+    nextFollowUpDate: text("next_follow_up_date"),
+    jobUrl: text("job_url"),
+    notes: text("notes").notNull().default(""),
+    boardPosition: integer("board_position").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    index("applications_user_stage_idx").on(t.userId, t.stage, t.boardPosition),
+    index("applications_company_idx").on(t.companyId),
+  ],
+);
+
+export const applicationStageEvents = sqliteTable(
+  "application_stage_events",
+  {
+    id: id(),
+    userId: userId(),
+    applicationId: text("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    fromStage: text("from_stage", { enum: APPLICATION_STAGES }),
+    toStage: text("to_stage", { enum: APPLICATION_STAGES }).notNull(),
+    at: integer("at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    source: text("source", { enum: STAGE_EVENT_SOURCES }).notNull().default("manual"),
+  },
+  (t) => [index("stage_events_application_idx").on(t.applicationId, t.at)],
+);
+
+export const contacts = sqliteTable(
+  "contacts",
+  {
+    id: id(),
+    userId: userId(),
+    companyId: text("company_id").references(() => companies.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    role: text("role").notNull().default(""),
+    relationship: text("relationship").notNull().default(""),
+    email: text("email"),
+    linkedinUrl: text("linkedin_url"),
+    lastContactedDate: text("last_contacted_date"),
+    notes: text("notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [index("contacts_user_company_idx").on(t.userId, t.companyId)],
+);
+
+export const interviews = sqliteTable(
+  "interviews",
+  {
+    id: id(),
+    userId: userId(),
+    applicationId: text("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    roundType: text("round_type", { enum: ROUND_TYPES }).notNull(),
+    /** Date and time in the user's time zone. */
+    scheduledDate: text("scheduled_date").notNull(),
+    scheduledTime: text("scheduled_time"),
+    durationMinutes: integer("duration_minutes"),
+    outcome: text("outcome", { enum: INTERVIEW_OUTCOMES }).notNull().default("pending"),
+    feedbackNotes: text("feedback_notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [
+    index("interviews_user_date_idx").on(t.userId, t.scheduledDate),
+    index("interviews_application_idx").on(t.applicationId),
+  ],
+);
+
+export const interviewChecklistItems = sqliteTable(
+  "interview_checklist_items",
+  {
+    id: id(),
+    userId: userId(),
+    interviewId: text("interview_id")
+      .notNull()
+      .references(() => interviews.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    done: integer("done", { mode: "boolean" }).notNull().default(false),
+    sortOrder: integer("sort_order").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("interview_checklist_interview_idx").on(t.interviewId, t.sortOrder)],
+);
+
+/** Optional focus patterns to practise before an interview. */
+export const interviewPatterns = sqliteTable(
+  "interview_patterns",
+  {
+    interviewId: text("interview_id")
+      .notNull()
+      .references(() => interviews.id, { onDelete: "cascade" }),
+    patternId: text("pattern_id")
+      .notNull()
+      .references(() => patterns.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.interviewId, t.patternId] })],
 );

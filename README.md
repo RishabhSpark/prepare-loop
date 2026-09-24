@@ -15,7 +15,7 @@ See [`docs/vision.md`](docs/vision.md), [`docs/plan.md`](docs/plan.md) and
 | 1     | Setup, schema, login, onboarding, settings, patterns, DSA problem CRUD   | Done  |
 | 2     | Attempts, timer, spaced-repetition scheduling, revision queue            | Done  |
 | 3     | System design concepts and practice log                                  | Done  |
-| 4     | Companies, applications kanban, contacts, follow-ups, interviews         | —     |
+| 4     | Companies, applications kanban, contacts, follow-ups, interviews         | Done  |
 | 5     | Daily planner, Today page, dashboard, weekly review                      | —     |
 | 6     | Stories, mocks, offers, JSON export/import                               | —     |
 | 7     | Gmail sync (read-only, suggestions only)                                 | —     |
@@ -159,3 +159,4 @@ Server code learns who the user is only through `requireUserId()` in
 | `/`              | DSA                  | Focus search               |
 | Arrow keys       | Log attempt form     | Choose the result          |
 | `Alt+↑` / `Alt+↓`| Settings → Patterns  | Move the focused pattern   |
+| `Space`, arrows  | Applications board   | Pick up a card, move it between stages, drop it |
