@@ -14,7 +14,7 @@ See [`docs/vision.md`](docs/vision.md), [`docs/plan.md`](docs/plan.md) and
 | ----- | ------------------------------------------------------------------------ | ----- |
 | 1     | Setup, schema, login, onboarding, settings, patterns, DSA problem CRUD   | Done  |
 | 2     | Attempts, timer, spaced-repetition scheduling, revision queue            | Done  |
-| 3     | System design concepts and practice log                                  | —     |
+| 3     | System design concepts and practice log                                  | Done  |
 | 4     | Companies, applications kanban, contacts, follow-ups, interviews         | —     |
 | 5     | Daily planner, Today page, dashboard, weekly review                      | —     |
 | 6     | Stories, mocks, offers, JSON export/import                               | —     |
@@ -52,9 +52,11 @@ Requirements: Node.js 20.9+ (22 recommended) and npm.
 ```bash
 npm install
 cp .env.example .env.local   # then fill in the values, see below
-npm run db:migrate           # creates the SQLite file and tables
 npm run dev                  # http://localhost:3000
 ```
+
+The SQLite file is created, and any pending migrations applied, automatically the first
+time the app opens the database (`npm run db:migrate` does the same by hand).
 
 On first sign-in you are asked for your time zone, target date, hours available on each
 day of the week and daily new-problem goal. Everything can be changed later in

@@ -199,3 +199,53 @@ export const attempts = sqliteTable(
     index("attempts_user_date_idx").on(t.userId, t.date),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// System design
+// ---------------------------------------------------------------------------
+
+export const sdConcepts = sqliteTable(
+  "sd_concepts",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    category: text("category").notNull().default(""),
+    confidence: integer("confidence").notNull(),
+    notes: text("notes").notNull().default(""),
+    resourceLinks: text("resource_links", { mode: "json" }).$type<string[]>().notNull(),
+    lastReviewedDate: text("last_reviewed_date"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("sd_concepts_user_name_uq").on(t.userId, sql`lower(${t.name})`)],
+);
+
+export const sdConceptReviews = sqliteTable(
+  "sd_concept_reviews",
+  {
+    id: id(),
+    userId: userId(),
+    conceptId: text("concept_id")
+      .notNull()
+      .references(() => sdConcepts.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    confidenceAfter: integer("confidence_after").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("sd_concept_reviews_user_date_idx").on(t.userId, t.date)],
+);
+
+export const sdPractices = sqliteTable(
+  "sd_practices",
+  {
+    id: id(),
+    userId: userId(),
+    problemName: text("problem_name").notNull(),
+    date: text("date").notNull(),
+    selfRating: integer("self_rating").notNull(),
+    missed: text("missed").notNull().default(""),
+    notes: text("notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [index("sd_practices_user_date_idx").on(t.userId, t.date)],
+);

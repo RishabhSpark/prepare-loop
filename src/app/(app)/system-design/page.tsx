@@ -1,5 +1,113 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { PageHeader } from "@/components/page-header";
+import { TabsNav } from "@/components/tabs-nav";
+import { UrlSelect } from "@/components/url-select";
+import { conceptReviewOrder, daysSince } from "@/core/system-design";
+import { getDb } from "@/db/client";
+import { listConceptCategories, listConcepts } from "@/db/repos/sd-concepts";
+import { listPractices } from "@/db/repos/sd-practices";
+import { CONCEPT_SORTS, type ConceptSort } from "@/lib/sd-form";
+import { requireUserId } from "@/lib/session";
+import { loadUserContext } from "@/lib/user-context";
+import { Concepts } from "./concepts";
+import { PracticeLog } from "./practice-log";
 
-export default function SystemDesignPage() {
-  return <ComingSoon title="System design" phase={3} />;
+function reviewedLabel(date: string | null, today: string) {
+  const d = daysSince(date, today);
+  if (d === null) return "never";
+  if (d <= 0) return "today";
+  if (d === 1) return "yesterday";
+  return `${d} days ago`;
+}
+
+export default async function SystemDesignPage(props: PageProps<"/system-design">) {
+  const userId = await requireUserId();
+  const params = await props.searchParams;
+  const db = getDb();
+  const { today } = loadUserContext(db, userId);
+  const tab = params.tab === "practice" ? "practice" : "concepts";
+
+  const sort: ConceptSort = CONCEPT_SORTS.includes(params.sort as ConceptSort)
+    ? (params.sort as ConceptSort)
+    : "confidence";
+  const category = typeof params.category === "string" ? params.category : "";
+  const categories = listConceptCategories(db, userId);
+  let concepts = listConcepts(db, userId).filter((c) => !category || c.category === category);
+  if (sort === "confidence") concepts = conceptReviewOrder(concepts);
+  if (sort === "reviewed") {
+    concepts = [...concepts].sort((a, b) =>
+      (a.lastReviewedDate ?? "") < (b.lastReviewedDate ?? "")
+        ? -1
+        : a.lastReviewedDate === b.lastReviewedDate
+          ? 0
+          : 1,
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="System design"
+        description="Concepts to be confident about, and a log of design practice."
+      />
+      <TabsNav
+        active={tab}
+        tabs={[
+          { key: "concepts", label: "Concepts", href: "/system-design" },
+          { key: "practice", label: "Practice log", href: "/system-design?tab=practice" },
+        ]}
+      />
+      {tab === "concepts" ? (
+        <>
+          <Concepts
+            toolbar={
+              <Suspense>
+                <UrlSelect
+                  param="sort"
+                  label="Sort concepts"
+                  options={[
+                    { value: "", label: "Needs review first" },
+                    { value: "reviewed", label: "Least recently reviewed" },
+                    { value: "name", label: "Name" },
+                  ]}
+                />
+                {categories.length > 0 && (
+                  <UrlSelect
+                    param="category"
+                    label="Filter by category"
+                    options={[
+                      { value: "", label: "All categories" },
+                      ...categories.map((c) => ({ value: c, label: c })),
+                    ]}
+                  />
+                )}
+              </Suspense>
+            }
+            categories={categories}
+            concepts={concepts.map((c) => ({
+              id: c.id,
+              name: c.name,
+              category: c.category,
+              confidence: c.confidence,
+              notes: c.notes,
+              resourceLinks: c.resourceLinks,
+              lastReviewedLabel: reviewedLabel(c.lastReviewedDate, today),
+            }))}
+          />
+        </>
+      ) : (
+        <PracticeLog
+          today={today}
+          practices={listPractices(db, userId).map((p) => ({
+            id: p.id,
+            problemName: p.problemName,
+            date: p.date,
+            selfRating: p.selfRating,
+            missed: p.missed,
+            notes: p.notes,
+          }))}
+        />
+      )}
+    </>
+  );
 }
