@@ -106,3 +106,23 @@ Exit criteria: nothing changes without approval (test); no full bodies stored; p
 Tasks: empty states with clear next action, loading skeletons, error boundaries, responsive layout (mobile nav), keyboard shortcut help sheet, accessibility pass, README final pass.
 
 Exit criteria: every page usable at 375px width; no page crashes on empty data; README walk-through verified from a fresh clone.
+
+## Phase 9 — Lists foundation
+See `docs/lists.md`. Tasks: lists schema (lists, items, follows); core question matching and
+list progress; repo for built-in lists, visibility, follow/unfollow, add a single question,
+progress; `/lists` and `/lists/[id]` pages; the DSA import card is replaced by followed-list progress.
+
+Exit criteria: following Blind 75 then NeetCode 150 shows separate progress over one bank;
+unfollowing keeps problems; private lists are invisible to others (tests on both dialects).
+
+## Phase 10 — Create and publish lists
+Tasks: create/rename/delete my lists; add questions from my bank or new; reorder/remove
+items; publish/unpublish with author, followers and search in Browse; copy any visible list.
+My own lists are included in backups.
+
+Exit criteria: user A publishes, user B follows and tracks it; A unpublishes and it disappears
+for B while B's problems stay; only owners can edit (repo tests).
+
+## Phase 11 — Progress everywhere
+Tasks: `/dsa` list filter over real lists; followed-list progress on Today and Dashboard;
+planner picks new problems from followed lists in order; topic progress on DSA topic chips.

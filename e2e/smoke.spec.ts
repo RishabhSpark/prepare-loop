@@ -132,25 +132,40 @@ test.describe("signed in", () => {
     expect(background).not.toBe(color);
   });
 
-  test("after importing both lists, View shows just Blind 75", async ({ page }) => {
+  test("follow Blind 75 and NeetCode 150, track each, and filter back to one", async ({ page }) => {
     const errors = collectErrors(page);
-    await page.goto("/dsa");
-    for (const label of ["Blind 75", "NeetCode 150"]) {
-      await page
-        .getByRole("listitem")
-        .filter({ hasText: label })
-        .getByRole("button", { name: "Import" })
-        .click();
-      await expect(page.getByText(new RegExp(`^${label}:`))).toBeVisible();
+    await page.goto("/lists");
+    await expect(page.getByText(/aren.t following any list/)).toBeVisible();
+    for (const title of ["Blind 75", "NeetCode 150"]) {
+      await page.getByRole("button", { name: `Follow ${title}` }).click();
+      await expect(page.getByText(/^Following\. Added/)).toBeVisible();
+      await expect(page.getByRole("button", { name: `Follow ${title}` })).toHaveCount(0);
     }
-    await page.getByRole("link", { name: "View Blind 75" }).click();
-    await expect(page).toHaveURL(/list=blind75/);
-    await expect(page.getByLabel("Filter by list")).toHaveValue("blind75");
+    const following = page.getByRole("region", { name: "Following" });
+    // Two Sum was solved in the core-flow test, so it counts on both lists.
+    await expect(following.getByText("1/75")).toBeVisible();
+    await expect(following.getByText("1/150")).toBeVisible();
+
+    // Back to just Blind 75: the list page shows my status per question…
+    await following.getByRole("link", { name: "Blind 75" }).click();
+    await expect(page.getByRole("heading", { name: "Blind 75" })).toBeVisible();
+    await expect(page.getByRole("row")).toHaveCount(76);
+    await expect(page.getByRole("link", { name: "Two Sum", exact: true })).toBeVisible();
+
+    // …and the bank can be filtered to it.
+    await page.goto("/dsa?list=blind75");
     await expect(page.getByText(/^75 problems match/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Valid Sudoku", exact: true })).toHaveCount(0);
-
     await page.getByLabel("Filter by list").selectOption("neetcode150");
     await expect(page.getByRole("link", { name: "Valid Sudoku", exact: true })).toBeVisible();
+
+    // Unfollowing keeps the problems.
+    await page.goto("/lists");
+    await following.getByRole("link", { name: "Blind 75" }).click();
+    await page.getByRole("button", { name: "Unfollow" }).click();
+    await expect(page.getByRole("button", { name: "Follow", exact: true })).toBeVisible();
+    await page.goto("/dsa");
+    await expect(page.getByText(/^1\d\d problems/)).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

@@ -146,4 +146,19 @@ describe("problem lists", () => {
     const b = (await browseLists(db, bob)).find((l) => l.id === blind75)!;
     expect([b.followerCount, b.following]).toEqual([2, true]);
   });
+
+  it("NeetCode 150 alone gives 18 topics; Blind 75 after it adds nothing", async () => {
+    expect(await followList(db, alice, neetcode150)).toEqual({ added: 150, alreadyHad: 0 });
+    expect(await listPatterns(db, alice)).toHaveLength(18);
+    expect((await followList(db, alice, blind75)).added).toBe(0);
+  });
+
+  it("filters my bank by a built-in list (static ?list= filter)", async () => {
+    await followList(db, alice, blind75);
+    await followList(db, alice, neetcode150);
+    await createProblem(db, alice, { title: "My own problem", url: "", difficulty: "easy" });
+    expect(await listProblems(db, alice, {})).toHaveLength(151);
+    expect(await listProblems(db, alice, { listId: "blind75" })).toHaveLength(75);
+    expect(await listProblems(db, alice, { listId: "neetcode150" })).toHaveLength(150);
+  });
 });
