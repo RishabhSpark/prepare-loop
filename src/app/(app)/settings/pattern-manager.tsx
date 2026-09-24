@@ -104,6 +104,7 @@ function PatternItem({
       />
       <div className="w-40">
         <NativeSelect
+          className="w-full"
           aria-label={`Study status for ${pattern.name}`}
           value={pattern.studyStatus}
           onChange={(e) =>

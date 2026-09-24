@@ -63,6 +63,7 @@ export function QuickAdd({
             />
             <div className="md:w-36">
               <NativeSelect
+                className="w-full"
                 name="difficulty"
                 aria-label="Difficulty"
                 defaultValue="medium"

@@ -66,6 +66,7 @@ function OfferFields({ offer, applications }: { offer?: OfferColumn; application
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
         <Field label="Application" htmlFor="offer-app">
           <NativeSelect
+            className="w-full"
             id="offer-app"
             name="applicationId"
             defaultValue={offer?.applicationId ?? applications[0]?.id}

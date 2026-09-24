@@ -50,6 +50,7 @@ function ContactFields({
         </Field>
         <Field label="Company" htmlFor="contact-company">
           <NativeSelect
+            className="w-full"
             id="contact-company"
             name="companyId"
             defaultValue={contact?.companyId ?? defaultCompanyId ?? ""}

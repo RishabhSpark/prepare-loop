@@ -41,7 +41,12 @@ function MockFields({ mock, today }: { mock?: MockRow; today: string }) {
           />
         </Field>
         <Field label="Type" htmlFor="mock-type">
-          <NativeSelect id="mock-type" name="type" defaultValue={mock?.type ?? "dsa"}>
+          <NativeSelect
+            className="w-full"
+            id="mock-type"
+            name="type"
+            defaultValue={mock?.type ?? "dsa"}
+          >
             {ROUND_TYPES.map((r) => (
               <option key={r} value={r}>
                 {ROUND_LABELS[r]}

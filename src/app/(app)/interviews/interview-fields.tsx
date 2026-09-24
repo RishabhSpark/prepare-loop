@@ -44,6 +44,7 @@ export function InterviewFields({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Application" htmlFor="iv-app">
           <NativeSelect
+            className="w-full"
             id="iv-app"
             name="applicationId"
             defaultValue={values?.applicationId ?? defaultApplicationId ?? applications[0]?.id}
@@ -56,7 +57,12 @@ export function InterviewFields({
           </NativeSelect>
         </Field>
         <Field label="Round" htmlFor="iv-round">
-          <NativeSelect id="iv-round" name="roundType" defaultValue={values?.roundType ?? "dsa"}>
+          <NativeSelect
+            className="w-full"
+            id="iv-round"
+            name="roundType"
+            defaultValue={values?.roundType ?? "dsa"}
+          >
             {ROUND_TYPES.map((r) => (
               <option key={r} value={r}>
                 {ROUND_LABELS[r]}
@@ -103,7 +109,12 @@ export function InterviewFields({
       {values && (
         <>
           <Field label="Outcome" htmlFor="iv-outcome">
-            <NativeSelect id="iv-outcome" name="outcome" defaultValue={values.outcome}>
+            <NativeSelect
+              className="w-full"
+              id="iv-outcome"
+              name="outcome"
+              defaultValue={values.outcome}
+            >
               {INTERVIEW_OUTCOMES.map((o) => (
                 <option key={o} value={o}>
                   {OUTCOME_LABELS[o]}

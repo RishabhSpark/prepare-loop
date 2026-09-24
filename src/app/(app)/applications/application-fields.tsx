@@ -45,6 +45,7 @@ export function ApplicationFields({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Company" htmlFor="app-company">
           <NativeSelect
+            className="w-full"
             id="app-company"
             name="companyId"
             value={companyId}
@@ -74,7 +75,12 @@ export function ApplicationFields({
             <Input id="app-new-company" name="newCompanyName" required />
           </Field>
           <Field label="Tier" htmlFor="app-new-company-tier">
-            <NativeSelect id="app-new-company-tier" name="newCompanyTier" defaultValue={2}>
+            <NativeSelect
+              className="w-full"
+              id="app-new-company-tier"
+              name="newCompanyTier"
+              defaultValue={2}
+            >
               {COMPANY_TIERS.map((t) => (
                 <option key={t} value={t}>
                   {TIER_LABELS[t]}
@@ -86,7 +92,12 @@ export function ApplicationFields({
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Stage" htmlFor="app-stage">
-          <NativeSelect id="app-stage" name="stage" defaultValue={values?.stage ?? defaultStage}>
+          <NativeSelect
+            className="w-full"
+            id="app-stage"
+            name="stage"
+            defaultValue={values?.stage ?? defaultStage}
+          >
             {APPLICATION_STAGES.map((s) => (
               <option key={s} value={s}>
                 {STAGE_LABELS[s]}
@@ -95,7 +106,12 @@ export function ApplicationFields({
           </NativeSelect>
         </Field>
         <Field label="Source" htmlFor="app-source">
-          <NativeSelect id="app-source" name="source" defaultValue={values?.source ?? "job_board"}>
+          <NativeSelect
+            className="w-full"
+            id="app-source"
+            name="source"
+            defaultValue={values?.source ?? "job_board"}
+          >
             {APPLICATION_SOURCES.map((s) => (
               <option key={s} value={s}>
                 {SOURCE_LABELS[s]}

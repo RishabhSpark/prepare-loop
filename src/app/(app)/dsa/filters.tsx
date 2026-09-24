@@ -41,6 +41,7 @@ export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
       />
       <div className="w-40">
         <NativeSelect
+          className="w-full"
           aria-label="Filter by pattern"
           value={params.get("pattern") ?? ""}
           onChange={(e) => set("pattern", e.target.value)}
@@ -55,6 +56,7 @@ export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
       </div>
       <div className="w-36">
         <NativeSelect
+          className="w-full"
           aria-label="Filter by difficulty"
           value={params.get("difficulty") ?? ""}
           onChange={(e) => set("difficulty", e.target.value)}
@@ -69,6 +71,7 @@ export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
       </div>
       <div className="w-36">
         <NativeSelect
+          className="w-full"
           aria-label="Filter by status"
           value={params.get("status") ?? ""}
           onChange={(e) => set("status", e.target.value)}
@@ -83,6 +86,7 @@ export function ProblemFilters({ patterns }: { patterns: PatternOption[] }) {
       </div>
       <div className="w-40">
         <NativeSelect
+          className="w-full"
           aria-label="Filter by review"
           value={params.get("review") ?? ""}
           onChange={(e) => set("review", e.target.value)}

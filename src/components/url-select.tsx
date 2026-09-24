@@ -21,6 +21,7 @@ export function UrlSelect({
   return (
     <div className={className}>
       <NativeSelect
+        className="w-full"
         aria-label={label}
         value={params.get(param) ?? ""}
         onChange={(e) => {

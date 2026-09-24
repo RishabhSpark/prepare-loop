@@ -52,7 +52,12 @@ export function ProblemForm({
           <Input id="url" name="url" type="url" defaultValue={problem.url ?? ""} />
         </Field>
         <Field label="Difficulty" htmlFor="difficulty">
-          <NativeSelect id="difficulty" name="difficulty" defaultValue={problem.difficulty}>
+          <NativeSelect
+            className="w-full"
+            id="difficulty"
+            name="difficulty"
+            defaultValue={problem.difficulty}
+          >
             {DIFFICULTIES.map((d) => (
               <option key={d} value={d}>
                 {DIFFICULTY_LABELS[d]}
