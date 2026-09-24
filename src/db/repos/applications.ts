@@ -264,3 +264,32 @@ export function deleteApplication(db: Db, userId: string, id: string) {
 export function countDueFollowUps(db: Db, userId: string, today: ISODate): number {
   return dueFollowUps(listApplications(db, userId), today).length;
 }
+
+/** Every stage each application has been in, keyed by application id. */
+export function stageHistories(db: Db, userId: string): Map<string, ApplicationStage[]> {
+  const map = new Map<string, ApplicationStage[]>();
+  for (const e of db
+    .select({
+      applicationId: applicationStageEvents.applicationId,
+      toStage: applicationStageEvents.toStage,
+    })
+    .from(applicationStageEvents)
+    .where(eq(applicationStageEvents.userId, userId))
+    .all()) {
+    map.set(e.applicationId, [...(map.get(e.applicationId) ?? []), e.toStage]);
+  }
+  return map;
+}
+
+/** Every stage change the user has recorded (for weekly summaries). */
+export function listAllStageEvents(db: Db, userId: string) {
+  return db
+    .select({
+      at: applicationStageEvents.at,
+      fromStage: applicationStageEvents.fromStage,
+      toStage: applicationStageEvents.toStage,
+    })
+    .from(applicationStageEvents)
+    .where(eq(applicationStageEvents.userId, userId))
+    .all();
+}

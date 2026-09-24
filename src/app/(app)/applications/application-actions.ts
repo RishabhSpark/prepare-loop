@@ -12,6 +12,7 @@ import {
   setFollowUp,
   updateApplication,
 } from "@/db/repos/applications";
+import { completeMatchingTasks } from "@/db/repos/plans";
 import { toActionState } from "@/lib/action-result";
 import { applicationFromForm } from "@/lib/application-form";
 import type { ActionState } from "@/lib/forms";
@@ -64,7 +65,10 @@ export async function completeFollowUpAction(
   const { userId, db, today } = await context();
   return done(
     toActionState(
-      () => setFollowUp(db, userId, id, nextFollowUp(today, againInDays)),
+      () => {
+        setFollowUp(db, userId, id, nextFollowUp(today, againInDays));
+        completeMatchingTasks(db, userId, today, ["follow_up"], id);
+      },
       againInDays === null ? "Follow-up done." : "Follow-up done, next one scheduled.",
     ),
   );

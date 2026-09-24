@@ -216,3 +216,12 @@ export function unmasterProblem(db: Db, userId: string, problemId: string, today
       .run();
   });
 }
+
+/** Every attempt the user has logged (for stats). */
+export function listAllAttempts(db: Db, userId: string) {
+  return db
+    .select({ problemId: attempts.problemId, result: attempts.result, date: attempts.date })
+    .from(attempts)
+    .where(eq(attempts.userId, userId))
+    .all();
+}

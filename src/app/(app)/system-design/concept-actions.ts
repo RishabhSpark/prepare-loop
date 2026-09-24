@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { createConcept, deleteConcept, reviewConcept, updateConcept } from "@/db/repos/sd-concepts";
+import { completeMatchingTasks } from "@/db/repos/plans";
 import { toActionState } from "@/lib/action-result";
 import type { ActionState } from "@/lib/forms";
 import { conceptFromForm } from "@/lib/sd-form";
@@ -42,9 +43,9 @@ export async function reviewConceptAction(id: string, confidence: number): Promi
   const db = getDb();
   const { today } = loadUserContext(db, userId);
   return done(
-    toActionState(
-      () => reviewConcept(db, userId, id, { date: today, confidence }),
-      "Marked reviewed.",
-    ),
+    toActionState(() => {
+      reviewConcept(db, userId, id, { date: today, confidence });
+      completeMatchingTasks(db, userId, today, ["sd_concept_review"], id);
+    }, "Marked reviewed."),
   );
 }

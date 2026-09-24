@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { createPractice, deletePractice, updatePractice } from "@/db/repos/sd-practices";
+import { completeMatchingTasks } from "@/db/repos/plans";
 import { toActionState } from "@/lib/action-result";
 import type { ActionState } from "@/lib/forms";
 import { practiceFromForm } from "@/lib/sd-form";
@@ -19,7 +20,10 @@ export async function createPracticeAction(_p: ActionState, fd: FormData): Promi
   const db = getDb();
   const { today } = loadUserContext(db, userId);
   return done(
-    toActionState(() => createPractice(db, userId, practiceFromForm(fd), today), "Logged."),
+    toActionState(() => {
+      const practice = createPractice(db, userId, practiceFromForm(fd), today);
+      if (practice.date === today) completeMatchingTasks(db, userId, today, ["sd_practice"], null);
+    }, "Logged."),
   );
 }
 

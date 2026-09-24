@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { AttemptResult } from "@/core/domain";
 import { getDb } from "@/db/client";
 import { logAttempt } from "@/db/repos/attempts";
+import { completeMatchingTasks } from "@/db/repos/plans";
 import { getProblem } from "@/db/repos/problems";
 import { toActionState } from "@/lib/action-result";
 import type { ActionState } from "@/lib/forms";
@@ -19,15 +20,16 @@ export async function quickLogAction(
   const userId = await requireUserId();
   const db = getDb();
   const { settings, today } = loadUserContext(db, userId);
-  const state = toActionState(() =>
+  const state = toActionState(() => {
     logAttempt(
       db,
       userId,
       problemId,
       { date: today, result, minutes },
       { today, config: settings },
-    ),
-  );
+    );
+    completeMatchingTasks(db, userId, today, ["new_problem", "revision"], problemId, minutes);
+  });
   if (!state?.ok) return state;
   revalidatePath("/", "layout");
   const p = getProblem(db, userId, problemId);

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { deleteAttempt, logAttempt, unmasterProblem, updateAttempt } from "@/db/repos/attempts";
+import { completeMatchingTasks } from "@/db/repos/plans";
 import { getProblem } from "@/db/repos/problems";
 import { toActionState } from "@/lib/action-result";
 import { attemptFromForm } from "@/lib/attempt-form";
@@ -33,9 +34,20 @@ export async function logAttemptAction(
   const userId = await requireUserId();
   const db = getDb();
   const { settings, today } = loadUserContext(db, userId);
-  const state = toActionState(() =>
-    logAttempt(db, userId, problemId, attemptFromForm(formData), { today, config: settings }),
-  );
+  const input = attemptFromForm(formData);
+  const state = toActionState(() => {
+    logAttempt(db, userId, problemId, input, { today, config: settings });
+    if (input.date === today) {
+      completeMatchingTasks(
+        db,
+        userId,
+        today,
+        ["new_problem", "revision"],
+        problemId,
+        input.minutes ?? null,
+      );
+    }
+  });
   if (!state?.ok) return state;
   refresh();
   return { ok: true, message: scheduleMessage(userId, problemId) };
