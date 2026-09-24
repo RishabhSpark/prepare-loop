@@ -19,7 +19,7 @@ export * from "./define";
  * Bumped whenever an operation is added, removed or changes its input. The app reports
  * it on every response; the CLI compares it with the version it was built for.
  */
-export const CONTRACT_VERSION = 2;
+export const CONTRACT_VERSION = 3;
 
 export const OPERATIONS = [
   core.me,
