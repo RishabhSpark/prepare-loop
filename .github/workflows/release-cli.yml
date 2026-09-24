@@ -82,7 +82,10 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           # Provenance needs a public repository.
           PROVENANCE: ${{ github.event.repository.private && 'false' || 'true' }}
-        run: npm publish --access public $([ "$PROVENANCE" = "true" ] && echo --provenance)
+        run: |
+          if [ "$PROVENANCE" = "true" ]; then npm publish --access public --provenance
+          else npm publish --access public
+          fi
       - name: Publish with trusted publishing
         if: steps.mode.outputs.mode == 'trusted'
         working-directory: cli
