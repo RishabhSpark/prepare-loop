@@ -9,7 +9,10 @@ import { listPractices } from "@/db/repos/sd-practices";
 import { CONCEPT_SORTS, type ConceptSort } from "@/lib/sd-form";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
+import { ImportPresets } from "@/components/presets/import-presets";
 import { Concepts } from "./concepts";
+import { importSdConceptsAction } from "./preset-actions";
+import { QuestionBank } from "./question-bank";
 import { PracticeLog } from "./practice-log";
 
 export const metadata = { title: "System design" };
@@ -27,7 +30,9 @@ export default async function SystemDesignPage(props: PageProps<"/system-design"
   const params = await props.searchParams;
   const db = await getDb();
   const { today } = await loadUserContext(db, userId);
-  const tab = params.tab === "practice" ? "practice" : "concepts";
+  const tab =
+    params.tab === "practice" ? "practice" : params.tab === "questions" ? "questions" : "concepts";
+  const prefill = typeof params.problem === "string" ? params.problem : undefined;
 
   const sort: ConceptSort = CONCEPT_SORTS.includes(params.sort as ConceptSort)
     ? (params.sort as ConceptSort)
@@ -48,6 +53,13 @@ export default async function SystemDesignPage(props: PageProps<"/system-design"
     );
   }
 
+  const practiceRows = await listPractices(db, userId);
+  const practiced = new Map<string, number>();
+  for (const p of practiceRows) {
+    const k = p.problemName.trim().toLowerCase();
+    practiced.set(k, (practiced.get(k) ?? 0) + 1);
+  }
+
   return (
     <>
       <PageHeader
@@ -58,11 +70,25 @@ export default async function SystemDesignPage(props: PageProps<"/system-design"
         active={tab}
         tabs={[
           { key: "concepts", label: "Concepts", href: "/system-design" },
+          { key: "questions", label: "Question bank", href: "/system-design?tab=questions" },
           { key: "practice", label: "Practice log", href: "/system-design?tab=practice" },
         ]}
       />
       {tab === "concepts" ? (
         <>
+          <div className="mb-4">
+            <ImportPresets
+              title="Import starter concepts"
+              items={[
+                {
+                  id: "starter",
+                  label: "Core system design concepts",
+                  description: "44 topics from fundamentals to reliability, added at confidence 1.",
+                },
+              ]}
+              action={importSdConceptsAction}
+            />
+          </div>
           <Concepts
             toolbar={
               <Suspense>
@@ -99,10 +125,13 @@ export default async function SystemDesignPage(props: PageProps<"/system-design"
             }))}
           />
         </>
+      ) : tab === "questions" ? (
+        <QuestionBank practiced={practiced} />
       ) : (
         <PracticeLog
           today={today}
-          practices={(await listPractices(db, userId)).map((p) => ({
+          prefill={prefill}
+          practices={practiceRows.map((p) => ({
             id: p.id,
             problemName: p.problemName,
             date: p.date,
