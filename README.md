@@ -258,6 +258,36 @@ offerloop doctor               # what's wrong and how to fix it
   | 5 | the app is unreachable |
   | 1 | anything else |
 
+## Chat with your data (agent skill)
+
+Offer Loop comes with an agent skill, so you can ask Claude Code (or any agent that
+supports [Agent Skills](https://agentskills.io)) things like "what should I do today?",
+"log two sum, clean in 25 minutes", "add the Stripe backend role, referral from Priya" or
+"prep me for Friday's onsite". The agent answers by running `offerloop` on your behalf.
+
+```bash
+npm install -g offerloop        # or `npm run cli:install` from this checkout
+offerloop login                 # approve in the browser
+offerloop skill install         # installs to ~/.claude/skills/offer-loop
+```
+
+Then start Claude Code anywhere and ask.
+
+- **What it can do:** read and change your own data, and only your own, through the same
+  checks as the website. It won't read or edit the config files, call the API directly, or
+  handle tokens.
+- **When it asks you:** only when it can't decide, for example when a name matches several
+  records or a required detail is missing.
+- **Other agents:** `offerloop skill install --dir <path>` installs the skill into another
+  agent's skill folder, and `--project` installs it for one repository only.
+- **Updates:** the skill ships inside the CLI, so upgrading the CLI and re-running
+  `offerloop skill install` keeps them in step. `offerloop doctor` warns when the
+  installed skill is out of date.
+
+The skill lives in [`skills/offer-loop`](skills/offer-loop): a short `SKILL.md` plus
+references loaded only when needed. The command reference is generated from the CLI with
+`npm run cli:docs`; the full version is [docs/cli-reference.md](docs/cli-reference.md).
+
 ## Keyboard shortcuts
 
 Press `?` anywhere for the full list.
@@ -296,6 +326,7 @@ Google/GitHub OAuth, dnd-kit for the board, and Vitest for tests.
 | `npm run test:e2e`    | Browser smoke test (needs `npm run build` and `npm run cli:build` first) |
 | `npm run cli:build`   | Build the `offerloop` CLI into `cli/dist`             |
 | `npm run cli:install` | Build the CLI and install it globally                 |
+| `npm run cli:docs`    | Regenerate the CLI command reference (skill and docs) |
 | `npm run format`      | Format with Prettier (`format:check` to verify only)  |
 | `npm run db:generate` | Generate SQLite and Postgres migrations after a schema edit |
 | `npm run db:migrate`  | Apply pending SQLite migrations (`:pg` for Postgres)  |

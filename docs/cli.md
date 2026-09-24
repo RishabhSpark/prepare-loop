@@ -73,7 +73,7 @@ From the registry:
 | API             | `POST /api/v1/ops/<name>`: validated input, handler call, typed JSON response    |
 | Web UI          | Server actions call the **same handlers** (see 2.2)                             |
 | CLI             | Commands, flags, help text and examples, generated from `cli` + the zod schemas  |
-| Skill           | `skills/offer-loop/references/commands.md`, generated        |
+| Skill           | `skills/offer-loop/references/commands-*.md`, generated      |
 | Humans          | `docs/cli-reference.md` (generated) and `GET /api/v1/manifest` (JSON Schema)     |
 
 The API is RPC style (`/ops/applications.create`) rather than REST resources: one route
@@ -364,13 +364,23 @@ in `skills/offer-loop/`. The package includes it, so `offerloop skill install` w
 
 ```
 skills/offer-loop/
-├── SKILL.md                    short: when to use, setup check, rules, which reference to open
+├── SKILL.md                         short: when to use, setup check, rules, common tasks, index
 └── references/
-    ├── commands.md             GENERATED from the registry: every command, flag, example
-    ├── workflows.md            recipes: daily briefing, logging, interview prep, stories, inbox
-    ├── data-model.md           what problems, patterns, stages, rounds, confidence etc. mean
-    └── troubleshooting.md      exit codes, login, unreachable app, version mismatch
+    ├── commands-account.md          GENERATED from the CLI: one file per area, so the agent
+    ├── commands-today.md            loads only what the task needs
+    ├── commands-dsa.md
+    ├── commands-system-design.md
+    ├── commands-job-search.md
+    ├── commands-settings.md
+    ├── workflows.md                 recipes: daily briefing, logging, interview prep, stories, inbox
+    ├── data-model.md                what problems, patterns, stages, rounds, confidence etc. mean
+    └── troubleshooting.md           exit codes, login, unreachable app, version mismatch
 ```
+
+The skill's files are embedded in the CLI bundle, so `offerloop skill install` always
+installs the version that matches the CLI. Tests check that the bundle matches the repo,
+that the generated references are current, and that every documented example command
+(contract examples and the SKILL.md task table) actually runs.
 
 **Following the spec:**
 
@@ -396,7 +406,7 @@ skills/offer-loop/
     `scripts/` with its dependencies stated.
 - **No `assets/`** for now. A STAR story template may be added to `assets/` if it's useful.
 - **Validation:** CI runs the reference validator `skills-ref validate skills/offer-loop` and
-  checks that `references/commands.md` matches the generated output.
+  checks that the generated `references/commands-*.md` match the CLI (`npm run cli:docs`).
 
 **Installing:** `offerloop skill install` copies the skill to `~/.claude/skills/offer-loop`,
 which is available in every project. `--project` installs into `./.claude/skills` instead.
@@ -445,7 +455,7 @@ than the CLI.
    - Every contract has a handler, enforced at compile time.
    - Every operation has a CLI command and a user-isolation fixture (3.4), enforced by tests.
 3. **Generated docs drift check:**
-   - `npm run cli:docs` regenerates `skills/offer-loop/references/commands.md` and
+   - `npm run cli:docs` regenerates `skills/offer-loop/references/commands-*.md` and
      `docs/cli-reference.md`.
    - CI fails if they're stale, the same way as the migration drift check.
 4. **Skill validation:** `skills-ref validate` against the spec.
@@ -474,7 +484,7 @@ once you approve this plan.
 | 2 | **CLI core** | `cli/` package, generated command tree, config and profiles, device login, `whoami`, `status`, `doctor`, `today`, output and exit codes, `--json`, `cli:install`, CLI e2e in CI | `offerloop login && offerloop today` works on SQLite and Postgres |
 | 3 | **Read operations** | Every list and show, `revision`, `stats`, `weekly`, `questions`, `search`, name resolution | Unit and isolation tests per operation |
 | 4 | **Write operations and one code path** | Every add, update, move, log and delete, `inbox`, `backup`, `settings set`; server actions call the same handlers; destructive confirmation | UI tests unchanged and green; parity test passes |
-| 5 | **Skill** | `skills/offer-loop` per the spec, generated `commands.md`, `skill install`, README "Chat with your data" | `skills-ref validate` passes; scripted walkthrough of the workflows against a seeded app |
+| 5 | **Skill** | `skills/offer-loop` per the spec, generated `commands-*.md`, `skill install`, README "Chat with your data" | `skills-ref validate` passes; scripted walkthrough of the workflows against a seeded app |
 | 6 | **Release and upgrade** | npm package metadata, `upgrade` command and update check, release-please config, publish workflow (dry-run until `NPM_TOKEN` exists), pack check | Release PR appears; publish job runs in dry-run mode and is green |
 | 7 | **Guardrails and workflows** | Parity test, docs drift, contract-version test, AGENTS.md rule, PR template, the new workflows in section 8 | Deliberately adding an unmapped server action fails CI |
 
