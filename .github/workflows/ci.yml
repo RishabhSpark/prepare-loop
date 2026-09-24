@@ -52,6 +52,8 @@ jobs:
             echo "::error::Server code ended up in the CLI bundle. Import it with 'import type' only."
             exit 1
           fi
+      - name: CLI package publishes only the CLI
+        run: node scripts/check-cli-package.mjs
 
   e2e:
     name: Browser smoke test (${{ matrix.database }})

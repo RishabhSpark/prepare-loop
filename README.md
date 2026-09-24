@@ -366,6 +366,32 @@ GitHub Actions runs on every pull request and push to `main`:
 - **Security audit** (`.github/workflows/security.yml`): `npm audit` on production
   dependencies, failing only on **critical** advisories. It also runs every Monday.
 
+### Releasing the CLI
+
+The `offerloop` CLI (`cli/`) is released to npm by
+[release-please](https://github.com/googleapis/release-please) and
+`.github/workflows/release-cli.yml`:
+
+1. Commits that change the CLI use conventional messages (`feat(cli): …`, `fix(cli): …`).
+   Changes to the API contract or the skill count too, because they update
+   `cli/contract.lock.json` (regenerate it with `npm run cli:docs`).
+2. release-please keeps a release PR open with the next version and `cli/CHANGELOG.md`.
+3. Merging that PR tags `offerloop-vX.Y.Z`, creates a GitHub Release and publishes to npm.
+
+One-time setup in the repository settings:
+
+- **Actions → General → Workflow permissions:** allow GitHub Actions to create and approve
+  pull requests.
+- **Secrets and variables → Actions:** add the secret `NPM_TOKEN`, an npm granular token
+  that can publish `offerloop`.
+- **Optional, after the first publish:** turn on npm trusted publishing for this repository
+  and `release-cli.yml`, set the variable `NPM_TRUSTED_PUBLISHING=true`, and delete the
+  secret.
+
+Until one of those is set, releases are tagged on GitHub and publishing is skipped with a
+notice. Users update with `offerloop upgrade`. Interactive commands also mention a new
+version once a day (turn this off with `OFFERLOOP_NO_UPDATE_CHECK=1`).
+
 ### Project layout
 
 ```

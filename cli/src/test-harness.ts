@@ -39,6 +39,8 @@ export type Cli = {
   dir: string;
   stdin: string;
   onOpenBrowser: (url: string) => void | Promise<void>;
+  /** Programs the CLI tried to run (e.g. npm for `upgrade`). */
+  execs: string[][];
   cleanup: () => void;
 };
 
@@ -64,6 +66,7 @@ export function makeCli(env: Record<string, string | undefined> = {}): Cli {
   cli.dir = dir;
   cli.stdin = "";
   cli.onOpenBrowser = () => {};
+  cli.execs = [];
   cli.io = {
     env: { OFFERLOOP_CONFIG_DIR: dir, ...env },
     stdout: (s) => {
@@ -85,6 +88,10 @@ export function makeCli(env: Record<string, string | undefined> = {}): Cli {
     hostname: () => "test-host",
     homedir: () => dir,
     platform: process.platform,
+    exec: async (command, args) => {
+      cli.execs.push([command, ...args]);
+      return 0;
+    },
   };
   cli.cleanup = () => rmSync(dir, { recursive: true, force: true });
   return cli;

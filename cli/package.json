@@ -1,23 +1,40 @@
 {
   "name": "offerloop",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Command-line interface and agent skill for Offer Loop, the interview prep and job-search tracker",
+  "keywords": [
+    "interview-prep",
+    "job-search",
+    "leetcode",
+    "system-design",
+    "cli",
+    "agent-skill",
+    "claude-code"
+  ],
+  "homepage": "https://github.com/RishabhSpark/offer-loop#command-line-offerloop",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RishabhSpark/offer-loop.git",
+    "directory": "cli"
+  },
+  "bugs": {
+    "url": "https://github.com/RishabhSpark/offer-loop/issues"
+  },
+  "license": "UNLICENSED",
+  "author": "RishabhSpark",
   "type": "module",
   "bin": {
     "offerloop": "dist/offerloop.js"
   },
   "files": [
     "dist/offerloop.js",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22"
   },
-  "license": "UNLICENSED",
-  "keywords": [
-    "interview-prep",
-    "job-search",
-    "cli",
-    "agent-skill"
-  ]
+  "publishConfig": {
+    "access": "public"
+  }
 }

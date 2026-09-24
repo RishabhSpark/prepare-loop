@@ -14,4 +14,6 @@ export type Io = {
   hostname: () => string;
   homedir: () => string;
   platform: NodeJS.Platform;
+  /** Runs a program with inherited output; resolves with its exit code. */
+  exec: (command: string, args: string[]) => Promise<number>;
 };

@@ -464,8 +464,10 @@ than the CLI.
    - Drives the real built `offerloop` binary against the built app: login with a seeded
      token, add, list, move, attempt, delete, the `--json` shape, exit codes, auth failure,
      and a cross-user attempt.
-6. **Contract version:** a hash of the registry is committed. Changing any operation's input
-   or output without bumping the contract version fails a test.
+6. **Contract version:** `cli/contract.lock.json` records the contract version and hashes
+   of every operation's input and of the skill. Changing an operation without bumping
+   `CONTRACT_VERSION` fails a test. Because the lock lives in `cli/`, contract and skill
+   changes also trigger a CLI release.
 7. **Package contents:** `npm pack --dry-run` must match the whitelist (no source maps with
    sources, no `.env`, no tests).
 8. **Repo rules:**
