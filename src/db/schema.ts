@@ -436,3 +436,17 @@ export const dailyPlanItems = sqliteTable(
     index("daily_plan_items_user_status_idx").on(t.userId, t.status),
   ],
 );
+
+export const weeklyReviews = sqliteTable(
+  "weekly_reviews",
+  {
+    id: id(),
+    userId: userId(),
+    weekStartDate: text("week_start_date").notNull(),
+    wentWell: text("went_well").notNull().default(""),
+    toImprove: text("to_improve").notNull().default(""),
+    nextWeekFocus: text("next_week_focus").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("weekly_reviews_user_week_uq").on(t.userId, t.weekStartDate)],
+);

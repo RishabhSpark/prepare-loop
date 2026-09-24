@@ -280,3 +280,16 @@ export function stageHistories(db: Db, userId: string): Map<string, ApplicationS
   }
   return map;
 }
+
+/** Every stage change the user has recorded (for weekly summaries). */
+export function listAllStageEvents(db: Db, userId: string) {
+  return db
+    .select({
+      at: applicationStageEvents.at,
+      fromStage: applicationStageEvents.fromStage,
+      toStage: applicationStageEvents.toStage,
+    })
+    .from(applicationStageEvents)
+    .where(eq(applicationStageEvents.userId, userId))
+    .all();
+}
