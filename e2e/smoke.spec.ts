@@ -87,4 +87,18 @@ test.describe("signed in", () => {
     await expect(page.getByText(/Next review on/)).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test("select options are readable in dark mode", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/dsa");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    const option = page.locator("main select option").first();
+    const [color, background] = await option.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [style.color, style.backgroundColor];
+    });
+    // An explicit, theme-coloured background (not left to the browser's white popup).
+    expect(background).not.toMatch(/^(rgba\(0, 0, 0, 0\)|transparent|rgb\(255, 255, 255\))$/);
+    expect(background).not.toBe(color);
+  });
 });
