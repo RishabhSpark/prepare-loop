@@ -1,4 +1,10 @@
 import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { listCompanies } from "@/db/repos/companies";
+import { listPendingSuggestions, listRecentMessages } from "@/db/repos/email";
+import { describeChange } from "@/lib/suggestion-text";
+import { llmConfig } from "@/server/llm";
 import { getDb } from "@/db/client";
 import { getGmailStatus } from "@/db/repos/gmail";
 import { hasEncryptionKey } from "@/lib/crypto";
@@ -6,6 +12,7 @@ import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
 import { googleClient } from "@/server/google";
 import { GmailCard } from "./gmail-card";
+import { SyncButton, Suggestions } from "./suggestions";
 
 const GMAIL_MESSAGES: Record<string, string> = {
   connected: "Gmail connected.",
@@ -22,6 +29,8 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
   const { settings } = loadUserContext(db, userId);
   const status = getGmailStatus(db, userId);
   const notice = typeof params.gmail === "string" ? GMAIL_MESSAGES[params.gmail] : undefined;
+  const suggestions = listPendingSuggestions(db, userId);
+  const recent = listRecentMessages(db, userId, 30);
 
   return (
     <>
@@ -46,7 +55,55 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
               }).format(status.lastSyncedAt)
             : null
         }
-      />
+      >
+        {llmConfig() ? (
+          <SyncButton />
+        ) : (
+          <span className="text-muted-foreground text-xs">
+            Set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL to read emails.
+          </span>
+        )}
+      </GmailCard>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Suggestions ({suggestions.length})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Suggestions
+            companies={listCompanies(db, userId).map((c) => ({ id: c.id, name: c.name }))}
+            suggestions={suggestions.map((s) => ({
+              id: s.id,
+              description: describeChange(s.proposed),
+              proposed: s.proposed,
+              email: s.email,
+            }))}
+          />
+        </CardContent>
+      </Card>
+
+      {recent.length > 0 && (
+        <details className="mt-6">
+          <summary className="text-muted-foreground cursor-pointer text-sm">
+            Recently checked emails ({recent.length})
+          </summary>
+          <ul className="mt-2 divide-y rounded-xl border text-sm">
+            {recent.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <span className="text-muted-foreground w-24 tabular-nums">{m.receivedDate}</span>
+                <span className="min-w-0 flex-1 truncate">{m.subject}</span>
+                <Badge variant={m.parseStatus === "failed" ? "destructive" : "outline"}>
+                  {m.parseStatus === "parsed"
+                    ? (m.extracted?.eventType.replaceAll("_", " ") ?? "parsed")
+                    : m.parseStatus === "failed"
+                      ? "couldn't read"
+                      : "not job related"}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </>
   );
 }
