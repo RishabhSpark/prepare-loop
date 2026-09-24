@@ -14,6 +14,7 @@ import {
   PATTERN_STUDY_STATUSES,
   PROBLEM_STATUSES,
 } from "@/core/domain";
+import type { CompanyTier } from "@/core/domain";
 import type { TaskDurations } from "@/core/settings";
 
 export * from "@/core/domain";
@@ -248,4 +249,22 @@ export const sdPractices = sqliteTable(
     ...timestamps,
   },
   (t) => [index("sd_practices_user_date_idx").on(t.userId, t.date)],
+);
+
+// ---------------------------------------------------------------------------
+// Job search
+// ---------------------------------------------------------------------------
+
+export const companies = sqliteTable(
+  "companies",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    tier: integer("tier").$type<CompanyTier>().notNull(),
+    website: text("website"),
+    notes: text("notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("companies_user_name_uq").on(t.userId, sql`lower(${t.name})`)],
 );

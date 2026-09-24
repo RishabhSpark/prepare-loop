@@ -21,3 +21,9 @@ export function num(fd: FormData, name: string): number | null {
   const v = str(fd, name);
   return v === "" ? null : Number(v);
 }
+
+/** A textarea's value, untrimmed ("" if missing). */
+export function text(fd: FormData, name: string): string {
+  const v = fd.get(name);
+  return typeof v === "string" ? v : "";
+}

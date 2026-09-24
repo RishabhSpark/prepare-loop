@@ -29,6 +29,13 @@
       "when": 1790241664826,
       "tag": "0003_sd_practices",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1790241948632,
+      "tag": "0004_companies",
+      "breakpoints": true
     }
   ]
 }
