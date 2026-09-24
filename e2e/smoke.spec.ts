@@ -80,6 +80,31 @@ test.describe("signed in", () => {
       .getByRole("button", { name: "Two Pointers" })
       .click();
     await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("link", { name: "Two Sum" })).toBeVisible();
+    await page.getByLabel("Title", { exact: true }).fill("Valid Anagram");
+    await page
+      .getByRole("group", { name: "Patterns" })
+      .getByRole("button", { name: "Two Pointers" })
+      .click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("link", { name: "Valid Anagram" })).toBeVisible();
+
+    // Clicking a topic chip in the filter bar filters the list and highlights the chip;
+    // clicking it again clears the filter.
+    const filterChip = page
+      .getByRole("group", { name: "Filter by pattern" })
+      .getByRole("button", { name: "Two Pointers" });
+    await filterChip.click();
+    await expect(page).toHaveURL(/pattern=/);
+    await expect(filterChip).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("link", { name: "Two Sum" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Valid Anagram" })).toHaveCount(0);
+    await page.reload();
+    await expect(filterChip).toHaveAttribute("aria-pressed", "true");
+    await filterChip.click();
+    await expect(page).not.toHaveURL(/pattern=/);
+    await expect(page.getByRole("link", { name: "Valid Anagram" })).toBeVisible();
+
     await page.getByRole("link", { name: "Two Sum" }).click();
 
     await page.locator("label[for=log-result-clean]").click();

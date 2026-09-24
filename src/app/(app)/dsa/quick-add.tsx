@@ -80,7 +80,10 @@ export function QuickAdd({
               Add
             </Button>
           </div>
-          <PatternPicker patterns={patterns} />
+          <div className="flex flex-col gap-1.5">
+            <span className="text-muted-foreground text-xs">Patterns for the new problem</span>
+            <PatternPicker patterns={patterns} />
+          </div>
           <FormMessage state={state} />
         </form>
       </CardContent>
