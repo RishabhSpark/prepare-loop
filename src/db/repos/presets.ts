@@ -72,17 +72,15 @@ export async function importSdConcepts(db: Db, userId: string): Promise<ImportRe
   const seen = new Set(existing.map((c) => key(c.name)));
   const fresh = SD_CONCEPTS.filter(([name]) => !seen.has(key(name)));
   if (fresh.length > 0) {
-    await db
-      .insert(sdConcepts)
-      .values(
-        fresh.map(([name, category]) => ({
-          userId,
-          name,
-          category,
-          confidence: 1,
-          resourceLinks: [],
-        })),
-      );
+    await db.insert(sdConcepts).values(
+      fresh.map(([name, category]) => ({
+        userId,
+        name,
+        category,
+        confidence: 1,
+        resourceLinks: [],
+      })),
+    );
   }
   return { added: fresh.length, skipped: SD_CONCEPTS.length - fresh.length };
 }
