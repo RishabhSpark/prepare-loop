@@ -13,8 +13,10 @@ import {
   APPLICATION_STAGES,
   ATTEMPT_RESULTS,
   DIFFICULTIES,
+  INTERVIEW_OUTCOMES,
   PATTERN_STUDY_STATUSES,
   PROBLEM_STATUSES,
+  ROUND_TYPES,
 } from "@/core/domain";
 import type { CompanyTier } from "@/core/domain";
 import type { TaskDurations } from "@/core/settings";
@@ -331,4 +333,57 @@ export const contacts = sqliteTable(
     ...timestamps,
   },
   (t) => [index("contacts_user_company_idx").on(t.userId, t.companyId)],
+);
+
+export const interviews = sqliteTable(
+  "interviews",
+  {
+    id: id(),
+    userId: userId(),
+    applicationId: text("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    roundType: text("round_type", { enum: ROUND_TYPES }).notNull(),
+    /** Date and time in the user's time zone. */
+    scheduledDate: text("scheduled_date").notNull(),
+    scheduledTime: text("scheduled_time"),
+    durationMinutes: integer("duration_minutes"),
+    outcome: text("outcome", { enum: INTERVIEW_OUTCOMES }).notNull().default("pending"),
+    feedbackNotes: text("feedback_notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [
+    index("interviews_user_date_idx").on(t.userId, t.scheduledDate),
+    index("interviews_application_idx").on(t.applicationId),
+  ],
+);
+
+export const interviewChecklistItems = sqliteTable(
+  "interview_checklist_items",
+  {
+    id: id(),
+    userId: userId(),
+    interviewId: text("interview_id")
+      .notNull()
+      .references(() => interviews.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    done: integer("done", { mode: "boolean" }).notNull().default(false),
+    sortOrder: integer("sort_order").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("interview_checklist_interview_idx").on(t.interviewId, t.sortOrder)],
+);
+
+/** Optional focus patterns to practise before an interview. */
+export const interviewPatterns = sqliteTable(
+  "interview_patterns",
+  {
+    interviewId: text("interview_id")
+      .notNull()
+      .references(() => interviews.id, { onDelete: "cascade" }),
+    patternId: text("pattern_id")
+      .notNull()
+      .references(() => patterns.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.interviewId, t.patternId] })],
 );

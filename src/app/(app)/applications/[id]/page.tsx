@@ -9,6 +9,10 @@ import { getDb } from "@/db/client";
 import { getApplication, listStageEvents } from "@/db/repos/applications";
 import { listCompanies } from "@/db/repos/companies";
 import { listContacts } from "@/db/repos/contacts";
+import { listInterviews } from "@/db/repos/interviews";
+import { listPatterns } from "@/db/repos/patterns";
+import { InterviewList } from "@/components/interview-list";
+import { AddInterview } from "../../interviews/add-interview";
 import { STAGE_LABELS } from "@/lib/pipeline-labels";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
@@ -19,7 +23,7 @@ export default async function ApplicationPage(props: PageProps<"/applications/[i
   const userId = await requireUserId();
   const { id } = await props.params;
   const db = getDb();
-  const { settings } = loadUserContext(db, userId);
+  const { settings, today } = loadUserContext(db, userId);
   const app = getApplication(db, userId, id);
   if (!app) notFound();
   const events = listStageEvents(db, userId, id);
@@ -104,6 +108,25 @@ export default async function ApplicationPage(props: PageProps<"/applications/[i
           </CardContent>
         </Card>
       </div>
+      <Card className="mt-6">
+        <CardHeader className="flex items-center justify-between">
+          <CardTitle>Interviews</CardTitle>
+          <AddInterview
+            size="sm"
+            today={today}
+            defaultApplicationId={app.id}
+            applications={[{ id: app.id, label: `${app.companyName} — ${app.role}` }]}
+            patterns={listPatterns(db, userId).map(({ id, name }) => ({ id, name }))}
+          />
+        </CardHeader>
+        <CardContent>
+          <InterviewList
+            showCompany={false}
+            interviews={listInterviews(db, userId, { applicationId: app.id })}
+            empty="No interviews scheduled yet."
+          />
+        </CardContent>
+      </Card>
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>Contacts at {app.companyName}</CardTitle>
