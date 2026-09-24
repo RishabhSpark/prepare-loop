@@ -1,5 +1,28 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { PageHeader } from "@/components/page-header";
+import { getDb } from "@/db/client";
+import { listMocks } from "@/db/repos/mocks";
+import { requireUserId } from "@/lib/session";
+import { loadUserContext } from "@/lib/user-context";
+import { Mocks } from "./mocks";
 
-export default function MocksPage() {
-  return <ComingSoon title="Mocks" phase={6} />;
+export default async function MocksPage() {
+  const userId = await requireUserId();
+  const db = getDb();
+  const { today } = loadUserContext(db, userId);
+  return (
+    <>
+      <PageHeader title="Mock interviews" description="Practice rounds, ratings and feedback." />
+      <Mocks
+        today={today}
+        mocks={listMocks(db, userId).map(({ id, date, type, partner, rating, feedback }) => ({
+          id,
+          date,
+          type,
+          partner,
+          rating,
+          feedback,
+        }))}
+      />
+    </>
+  );
 }

@@ -507,3 +507,18 @@ export const interviewStories = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.interviewId, t.storyId] })],
 );
+
+export const mockInterviews = sqliteTable(
+  "mock_interviews",
+  {
+    id: id(),
+    userId: userId(),
+    date: text("date").notNull(),
+    type: text("type", { enum: ROUND_TYPES }).notNull(),
+    partner: text("partner").notNull().default(""),
+    rating: integer("rating").notNull(),
+    feedback: text("feedback").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [index("mock_interviews_user_date_idx").on(t.userId, t.date)],
+);
