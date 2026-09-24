@@ -101,6 +101,10 @@ test.describe("signed in", () => {
     await expect(page.getByRole("link", { name: "Valid Anagram" })).toHaveCount(0);
     await page.reload();
     await expect(filterChip).toHaveAttribute("aria-pressed", "true");
+    // The active topic is also preselected for the next quick-added problem.
+    await expect(
+      page.getByRole("group", { name: "Patterns" }).getByRole("button", { name: "Two Pointers" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await filterChip.click();
     await expect(page).not.toHaveURL(/pattern=/);
     await expect(page.getByRole("link", { name: "Valid Anagram" })).toBeVisible();

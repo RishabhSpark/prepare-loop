@@ -16,9 +16,12 @@ import { createProblemAction } from "./actions";
 export function QuickAdd({
   patterns,
   autoFocus,
+  activePatternId,
 }: {
   patterns: PatternOption[];
   autoFocus: boolean;
+  /** The pattern the list is filtered by, if any; new problems start tagged with it. */
+  activePatternId?: string;
 }) {
   const { state, pending, onSubmit, formRef } = useFormAction(createProblemAction);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -82,7 +85,11 @@ export function QuickAdd({
           </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-muted-foreground text-xs">Patterns for the new problem</span>
-            <PatternPicker patterns={patterns} />
+            <PatternPicker
+              key={activePatternId ?? ""}
+              patterns={patterns}
+              defaultSelected={activePatternId ? [activePatternId] : []}
+            />
           </div>
           <FormMessage state={state} />
         </form>
