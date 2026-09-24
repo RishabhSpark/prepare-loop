@@ -1,6 +1,6 @@
 # Offer Loop CLI and agent skill: design and plan
 
-Status: **draft for approval**. Nothing here is built yet.
+Status: **approved** (see section 10 for the decisions).
 
 ## 1. Goal
 
@@ -278,7 +278,7 @@ A token acts for exactly one user, and nothing a client sends can change which u
 | --- | --- |
 | `applications list [--stage --company]` | List applications |
 | `applications show <app>` | An application with its history |
-| `applications add <company> <role> [--source --applied --url --notes]` | Add an application; creates the company if it's new (asks first) |
+| `applications add <company> <role> [--source --applied --url --notes]` | Add an application; creates the company if it's new |
 | `applications update` | Edit an application |
 | `applications move <app> <stage>` | Move an application to another stage |
 | `applications follow-up <app> --on <date> \| --done` | Set or clear a follow-up |
@@ -318,7 +318,7 @@ A token acts for exactly one user, and nothing a client sends can change which u
 | --- | --- |
 | `settings show` / `settings set <key> <value>` | View or change settings |
 | `backup export [file]` | Save a backup |
-| `backup import <file> --replace-all` | Destructive: always confirms |
+| `backup import <file> --replace-all` | Destructive: needs `--yes` (or an interactive yes) |
 | `skill install [--project]` | Install the skill (section 5) |
 | `completion bash\|zsh\|fish` | Shell completion |
 
@@ -409,10 +409,10 @@ than the CLI.
   learn the date, time zone and state.
 - **Resolve before writing:** look names up first (`search`, `list --json`), and ask the user
   to disambiguate instead of guessing.
-- **Act on clear requests:** add, log, update and move directly when the request is clear,
-  then report exactly what changed (ids, new stage, next review date).
-- **Always confirm first** for deletes, `backup import`, bulk imports and anything that
-  touches more than 3 records. Show what will happen, then pass `--yes`.
+- **Act without asking:** add, log, update, move, delete and import directly (passing `--yes`
+  where the CLI needs it), then report exactly what changed (ids, new stage, next review
+  date). Ask only when you genuinely can't decide: an ambiguous name, missing required
+  information, or conflicting instructions.
 - **Never** print or ask for tokens, edit `~/.config/offer-loop`, or call the API directly.
   Only the CLI.
 - **Auth errors (exit 4):** run `offerloop login`, show the user the URL and code, and wait.
@@ -425,7 +425,7 @@ than the CLI.
 | --- | --- |
 | "What should I do today?" | `today` → summarises the plan, due revisions, follow-ups and interviews; flags the pace warning |
 | "Log two sum, solved it clean in 25" | `search` → `attempt <id> clean --minutes 25` → reports the next review date and whether the plan task was ticked |
-| "Add Stripe backend role, referral from Priya, applied today" | `search` (creates Stripe after asking if new) → `applications add` → offers to add Priya as a contact |
+| "Add Stripe backend role, referral from Priya, applied today" | `search` (creates Stripe if new) → `applications add` → offers to add Priya as a contact |
 | "Stripe onsite Friday, prep me" | `interviews add` (if missing) → `interviews show` → patterns to revise, due problems in those patterns, stories linked or suggested by tag, checklist items |
 | "Turn this into a STAR story: …" | Drafts the four fields, shows them, then `stories add` with tags |
 | "Which companies went quiet?" | `applications list --json` → stale applications and due follow-ups |
@@ -507,21 +507,32 @@ once you approve this plan.
 - Multiple accounts per token.
 - Webhooks.
 
-## 10. Open decisions
+## 10. Decisions
 
-1. **Where does the app run while you chat?**
-   - Laptop only: the default URL is `http://localhost:3000`, and it works with Claude Code
-     on the same machine.
-   - A cloud Claude Code session can't reach your laptop's localhost. That needs a deployed
-     instance or a tunnel.
-2. **Token lifetime:** 90 days, renewed by `login` (recommended), or no expiry.
-3. **How much the agent does without asking:** the recommendation is in section 5 (just do
-   single creates, logs and moves; always confirm deletes, imports and restores), or confirm
-   every write.
-4. **Your own system design questions:** add a small table, UI and CLI in phase 4, or keep
-   the fixed question bank.
-5. **npm package name:** `offerloop` (recommended; free today, matches the command). Unscoped
-   names can be claimed by anyone before we publish; a scope such as `@<your-npm-user>/offerloop`
-   avoids that but needs your npm username.
-6. **Optional workflows:** `delete-merged-branch.yml` and `docker-image.yml`. Yes or no to
-   each.
+Approved on 2026-09-24.
+
+1. **Where the app runs:**
+   - Your laptop during development (`http://localhost:3000`), a deployed instance in
+     production.
+   - The CLI has **profiles** for this: `offerloop login --profile dev` (the default URL is
+     localhost) and `offerloop login --profile prod --url https://…`.
+   - `--profile` or `OFFERLOOP_PROFILE` picks one per command, and
+     `offerloop profile use prod` sets the default.
+2. **Tokens:** 90 days, renewed by `login`.
+3. **Agent autonomy:** the agent does everything without asking, including updates, deletes
+   and imports, and passes `--yes` itself. It asks only when it genuinely can't decide:
+   - an ambiguous name
+   - missing required information
+   - conflicting instructions
+
+   The server still requires `confirm: true` for destructive operations, so nothing is
+   deleted by accident, only on purpose.
+4. **System design questions:** both.
+   - The fixed question bank stays.
+   - You can also add your own questions (new `sd_questions` table in both databases, with UI
+     in the Question bank tab and CLI `questions add | update | delete`).
+   - Practice counts work for both.
+   - Custom questions are included in backups.
+5. **npm package:** `offerloop`.
+6. **Workflows:** all of section 8, including `delete-merged-branch.yml` and
+   `docker-image.yml`.
