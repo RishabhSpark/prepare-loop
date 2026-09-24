@@ -6,6 +6,10 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
 export const PROBLEM_STATUSES = ["backlog", "in_progress", "revising", "mastered"] as const;
 export type ProblemStatus = (typeof PROBLEM_STATUSES)[number];
 
+/** Who can see a problem list: only its owner, or every signed-in user. */
+export const LIST_VISIBILITIES = ["private", "public"] as const;
+export type ListVisibility = (typeof LIST_VISIBILITIES)[number];
+
 export const ATTEMPT_RESULTS = ["failed", "hints", "clean"] as const;
 export type AttemptResult = (typeof ATTEMPT_RESULTS)[number];
 
