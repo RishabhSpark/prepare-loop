@@ -1,0 +1,90 @@
+import { expect, test, type Page } from "@playwright/test";
+import { E2E_SESSION_TOKEN } from "./global-setup";
+
+/** Every signed-in page, including tabs. */
+const PAGES = [
+  "/",
+  "/dsa",
+  "/revision",
+  "/system-design",
+  "/system-design?tab=practice",
+  "/applications",
+  "/applications?tab=table",
+  "/applications?tab=companies",
+  "/applications?tab=contacts",
+  "/interviews",
+  "/stories",
+  "/mocks",
+  "/offers",
+  "/inbox",
+  "/dashboard",
+  "/weekly-review",
+  "/settings",
+];
+
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  return errors;
+}
+
+test("sign-in page renders for visitors", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/signin/);
+  await expect(page.getByText("Offer Loop")).toBeVisible();
+});
+
+test.describe("signed in", () => {
+  test.beforeEach(async ({ context, baseURL }) => {
+    await context.addCookies([
+      { name: "authjs.session-token", value: E2E_SESSION_TOKEN, url: baseURL! },
+    ]);
+  });
+
+  test("onboarding, then every page loads without errors", async ({ page }) => {
+    const errors = collectErrors(page);
+
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/onboarding/);
+    await page.getByLabel("New problems per day").fill("2");
+    for (let day = 0; day < 7; day++)
+      await page.locator(`#hours-${day}`).fill(day === 0 ? "0" : "2");
+    await page.getByRole("button", { name: "Start" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+
+    for (const path of PAGES) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBeLessThan(500);
+      await expect(page.locator("main"), path).toBeVisible();
+      await expect(page.getByText("Something went wrong"), path).toHaveCount(0);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("core flow: add a pattern and a problem, log an attempt", async ({ page }) => {
+    const errors = collectErrors(page);
+
+    await page.goto("/settings");
+    await page.getByLabel("New pattern name").fill("Two Pointers");
+    await page.getByLabel("New pattern name").press("Enter");
+    await expect(page.locator("#patterns li input").first()).toHaveValue("Two Pointers");
+
+    await page.goto("/dsa");
+    await page.getByLabel("Title", { exact: true }).fill("Two Sum");
+    await page
+      .getByRole("group", { name: "Patterns" })
+      .getByRole("button", { name: "Two Pointers" })
+      .click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("link", { name: "Two Sum" }).click();
+
+    await page.locator("label[for=log-result-clean]").click();
+    await page.getByRole("button", { name: "Log attempt" }).click();
+    await expect(page.getByText(/Next review on/)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

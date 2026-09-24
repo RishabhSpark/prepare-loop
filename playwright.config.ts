@@ -1,0 +1,39 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = Number(process.env.E2E_PORT ?? 3210);
+export const E2E_DATABASE = "e2e.db";
+
+/**
+ * Browser smoke test: runs the production build against a throwaway SQLite file with a
+ * test user signed in directly through the database (no OAuth provider needed).
+ */
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  expect: { timeout: 15_000 },
+  timeout: 120_000,
+  reporter: process.env.CI ? [["github"], ["list"]] : "list",
+  globalSetup: "./e2e/global-setup.ts",
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: "retain-on-failure",
+    ...devices["Desktop Chrome"],
+    // Lets a pre-installed Chromium be used locally instead of downloading one.
+    launchOptions: process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {},
+  },
+  webServer: {
+    command: `npx next start -p ${PORT}`,
+    url: `http://localhost:${PORT}/signin`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: {
+      DATABASE_URL: E2E_DATABASE,
+      AUTH_SECRET: "e2e-only-secret-not-used-anywhere-else-000000",
+      AUTH_URL: `http://localhost:${PORT}`,
+      AUTH_TRUST_HOST: "true",
+    },
+  },
+});
