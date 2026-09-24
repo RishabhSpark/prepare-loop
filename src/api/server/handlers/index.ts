@@ -1,9 +1,17 @@
 import "server-only";
 import type { OperationName } from "@/api/contract";
 import { coreHandlers } from "./core";
+import { dsaReadHandlers } from "./dsa";
+import { insightReadHandlers } from "./insight";
+import { jobsReadHandlers } from "./jobs";
+import { sdReadHandlers } from "./sd";
 import type { HandlerMap } from "./types";
 
 /** Every operation in the contract has exactly one handler (checked by the type below). */
 export const HANDLERS = {
   ...coreHandlers,
+  ...dsaReadHandlers,
+  ...sdReadHandlers,
+  ...jobsReadHandlers,
+  ...insightReadHandlers,
 } satisfies HandlerMap<OperationName>;

@@ -11,6 +11,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Postgres tests (PGlite) migrate a fresh database per file, which can take a few seconds.
+    testTimeout: 20_000,
+    hookTimeout: 30_000,
     include: ["src/**/*.test.ts", "cli/src/**/*.test.ts"],
   },
 });
