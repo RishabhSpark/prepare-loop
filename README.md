@@ -1,3 +1,140 @@
 # Offer Loop
 
-Interview prep and job search tracker. See `docs/` for the vision and plan.
+A personal web app for interview season. It tracks your DSA and system design prep,
+schedules revisions, plans each day and manages your job applications. Nothing is
+preloaded: you add your own problems, patterns and companies, and the app organises them.
+It is multi-user: each person signs in with Google or GitHub and sees only their own data.
+
+See [`docs/vision.md`](docs/vision.md), [`docs/plan.md`](docs/plan.md) and
+[`docs/schema.md`](docs/schema.md) for the vision, the phased plan and the data model.
+
+## Status
+
+| Phase | Scope                                                                    | State |
+| ----- | ------------------------------------------------------------------------ | ----- |
+| 1     | Setup, schema, login, onboarding, settings, patterns, DSA problem CRUD   | Done  |
+| 2     | Attempts, timer, spaced-repetition scheduling, revision queue            | —     |
+| 3     | System design concepts and practice log                                  | —     |
+| 4     | Companies, applications kanban, contacts, follow-ups, interviews         | —     |
+| 5     | Daily planner, Today page, dashboard, weekly review                      | —     |
+| 6     | Stories, mocks, offers, JSON export/import                               | —     |
+| 7     | Gmail sync (read-only, suggestions only)                                 | —     |
+| 8     | Polish                                                                   | —     |
+
+## Tech stack
+
+Next.js 16 (App Router) with TypeScript (strict mode), Tailwind CSS 4 and shadcn/ui
+components, SQLite via better-sqlite3 and Drizzle ORM, Auth.js (next-auth v5) for
+Google/GitHub OAuth, and Vitest for tests.
+
+## Setup
+
+Requirements: Node.js 20.9+ (22 recommended) and npm.
+
+```bash
+npm install
+cp .env.example .env.local   # then fill in the values, see below
+npm run db:migrate           # creates the SQLite file and tables
+npm run dev                  # http://localhost:3000
+```
+
+On first sign-in you are asked for your time zone, target date, hours available on each
+day of the week and daily new-problem goal. Everything can be changed later in
+**Settings**, which is also where you manage your patterns.
+
+### Environment variables
+
+All secrets live in `.env.local`, which is git-ignored. Never commit it.
+
+| Variable             | Required          | Description                                                                                  |
+| -------------------- | ----------------- | -------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`       | no                | Path to the SQLite file. Defaults to `offer-loop.db` in the project root.                    |
+| `AUTH_SECRET`        | yes               | Random secret for signing sessions: `npx auth secret` or `openssl rand -base64 32`.          |
+| `AUTH_GOOGLE_ID`     | one provider min. | Google OAuth client ID.                                                                      |
+| `AUTH_GOOGLE_SECRET` | with the ID       | Google OAuth client secret.                                                                  |
+| `AUTH_GITHUB_ID`     | one provider min. | GitHub OAuth app client ID.                                                                  |
+| `AUTH_GITHUB_SECRET` | with the ID       | GitHub OAuth app client secret.                                                              |
+
+The sign-in page only shows providers whose ID and secret are both set.
+
+When deploying somewhere other than `localhost`, also set `AUTH_URL` to your site's URL
+(e.g. `https://offers.example.com`) and use that origin in the callback URLs below.
+
+### Creating OAuth credentials for login
+
+**Google**
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/) and create (or pick)
+   a project.
+2. Go to **APIs & Services → OAuth consent screen**. Choose _External_, fill in the app
+   name and your email, and add yourself as a test user while the app is in testing mode.
+   Login only needs the default `openid`, `email` and `profile` scopes.
+3. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**. Pick
+   _Web application_ and add this authorised redirect URI:
+   `http://localhost:3000/api/auth/callback/google`
+4. Copy the client ID and secret into `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
+
+**GitHub**
+
+1. Go to **GitHub → Settings → Developer settings → OAuth Apps → New OAuth App**.
+2. Set the homepage URL to `http://localhost:3000` and the authorisation callback URL to
+   `http://localhost:3000/api/auth/callback/github`.
+3. Generate a client secret, then copy the client ID and secret into `AUTH_GITHUB_ID` and
+   `AUTH_GITHUB_SECRET`.
+
+If the same email address is used with both providers, sign in with whichever you used
+first. Accounts are not linked automatically.
+
+## Scripts
+
+| Command                | What it does                                              |
+| ---------------------- | --------------------------------------------------------- |
+| `npm run dev`          | Start the dev server                                      |
+| `npm run build`        | Production build                                          |
+| `npm start`            | Run the production build                                  |
+| `npm run lint`         | ESLint                                                    |
+| `npm run typecheck`    | Generate Next.js route types, then run `tsc --noEmit`     |
+| `npm test`             | Run the Vitest suite once                                 |
+| `npm run test:watch`   | Vitest in watch mode                                      |
+| `npm run format`       | Format with Prettier (`format:check` to verify only)      |
+| `npm run db:generate`  | Generate a new SQL migration after editing the schema     |
+| `npm run db:migrate`   | Apply pending migrations to `DATABASE_URL`                |
+| `npm run db:studio`    | Browse the database with Drizzle Studio                   |
+
+## Tests
+
+```bash
+npm test
+```
+
+- **Business logic** (`src/core`) is made of pure functions. Anything that depends on the
+  date takes `today` as a `YYYY-MM-DD` argument, so tests never depend on the clock.
+- **Database code** (`src/db/repos`) is tested against a fresh in-memory SQLite database
+  built from the real migrations (`openTestDb()`). That includes checks that one user can
+  never read or change another user's data.
+
+## Project layout
+
+```
+src/
+  core/        Pure business logic (dates, settings; later scheduling, planning, stats)
+  db/          Drizzle schema, database client, repositories (all scoped by user id)
+  app/         Routes. (app)/ holds signed-in pages; server actions live next to them
+  components/  UI: shadcn/ui primitives in ui/, app shell in shell/, feature components
+  hooks/       Client hooks (form actions, hotkeys)
+  lib/         Session helper, form parsing, small utilities
+drizzle/       Generated SQL migrations (committed)
+docs/          Vision, plan, schema
+```
+
+Server code learns who the user is only through `requireUserId()` in
+`src/lib/session.ts`, and every repository function takes that user id.
+
+## Keyboard shortcuts
+
+| Keys             | Where                | Action                     |
+| ---------------- | -------------------- | -------------------------- |
+| `⌘K` / `Ctrl+K`  | anywhere             | Command palette            |
+| `N`              | DSA                  | Focus the quick-add title  |
+| `/`              | DSA                  | Focus search               |
+| `Alt+↑` / `Alt+↓`| Settings → Patterns  | Move the focused pattern   |

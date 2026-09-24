@@ -1,0 +1,179 @@
+import { sql } from "drizzle-orm";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+import type { AdapterAccountType } from "next-auth/adapters";
+import type { TaskDurations } from "@/core/settings";
+
+const id = () =>
+  text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+
+const timestamps = {
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date())
+    .$onUpdateFn(() => new Date()),
+};
+
+// ---------------------------------------------------------------------------
+// Auth (shape required by @auth/drizzle-adapter)
+// ---------------------------------------------------------------------------
+
+export const users = sqliteTable("users", {
+  id: id(),
+  name: text("name"),
+  email: text("email").unique(),
+  emailVerified: integer("email_verified", { mode: "timestamp_ms" }),
+  image: text("image"),
+});
+
+export const accounts = sqliteTable(
+  "accounts",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").$type<AdapterAccountType>().notNull(),
+    provider: text("provider").notNull(),
+    providerAccountId: text("provider_account_id").notNull(),
+    refresh_token: text("refresh_token"),
+    access_token: text("access_token"),
+    expires_at: integer("expires_at"),
+    token_type: text("token_type"),
+    scope: text("scope"),
+    id_token: text("id_token"),
+    session_state: text("session_state"),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.providerAccountId] })],
+);
+
+export const sessions = sqliteTable("sessions", {
+  sessionToken: text("session_token").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expires: integer("expires", { mode: "timestamp_ms" }).notNull(),
+});
+
+export const verificationTokens = sqliteTable(
+  "verification_tokens",
+  {
+    identifier: text("identifier").notNull(),
+    token: text("token").notNull(),
+    expires: integer("expires", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.identifier, t.token] })],
+);
+
+const userId = () =>
+  text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" });
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+
+export const userSettings = sqliteTable("user_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  timeZone: text("time_zone").notNull(),
+  targetDate: text("target_date"),
+  minutesByWeekday: text("minutes_by_weekday", { mode: "json" }).$type<number[]>().notNull(),
+  dailyNewProblemGoal: integer("daily_new_problem_goal").notNull(),
+  revisionLadder: text("revision_ladder", { mode: "json" }).$type<number[]>().notNull(),
+  hintsIntervalDays: integer("hints_interval_days").notNull(),
+  failedIntervalDays: integer("failed_interval_days").notNull(),
+  masteryCleanStreak: integer("mastery_clean_streak").notNull(),
+  masteryMinIntervalDays: integer("mastery_min_interval_days").notNull(),
+  masteredMaintenanceDays: integer("mastered_maintenance_days"),
+  taskDurations: text("task_durations", { mode: "json" }).$type<TaskDurations>().notNull(),
+  interviewPrepWindowDays: integer("interview_prep_window_days").notNull(),
+  sdGapDays: integer("sd_gap_days").notNull(),
+  gmailLookbackDays: integer("gmail_lookback_days").notNull(),
+  ...timestamps,
+});
+
+// ---------------------------------------------------------------------------
+// DSA
+// ---------------------------------------------------------------------------
+
+export const PATTERN_STUDY_STATUSES = ["not_started", "studying", "comfortable"] as const;
+export type PatternStudyStatus = (typeof PATTERN_STUDY_STATUSES)[number];
+
+export const patterns = sqliteTable(
+  "patterns",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    studyStatus: text("study_status", { enum: PATTERN_STUDY_STATUSES })
+      .notNull()
+      .default("not_started"),
+    notes: text("notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("patterns_user_name_uq").on(t.userId, sql`lower(${t.name})`),
+    index("patterns_user_order_idx").on(t.userId, t.sortOrder),
+  ],
+);
+
+export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
+export const PROBLEM_STATUSES = ["backlog", "in_progress", "revising", "mastered"] as const;
+export type ProblemStatus = (typeof PROBLEM_STATUSES)[number];
+
+export const problems = sqliteTable(
+  "problems",
+  {
+    id: id(),
+    userId: userId(),
+    title: text("title").notNull(),
+    url: text("url"),
+    difficulty: text("difficulty", { enum: DIFFICULTIES }).notNull(),
+    status: text("status", { enum: PROBLEM_STATUSES }).notNull().default("backlog"),
+    keyIdeaNotes: text("key_idea_notes").notNull().default(""),
+    // Revision schedule (maintained by src/core scheduling logic from Phase 2).
+    nextReviewDate: text("next_review_date"),
+    intervalStep: integer("interval_step").notNull().default(-1),
+    consecutiveClean: integer("consecutive_clean").notNull().default(0),
+    lastIntervalDays: integer("last_interval_days"),
+    masteredAt: text("mastered_at"),
+    backlogPriority: integer("backlog_priority").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    index("problems_user_status_review_idx").on(t.userId, t.status, t.nextReviewDate),
+    index("problems_user_created_idx").on(t.userId, t.createdAt),
+  ],
+);
+
+export const problemPatterns = sqliteTable(
+  "problem_patterns",
+  {
+    problemId: text("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    patternId: text("pattern_id")
+      .notNull()
+      .references(() => patterns.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.problemId, t.patternId] }),
+    index("problem_patterns_pattern_idx").on(t.patternId),
+  ],
+);
