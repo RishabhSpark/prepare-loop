@@ -1,4 +1,5 @@
 import { BarList, ColumnChart } from "@/components/charts";
+import { FollowedListsStrip } from "@/components/lists/followed-lists";
 import { PageHeader } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +17,7 @@ import {
 import { getDb } from "@/db/client";
 import { listAllAttempts } from "@/db/repos/attempts";
 import { stageHistories } from "@/db/repos/applications";
+import { followedLists } from "@/db/repos/lists";
 import { listPatterns } from "@/db/repos/patterns";
 import { activeDates, listPlanItems } from "@/db/repos/plans";
 import { listProblems } from "@/db/repos/problems";
@@ -57,6 +59,7 @@ export default async function DashboardPage() {
   const days = Array.from({ length: DAYS }, (_, i) => addDays(today, i - DAYS + 1));
   const time = plannedVsActual(await listPlanItems(db, userId, days[0]!, today), days);
   const mastered = problems.filter((p) => p.status === "mastered").length;
+  const following = await followedLists(db, userId);
 
   return (
     <>
@@ -80,6 +83,7 @@ export default async function DashboardPage() {
         />
       </div>
 
+      <FollowedListsStrip lists={following} hideWhenEmpty className="mb-6" />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>

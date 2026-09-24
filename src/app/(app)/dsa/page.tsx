@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DifficultyBadge, StatusBadge } from "@/components/dsa/badges";
+import { FollowedListsStrip } from "@/components/lists/followed-lists";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -20,7 +21,6 @@ import { todayFor } from "@/core/dates";
 import { problemFiltersFromSearchParams } from "@/lib/problem-form";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
-import { FollowedListsStrip } from "./followed-lists";
 import { ProblemFilters } from "./filters";
 import { QuickAdd } from "./quick-add";
 
