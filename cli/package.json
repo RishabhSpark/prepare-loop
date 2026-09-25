@@ -1,6 +1,6 @@
 {
   "name": "offerloop",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Command-line interface and agent skill for Offer Loop, the interview prep and job-search tracker",
   "keywords": [
     "interview-prep",
