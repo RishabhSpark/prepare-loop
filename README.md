@@ -122,6 +122,9 @@ When deployed, use your real origin in these callback URLs and set `AUTH_URL`. I
 email address is used with both providers, sign in with whichever you used first; accounts
 aren't linked automatically.
 
+Both providers always show their account chooser, so you pick which Google or GitHub
+account to sign in with (and which inbox to connect for email sync).
+
 ### Email sync (Gmail, read-only)
 
 The **Email inbox** page can read your job-related email and *suggest* pipeline updates,
@@ -443,6 +446,15 @@ callback URLs, and back up the database file (or use **Settings → Backup**).
   with the other provider; use that one.
 - **OAuth "redirect_uri_mismatch"**: the callback URL registered with Google/GitHub must
   match exactly, including the port.
+- **Sign-in fails after choosing an account**: the sign-in page says why. The full error is
+  printed in the server's terminal as `[auth][error]`. The usual causes:
+  - _"Sign-in started and finished on different addresses"_: open the app at the same
+    address every time (`localhost` and `127.0.0.1` count as different sites), and set
+    `AUTH_URL` to it.
+  - _"rejected this app's client ID or secret"_: copy `AUTH_GOOGLE_ID` and
+    `AUTH_GOOGLE_SECRET` (or the GitHub pair) again from the provider, then restart the
+    app. Also check the OAuth consent screen lists you as a test user.
+  - _"clock is out of sync"_: sync the system clock (common on WSL and VMs after sleep).
 - **A "no such table" error after pulling new code while the dev server was running**:
   restart the dev server. Migrations are applied when the database is first opened.
 - **Email sync says access expired**: Google expires refresh tokens after 7 days for apps

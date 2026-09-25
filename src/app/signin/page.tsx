@@ -3,6 +3,7 @@ import { auth, configuredProviders, signIn } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { safeNextPath } from "@/lib/safe-next";
+import { SIGN_IN_PROBLEMS, isSignInProblem } from "@/lib/sign-in-problem";
 
 export const metadata = { title: "Sign in" };
 
@@ -13,12 +14,17 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 export default async function SignInPage(props: PageProps<"/signin">) {
-  const { error, next } = await props.searchParams;
+  const { error, reason, next } = await props.searchParams;
   const redirectTo = safeNextPath(next);
   const session = await auth();
   if (session?.user) redirect(redirectTo);
 
   const errorKey = typeof error === "string" ? error : undefined;
+  const errorMessage = errorKey
+    ? isSignInProblem(reason)
+      ? SIGN_IN_PROBLEMS[reason]
+      : (ERROR_MESSAGES[errorKey] ?? "Sign-in failed. Please try again.")
+    : undefined;
   const providers = configuredProviders();
 
   return (
@@ -29,9 +35,9 @@ export default async function SignInPage(props: PageProps<"/signin">) {
           <CardDescription>Sign in to track your interview prep and job search.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          {errorKey && (
+          {errorMessage && (
             <p role="alert" className="text-destructive text-sm">
-              {ERROR_MESSAGES[errorKey] ?? "Sign-in failed. Please try again."}
+              {errorMessage}
             </p>
           )}
           {providers.length === 0 && (

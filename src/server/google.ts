@@ -34,7 +34,8 @@ export function gmailConsentUrl(client: GoogleClient, redirectUri: string, state
     response_type: "code",
     scope: GMAIL_SCOPE,
     access_type: "offline",
-    prompt: "consent",
+    // Let the user pick which inbox to connect, and always get a refresh token.
+    prompt: "consent select_account",
     include_granted_scopes: "false",
     state,
   });
