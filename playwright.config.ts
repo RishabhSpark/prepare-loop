@@ -39,6 +39,12 @@ export default defineConfig({
       AUTH_SECRET: "e2e-only-secret-not-used-anywhere-else-000000",
       AUTH_URL: `http://localhost:${PORT}`,
       AUTH_TRUST_HOST: "true",
+      // Fake OAuth clients: enough to render the buttons and start sign-in, which the
+      // sign-in tests stop at the provider's door.
+      AUTH_GOOGLE_ID: "e2e-google-client.apps.googleusercontent.com",
+      AUTH_GOOGLE_SECRET: "e2e-google-secret",
+      AUTH_GITHUB_ID: "e2e-github-client",
+      AUTH_GITHUB_SECRET: "e2e-github-secret",
     },
   },
 });
