@@ -46,6 +46,15 @@ lists never create duplicates, and problems I added by hand still count toward a
   at other users' lists. Restoring a backup replaces my lists with new ids, so anyone who
   followed them loses the follow.
 
+## Progress everywhere
+
+- `/dsa` can be filtered by any built-in, owned or followed list (`?list=<id>`; older
+  `?list=blind75` links still work), and each topic chip shows solved/total, e.g. "Trees 4/15".
+- Today and Dashboard show a "Your lists" card with progress for every followed list.
+- The daily planner still works weakest pattern first, but within a pattern it picks backlog
+  problems by manual priority, then position in followed lists (earliest-followed list
+  first), then age (`backlogRanks` in `src/core/lists.ts`).
+
 ## Roadmap
 
 Tracked in the lists epic (issue 82): Phase 9 (foundation), Phase 10 (create and publish

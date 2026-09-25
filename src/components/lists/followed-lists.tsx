@@ -3,11 +3,22 @@ import Link from "next/link";
 import { ListProgressBar } from "@/components/lists/list-progress";
 import { Card, CardContent } from "@/components/ui/card";
 import type { FollowedList } from "@/db/repos/lists";
+import { cn } from "@/lib/utils";
 
 /** Progress on the lists I follow, or a pointer to Lists when I follow none. */
-export function FollowedListsStrip({ lists }: { lists: FollowedList[] }) {
+export function FollowedListsStrip({
+  lists,
+  hideWhenEmpty = false,
+  className,
+}: {
+  lists: FollowedList[];
+  /** Render nothing (instead of a pointer to Lists) when no list is followed. */
+  hideWhenEmpty?: boolean;
+  className?: string;
+}) {
+  if (hideWhenEmpty && lists.length === 0) return null;
   return (
-    <Card className="py-4">
+    <Card className={cn("py-4", className)}>
       <CardContent className="flex flex-col gap-3 px-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-medium">Your lists</p>

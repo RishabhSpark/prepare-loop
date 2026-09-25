@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { listProgress, questionIndex, type ListProgress, type MatchedItem } from "@/core/lists";
 import { DSA_LISTS, dsaListRows, leetcodeUrl } from "@/presets/dsa";
@@ -355,13 +355,18 @@ export async function addListItemToBank(
   });
 }
 
-/** Ids of the user's problems that appear in a list they can see (for filtering the bank). */
+/**
+ * Ids of the user's problems that appear in a list they can see (for filtering the bank).
+ * `listId` may also be a built-in list's key ("blind75"), so older links keep working.
+ */
 export async function problemIdsInList(db: Db, userId: string, listId: string): Promise<string[]> {
   const list = (
     await db
       .select({ id: problemLists.id })
       .from(problemLists)
-      .where(and(eq(problemLists.id, listId), visibleTo(userId)))
+      .where(
+        and(or(eq(problemLists.id, listId), eq(problemLists.systemKey, listId)), visibleTo(userId)),
+      )
   )[0];
   if (!list) return [];
   const { items } = listProgress(await itemsOf(db, [list.id]), await myProblems(db, userId));
@@ -613,4 +618,44 @@ export async function copyList(db: Db, userId: string, listId: string): Promise<
     }
     return copy;
   });
+}
+
+/** Lists worth filtering my bank by: built-in, mine and followed ones, without repeats. */
+export async function filterableLists(
+  db: Db,
+  userId: string,
+): Promise<{ id: string; title: string; systemKey: string | null }[]> {
+  const follows = db
+    .select({ id: listFollows.listId })
+    .from(listFollows)
+    .where(eq(listFollows.userId, userId));
+  return await db
+    .select({ id: problemLists.id, title: problemLists.title, systemKey: problemLists.systemKey })
+    .from(problemLists)
+    .where(
+      and(
+        visibleTo(userId),
+        or(
+          isNotNull(problemLists.systemKey),
+          eq(problemLists.userId, userId),
+          inArray(problemLists.id, follows),
+        ),
+      ),
+    )
+    .orderBy(asc(problemLists.createdAt));
+}
+
+/** The questions of each list the user follows (and can see), earliest-followed list first. */
+export async function followedListQuestions(db: Db, userId: string): Promise<ListItem[][]> {
+  const follows = await db
+    .select({ listId: listFollows.listId })
+    .from(listFollows)
+    .innerJoin(problemLists, eq(problemLists.id, listFollows.listId))
+    .where(and(eq(listFollows.userId, userId), visibleTo(userId)))
+    .orderBy(asc(listFollows.createdAt));
+  const items = await itemsOf(
+    db,
+    follows.map((f) => f.listId),
+  );
+  return follows.map((f) => items.filter((i) => i.listId === f.listId));
 }

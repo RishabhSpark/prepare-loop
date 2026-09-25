@@ -11,6 +11,7 @@ import {
   copyList,
   createList,
   deleteList,
+  filterableLists,
   moveListItem,
   myLists,
   removeListItem,
@@ -162,13 +163,42 @@ describe("problem lists", () => {
     expect((await followList(db, alice, blind75)).added).toBe(0);
   });
 
-  it("filters my bank by a built-in list (static ?list= filter)", async () => {
+  it("filters my bank by a built-in list key or id", async () => {
     await followList(db, alice, blind75);
     await followList(db, alice, neetcode150);
     await createProblem(db, alice, { title: "My own problem", url: "", difficulty: "easy" });
     expect(await listProblems(db, alice, {})).toHaveLength(151);
     expect(await listProblems(db, alice, { listId: "blind75" })).toHaveLength(75);
     expect(await listProblems(db, alice, { listId: "neetcode150" })).toHaveLength(150);
+    expect(await listProblems(db, alice, { listId: blind75 })).toHaveLength(75);
+    expect(await listProblems(db, alice, { listId: "nope" })).toEqual([]);
+  });
+
+  it("filters my bank by my own list, and offers only relevant lists", async () => {
+    const mine = await createList(db, alice, { title: "Mine" });
+    await addListItem(db, alice, mine.id, {
+      title: "Two Sum",
+      url: "",
+      difficulty: "easy",
+    });
+    await createProblem(db, alice, { title: "two sum", url: "", difficulty: "easy" });
+    await createProblem(db, alice, { title: "Other", url: "", difficulty: "easy" });
+    expect((await listProblems(db, alice, { listId: mine.id })).map((p) => p.title)).toEqual([
+      "two sum",
+    ]);
+    // Bob can't filter by Alice's private list.
+    expect(await listProblems(db, bob, { listId: mine.id })).toEqual([]);
+
+    const pub = await createList(db, bob, { title: "Bob's public", visibility: "public" });
+    const unfollowed = await createList(db, bob, { title: "Bob's other", visibility: "public" });
+    await followList(db, alice, pub.id);
+    expect((await filterableLists(db, alice)).map((l) => l.title)).toEqual([
+      "NeetCode 150",
+      "Blind 75",
+      "Mine",
+      "Bob's public",
+    ]);
+    expect((await filterableLists(db, alice)).map((l) => l.id)).not.toContain(unfollowed.id);
   });
 
   describe("my own lists", () => {

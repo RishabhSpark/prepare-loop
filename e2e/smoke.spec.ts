@@ -146,6 +146,18 @@ test.describe("signed in", () => {
     await expect(following.getByText("1/75")).toBeVisible();
     await expect(following.getByText("1/150")).toBeVisible();
 
+    // Progress shows on Today, and topics show solved/total on the DSA chips.
+    await page.goto("/");
+    await expect(page.getByText("Your lists")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Blind 75" })).toBeVisible();
+    await page.goto("/dsa");
+    await expect(
+      page
+        .getByRole("group", { name: "Filter by pattern" })
+        .getByRole("button", { name: /Arrays & Hashing.*of \d+ solved/ }),
+    ).toBeVisible();
+    await page.goto("/lists");
+
     // Back to just Blind 75: the list page shows my status per question…
     await following.getByRole("link", { name: "Blind 75" }).click();
     await expect(page.getByRole("heading", { name: "Blind 75" })).toBeVisible();
@@ -156,7 +168,9 @@ test.describe("signed in", () => {
     await page.goto("/dsa?list=blind75");
     await expect(page.getByText(/^75 problems match/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Valid Sudoku", exact: true })).toHaveCount(0);
-    await page.getByLabel("Filter by list").selectOption("neetcode150");
+    await expect(page.getByLabel("Filter by list")).toHaveValue(/.+/);
+    await page.getByLabel("Filter by list").selectOption({ label: "NeetCode 150" });
+    await expect(page).toHaveURL(/list=[0-9a-f-]{36}/);
     await expect(page.getByRole("link", { name: "Valid Sudoku", exact: true })).toBeVisible();
 
     // Unfollowing keeps the problems.

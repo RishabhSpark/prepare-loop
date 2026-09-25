@@ -1,3 +1,4 @@
+import { FollowedListsStrip } from "@/components/lists/followed-lists";
 import { PageHeader } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -5,6 +6,7 @@ import { pace } from "@/core/pace";
 import { daysUntilTarget } from "@/core/settings";
 import { currentStreak } from "@/core/stats";
 import { getDb } from "@/db/client";
+import { followedLists } from "@/db/repos/lists";
 import { activeDates, getOrCreatePlan } from "@/db/repos/plans";
 import { countDue, listProblems } from "@/db/repos/problems";
 import { plannerExtras } from "@/lib/planner-extras";
@@ -35,6 +37,7 @@ export default async function TodayPage() {
   const streak = currentStreak(await activeDates(db, userId), today);
   const daysLeft = daysUntilTarget(settings, today);
   const backlog = (await listProblems(db, userId, { status: "backlog" })).length;
+  const following = await followedLists(db, userId);
   const p = pace({
     backlog,
     targetDate: settings.targetDate,
@@ -89,6 +92,8 @@ export default async function TodayPage() {
             : "At your current goal the backlog won't be cleared."}
         </div>
       )}
+
+      <FollowedListsStrip lists={following} hideWhenEmpty className="mb-6" />
 
       <Card>
         <CardHeader>

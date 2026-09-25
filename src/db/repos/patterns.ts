@@ -1,10 +1,12 @@
 import { and, asc, eq, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../client";
+import { isCompleted } from "@/core/lists";
 import {
   PATTERN_STUDY_STATUSES,
   patterns,
   problemPatterns,
+  problems,
   type PatternStudyStatus,
 } from "../schema";
 import { NotFoundError, ValidationError, isUniqueViolation } from "./errors";
@@ -128,4 +130,26 @@ export async function movePattern(db: Db, userId: string, id: string, delta: num
         .where(and(eq(patterns.id, patternId), eq(patterns.userId, userId)));
     }
   });
+}
+
+export type PatternProgress = { total: number; completed: number };
+
+/** Per pattern: how many of the user's problems it tags, and how many are solved (see core/lists). */
+export async function patternProgress(
+  db: Db,
+  userId: string,
+): Promise<Map<string, PatternProgress>> {
+  const rows = await db
+    .select({ patternId: problemPatterns.patternId, status: problems.status })
+    .from(problemPatterns)
+    .innerJoin(problems, eq(problems.id, problemPatterns.problemId))
+    .where(eq(problems.userId, userId));
+  const out = new Map<string, PatternProgress>();
+  for (const { patternId, status } of rows) {
+    const p = out.get(patternId) ?? { total: 0, completed: 0 };
+    p.total++;
+    if (isCompleted(status)) p.completed++;
+    out.set(patternId, p);
+  }
+  return out;
 }

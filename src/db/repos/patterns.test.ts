@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { openTestDb, type Db } from "../client";
+import { problems } from "../schema";
 import { createUser } from "../test-helpers";
 import { NotFoundError, ValidationError } from "./errors";
+import { createProblem } from "./problems";
 import {
   createPattern,
   deletePattern,
   listPatterns,
+  patternProgress,
   movePattern,
   renamePattern,
   setPatternStudyStatus,
@@ -83,5 +87,28 @@ describe("patterns repository", () => {
     await deletePattern(db, alice, a.id);
     await createPattern(db, alice, "C");
     expect(await names(alice)).toEqual(["B", "C"]);
+  });
+
+  it("counts solved and total problems per pattern", async () => {
+    const tp = await createPattern(db, alice, "Two Pointers");
+    const dp = await createPattern(db, alice, "DP");
+    const a = await createProblem(db, alice, {
+      title: "A",
+      url: "",
+      difficulty: "easy",
+      patternIds: [tp.id],
+    });
+    await createProblem(db, alice, {
+      title: "B",
+      url: "",
+      difficulty: "easy",
+      patternIds: [tp.id, dp.id],
+    });
+    await db.update(problems).set({ status: "revising" }).where(eq(problems.id, a.id));
+    await createProblem(db, bob, { title: "Bob's", url: "", difficulty: "easy" });
+    const progress = await patternProgress(db, alice);
+    expect(progress.get(tp.id)).toEqual({ total: 2, completed: 1 });
+    expect(progress.get(dp.id)).toEqual({ total: 1, completed: 0 });
+    expect(await patternProgress(db, bob)).toEqual(new Map());
   });
 });

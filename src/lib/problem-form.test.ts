@@ -50,7 +50,7 @@ describe("problemFiltersFromSearchParams", () => {
           status: ["backlog", "mastered"],
           q: "",
           review: "soon",
-          list: "neetcode75",
+          list: "",
         },
         "2026-09-24",
       ),

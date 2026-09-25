@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DifficultyBadge, StatusBadge } from "@/components/dsa/badges";
+import { FollowedListsStrip } from "@/components/lists/followed-lists";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -13,14 +14,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getDb } from "@/db/client";
-import { followedLists } from "@/db/repos/lists";
-import { listPatterns } from "@/db/repos/patterns";
+import { filterableLists, followedLists } from "@/db/repos/lists";
+import { listPatterns, patternProgress } from "@/db/repos/patterns";
 import { listProblems } from "@/db/repos/problems";
 import { todayFor } from "@/core/dates";
 import { problemFiltersFromSearchParams } from "@/lib/problem-form";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
-import { FollowedListsStrip } from "./followed-lists";
 import { ProblemFilters } from "./filters";
 import { QuickAdd } from "./quick-add";
 
@@ -33,9 +33,11 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
   const { settings, today } = await loadUserContext(db, userId);
   const timeZone = settings.timeZone;
   const patterns = (await listPatterns(db, userId)).map(({ id, name }) => ({ id, name }));
+  const topicProgress = Object.fromEntries(await patternProgress(db, userId));
   const filters = problemFiltersFromSearchParams(params, today);
   const problems = await listProblems(db, userId, filters);
   const following = await followedLists(db, userId);
+  const lists = await filterableLists(db, userId);
   const filtered = Object.values(filters).some(Boolean);
 
   return (
@@ -49,7 +51,7 @@ export default async function DsaPage(props: PageProps<"/dsa">) {
         />
         <FollowedListsStrip lists={following} />
         <Suspense>
-          <ProblemFilters patterns={patterns} />
+          <ProblemFilters patterns={patterns} lists={lists} progress={topicProgress} />
         </Suspense>
         {problems.length === 0 ? (
           <p className="text-muted-foreground py-8 text-center text-sm">
