@@ -17,3 +17,9 @@ export function monotonicNow(): Date {
   last = Math.max(Date.now(), last + 1);
   return new Date(last);
 }
+
+/** What an API token may do: read only, or read and change data. */
+export const API_TOKEN_ACCESS = ["read", "write"] as const;
+export type ApiTokenAccess = (typeof API_TOKEN_ACCESS)[number];
+
+export const DEVICE_CODE_STATUSES = ["pending", "approved", "denied"] as const;

@@ -1,9 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getDb } from "@/db/client";
-import { createStory, deleteStory, setInterviewStories, updateStory } from "@/db/repos/stories";
-import { toActionState } from "@/lib/action-result";
+import { runAs } from "@/api/server/run";
+import { fromOperation } from "@/lib/action-result";
 import { str, text, type ActionState } from "@/lib/forms";
 import { requireUserId } from "@/lib/session";
 
@@ -14,7 +13,10 @@ function storyFromForm(fd: FormData) {
     task: text(fd, "task"),
     action: text(fd, "action"),
     result: text(fd, "result"),
-    tags: str(fd, "tags").split(","),
+    tags: str(fd, "tags")
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean),
   };
 }
 
@@ -25,12 +27,7 @@ function done(state: ActionState) {
 
 export async function createStoryAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(
-    await toActionState(
-      async () => await createStory(await getDb(), userId, storyFromForm(fd)),
-      "Added.",
-    ),
-  );
+  return done(await fromOperation(() => runAs(userId, "stories.add", storyFromForm(fd)), "Added."));
 }
 
 export async function updateStoryAction(
@@ -40,8 +37,8 @@ export async function updateStoryAction(
 ): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    await toActionState(
-      async () => await updateStory(await getDb(), userId, id, storyFromForm(fd)),
+    await fromOperation(
+      () => runAs(userId, "stories.update", { story: id, ...storyFromForm(fd) }),
       "Saved.",
     ),
   );
@@ -49,7 +46,7 @@ export async function updateStoryAction(
 
 export async function deleteStoryAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(await toActionState(async () => await deleteStory(await getDb(), userId, id)));
+  return done(await fromOperation(() => runAs(userId, "stories.delete", { story: id })));
 }
 
 export async function setInterviewStoriesAction(
@@ -60,8 +57,8 @@ export async function setInterviewStoriesAction(
   const userId = await requireUserId();
   const ids = fd.getAll("storyIds").filter((v): v is string => typeof v === "string");
   return done(
-    await toActionState(
-      async () => await setInterviewStories(await getDb(), userId, interviewId, ids),
+    await fromOperation(
+      () => runAs(userId, "interviews.stories", { interview: interviewId, stories: ids }),
       "Saved.",
     ),
   );

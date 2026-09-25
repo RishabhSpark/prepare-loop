@@ -1,0 +1,94 @@
+name: Release CLI
+
+# release-please keeps a release PR open for the `offerloop` CLI (cli/), with the next
+# version and a changelog from conventional commits. Merging that PR tags
+# offerloop-vX.Y.Z, creates a GitHub Release, and publishes the package to npm.
+#
+# Publishing needs ONE of these (Settings → Secrets and variables → Actions):
+#   - secret NPM_TOKEN: an npm granular access token with publish rights for `offerloop`
+#   - variable NPM_TRUSTED_PUBLISHING=true: after configuring npm "trusted publishing"
+#     for this repository and workflow file (no secret needed)
+# With neither, the publish step is skipped with a notice, so this is safe to merge.
+#
+# Also required once: Settings → Actions → General → "Allow GitHub Actions to create and
+# approve pull requests" (so release-please can open its PR).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-cli
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release PR
+    runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.release.outputs['cli--release_created'] }}
+      tag: ${{ steps.release.outputs['cli--tag_name'] }}
+      version: ${{ steps.release.outputs['cli--version'] }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    name: Publish to npm
+    needs: release-please
+    if: needs.release-please.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - name: Build the CLI
+        run: npm run cli:build
+      - name: CLI tests
+        run: npx vitest run cli
+      - name: Check the package contents
+        run: node scripts/check-cli-package.mjs
+      - name: Decide how to publish
+        id: mode
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TRUSTED: ${{ vars.NPM_TRUSTED_PUBLISHING }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then echo "mode=token" >> "$GITHUB_OUTPUT"
+          elif [ "$TRUSTED" = "true" ]; then echo "mode=trusted" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+            echo "::notice::Not publishing ${{ needs.release-please.outputs.tag }} to npm: add the NPM_TOKEN secret (or set up trusted publishing). The GitHub release was still created."
+          fi
+      - name: Publish with NPM_TOKEN
+        if: steps.mode.outputs.mode == 'token'
+        working-directory: cli
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # Provenance needs a public repository.
+          PROVENANCE: ${{ github.event.repository.private && 'false' || 'true' }}
+        run: |
+          if [ "$PROVENANCE" = "true" ]; then npm publish --access public --provenance
+          else npm publish --access public
+          fi
+      - name: Publish with trusted publishing
+        if: steps.mode.outputs.mode == 'trusted'
+        working-directory: cli
+        run: |
+          npm install --global npm@latest # trusted publishing needs npm 11.5+
+          npm publish --access public

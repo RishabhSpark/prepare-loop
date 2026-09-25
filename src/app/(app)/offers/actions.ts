@@ -1,23 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getDb } from "@/db/client";
-import { createOffer, deleteOffer, updateOffer } from "@/db/repos/offers";
-import { toActionState } from "@/lib/action-result";
+import { runAs } from "@/api/server/run";
+import { fromOperation } from "@/lib/action-result";
 import { num, str, text, type ActionState } from "@/lib/forms";
 import { requireUserId } from "@/lib/session";
 
 function offerFromForm(fd: FormData) {
+  const deadline = str(fd, "deadlineDate");
   return {
-    applicationId: str(fd, "applicationId"),
     currency: str(fd, "currency"),
     base: num(fd, "base") ?? Number.NaN,
     bonus: num(fd, "bonus") ?? 0,
-    equityTotal: num(fd, "equityTotal") ?? 0,
-    equityVestingYears: num(fd, "equityVestingYears") ?? 0,
+    equity: num(fd, "equityTotal") ?? 0,
+    vestingYears: num(fd, "equityVestingYears") ?? 0,
     signOn: num(fd, "signOn") ?? 0,
-    otherNotes: text(fd, "otherNotes"),
-    deadlineDate: str(fd, "deadlineDate"),
+    notes: text(fd, "otherNotes"),
+    deadline,
   };
 }
 
@@ -29,8 +28,12 @@ function done(state: ActionState) {
 export async function createOfferAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    await toActionState(
-      async () => await createOffer(await getDb(), userId, offerFromForm(fd)),
+    await fromOperation(
+      () =>
+        runAs(userId, "offers.add", {
+          application: str(fd, "applicationId"),
+          ...offerFromForm(fd),
+        }),
       "Added.",
     ),
   );
@@ -43,8 +46,8 @@ export async function updateOfferAction(
 ): Promise<ActionState> {
   const userId = await requireUserId();
   return done(
-    await toActionState(
-      async () => await updateOffer(await getDb(), userId, id, offerFromForm(fd)),
+    await fromOperation(
+      () => runAs(userId, "offers.update", { offer: id, ...offerFromForm(fd) }),
       "Saved.",
     ),
   );
@@ -52,5 +55,5 @@ export async function updateOfferAction(
 
 export async function deleteOfferAction(id: string): Promise<ActionState> {
   const userId = await requireUserId();
-  return done(await toActionState(async () => await deleteOffer(await getDb(), userId, id)));
+  return done(await fromOperation(() => runAs(userId, "offers.delete", { offer: id })));
 }

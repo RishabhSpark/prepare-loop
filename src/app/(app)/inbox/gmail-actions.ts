@@ -1,19 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getDb } from "@/db/client";
-import { deleteGmailConnection, loadGmailTokens } from "@/db/repos/gmail";
+import { runAs } from "@/api/server/run";
+import { fromOperation } from "@/lib/action-result";
 import type { ActionState } from "@/lib/forms";
 import { requireUserId } from "@/lib/session";
-import { revokeToken } from "@/server/google";
 
 /** Forgets the Gmail tokens and revokes them at Google. Processed messages are kept. */
 export async function disconnectGmailAction(): Promise<ActionState> {
   const userId = await requireUserId();
-  const db = await getDb();
-  const tokens = await loadGmailTokens(db, userId);
-  await deleteGmailConnection(db, userId);
-  if (tokens) await revokeToken(fetch, tokens.refreshToken).catch(() => undefined);
+  const state = await fromOperation(() => runAs(userId, "inbox.disconnect", {}));
   revalidatePath("/inbox");
-  return { ok: true, message: "Gmail disconnected." };
+  return state;
 }

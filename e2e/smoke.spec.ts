@@ -183,6 +183,41 @@ test.describe("signed in", () => {
     expect(errors).toEqual([]);
   });
 
+  test("CLI login: approve a device code in the browser, then use the token", async ({
+    page,
+    request,
+  }) => {
+    const start = await request.post("/api/v1/auth/device", { data: { clientName: "e2e" } });
+    const { data } = (await start.json()) as {
+      data: { deviceCode: string; userCode: string; verificationUriComplete: string };
+    };
+    const pending = await request.post("/api/v1/auth/device/token", {
+      data: { deviceCode: data.deviceCode },
+    });
+    expect(((await pending.json()) as { error: { code: string } }).error.code).toBe(
+      "authorization_pending",
+    );
+
+    await page.goto(data.verificationUriComplete);
+    await expect(page.getByText(data.userCode)).toBeVisible();
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByText("CLI authorized")).toBeVisible();
+
+    const done = await request.post("/api/v1/auth/device/token", {
+      data: { deviceCode: data.deviceCode },
+    });
+    const { token } = ((await done.json()) as { data: { token: string } }).data;
+    const me = await request.post("/api/v1/ops/me", {
+      headers: { authorization: `Bearer ${token}` },
+      data: {},
+    });
+    expect(me.status()).toBe(200);
+    expect(((await me.json()) as { data: { onboarded: boolean } }).data.onboarded).toBe(true);
+
+    await page.goto("/settings");
+    await expect(page.getByText("CLI on e2e")).toBeVisible();
+  });
+
   test("create, fill, arrange, publish, copy and delete my own list", async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto("/lists");
@@ -252,6 +287,28 @@ test.describe("signed in", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
     await expect(page).toHaveURL(/\/lists$/);
     await expect(page.getByRole("link", { name: "Blind 75 (copy)" })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("add, edit and delete my own system design question", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/system-design?tab=questions");
+    await page.getByRole("button", { name: "Add question" }).click();
+    await page.getByLabel("Question", { exact: true }).fill("Design a coupon system");
+    await page.getByLabel("Category", { exact: true }).fill("Commerce");
+    await page.getByRole("dialog").getByRole("button", { name: "Add question" }).click();
+    const row = page.getByRole("listitem").filter({ hasText: "Design a coupon system" });
+    await expect(row.getByText("yours")).toBeVisible();
+
+    await row.getByRole("button", { name: "Edit Design a coupon system" }).click();
+    await page.getByLabel("Question", { exact: true }).fill("Design a coupon engine");
+    await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+    const renamed = page.getByRole("listitem").filter({ hasText: "Design a coupon engine" });
+    await expect(renamed).toBeVisible();
+
+    page.once("dialog", (d) => void d.accept());
+    await renamed.getByRole("button", { name: "Delete Design a coupon engine" }).click();
+    await expect(page.getByText("Design a coupon engine")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

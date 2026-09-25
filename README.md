@@ -220,6 +220,74 @@ validated and gets a fresh ID, so a backup can be restored into any account, and
 file changes nothing. Sign-in details, Gmail tokens and processed-email records are never
 included.
 
+## Command line (`offerloop`)
+
+The `offerloop` CLI reads and changes your data from a terminal. It's also how an agent
+such as Claude Code works with Offer Loop. It talks to a running app over HTTP with a
+personal token, and only ever sees your own data. The design is in
+[docs/cli.md](docs/cli.md).
+
+```bash
+npm run cli:install            # build and install `offerloop` globally from this checkout
+offerloop login                # approve in the browser; dev profile → http://localhost:3000
+offerloop today                # today's plan, due revisions, follow-ups and interviews
+offerloop today --json         # the same as one JSON document, for scripts and agents
+offerloop login --profile prod --url https://offerloop.example.com
+offerloop status               # which app and account, and whether it works
+offerloop doctor               # what's wrong and how to fix it
+```
+
+- **Signing in:**
+  - `offerloop login` shows a code and opens `/cli/authorize`. Check that the code matches,
+    choose read only or read + write, and approve.
+  - Tokens last 90 days. They're stored in `~/.config/offer-loop/credentials.json`, a file
+    only you can read.
+  - To see and revoke tokens, go to **Settings → CLI access**.
+- **Profiles:** `dev` (localhost) is the default. Add others with `--profile <name> --url …`
+  and switch with `offerloop profile use <name>`. `OFFERLOOP_URL` and `OFFERLOOP_TOKEN`
+  override both.
+- **Output and exit codes:** `--json` prints `{ "ok": true, "data": … }`, or
+  `{ "ok": false, "error": { "code", "message" } }` on failure. The exit codes are:
+
+  | Exit code | Meaning |
+  | --- | --- |
+  | 0 | success |
+  | 2 | invalid input |
+  | 3 | not found |
+  | 4 | not signed in, or not allowed |
+  | 5 | the app is unreachable |
+  | 1 | anything else |
+
+## Chat with your data (agent skill)
+
+Offer Loop comes with an agent skill, so you can ask Claude Code (or any agent that
+supports [Agent Skills](https://agentskills.io)) things like "what should I do today?",
+"log two sum, clean in 25 minutes", "add the Stripe backend role, referral from Priya" or
+"prep me for Friday's onsite". The agent answers by running `offerloop` on your behalf.
+
+```bash
+npm install -g offerloop        # or `npm run cli:install` from this checkout
+offerloop login                 # approve in the browser
+offerloop skill install         # installs to ~/.claude/skills/offer-loop
+```
+
+Then start Claude Code anywhere and ask.
+
+- **What it can do:** read and change your own data, and only your own, through the same
+  checks as the website. It won't read or edit the config files, call the API directly, or
+  handle tokens.
+- **When it asks you:** only when it can't decide, for example when a name matches several
+  records or a required detail is missing.
+- **Other agents:** `offerloop skill install --dir <path>` installs the skill into another
+  agent's skill folder, and `--project` installs it for one repository only.
+- **Updates:** the skill ships inside the CLI, so upgrading the CLI and re-running
+  `offerloop skill install` keeps them in step. `offerloop doctor` warns when the
+  installed skill is out of date.
+
+The skill lives in [`skills/offer-loop`](skills/offer-loop): a short `SKILL.md` plus
+references loaded only when needed. The command reference is generated from the CLI with
+`npm run cli:docs`; the full version is [docs/cli-reference.md](docs/cli-reference.md).
+
 ## Keyboard shortcuts
 
 Press `?` anywhere for the full list.
@@ -255,7 +323,10 @@ Google/GitHub OAuth, dnd-kit for the board, and Vitest for tests.
 | `npm test`            | Run the Vitest suite once (database tests on SQLite)  |
 | `npm run test:pg`     | The same suite with database tests on Postgres        |
 | `npm run test:watch`  | Vitest in watch mode                                  |
-| `npm run test:e2e`    | Browser smoke test (needs `npm run build` first)      |
+| `npm run test:e2e`    | Browser smoke test (needs `npm run build` and `npm run cli:build` first) |
+| `npm run cli:build`   | Build the `offerloop` CLI into `cli/dist`             |
+| `npm run cli:install` | Build the CLI and install it globally                 |
+| `npm run cli:docs`    | Regenerate the CLI command reference (skill and docs) |
 | `npm run format`      | Format with Prettier (`format:check` to verify only)  |
 | `npm run db:generate` | Generate SQLite and Postgres migrations after a schema edit |
 | `npm run db:migrate`  | Apply pending SQLite migrations (`:pg` for Postgres)  |
@@ -286,14 +357,56 @@ npm test
 
 ### Continuous integration
 
-GitHub Actions runs on every pull request and push to `main`:
+GitHub Actions workflows:
 
-- **CI** (`.github/workflows/ci.yml`): lint, typecheck, format check, the test suite on
-  both SQLite and Postgres, a migration drift check for both (fails if a schema changed
-  without `npm run db:generate`), the production build, and the browser smoke test on
-  SQLite and on a real Postgres server (the Playwright report is uploaded if it fails).
-- **Security audit** (`.github/workflows/security.yml`): `npm audit` on production
-  dependencies, failing only on **critical** advisories. It also runs every Monday.
+- **CI** (`.github/workflows/ci.yml`) runs on every pull request and push to `main`:
+  - lint, typecheck and format check
+  - the test suite on SQLite and on Postgres, which includes:
+    - the user-isolation tests
+    - the check that every server action and route runs an operation
+    - the contract-lock and generated-reference checks
+    - every documented CLI command
+  - the migration drift check for both databases
+  - workflow linting with actionlint, and skill validation against the Agent Skills spec
+  - the production build
+  - the CLI build, a check that it contains no server code, and a check of exactly what the npm package would publish
+  - the browser smoke test and CLI end-to-end tests, on SQLite and on a real Postgres server
+- **Security audit** (`security.yml`) runs `npm audit` on the app's production dependencies
+  and on the packages bundled into the CLI. It fails only on **critical** advisories, and
+  also runs every Monday.
+- **Release CLI** (`release-cli.yml`): the release-please release PR, then npm publishing.
+  See [Releasing the CLI](#releasing-the-cli).
+- **Docker image** (`docker-image.yml`) builds the app image. It publishes to
+  `ghcr.io/<owner>/offer-loop` from `main`; pull requests that touch the image only build it.
+- **Delete merged branches** (`delete-merged-branch.yml`) deletes a pull request's branch
+  once it's merged. Run it by hand from the Actions tab to clear out older merged branches.
+  It only deletes a branch whose tip is exactly the commit that was merged.
+
+### Releasing the CLI
+
+The `offerloop` CLI (`cli/`) is released to npm by
+[release-please](https://github.com/googleapis/release-please) and
+`.github/workflows/release-cli.yml`:
+
+1. Commits that change the CLI use conventional messages (`feat(cli): …`, `fix(cli): …`).
+   Changes to the API contract or the skill count too, because they update
+   `cli/contract.lock.json` (regenerate it with `npm run cli:docs`).
+2. release-please keeps a release PR open with the next version and `cli/CHANGELOG.md`.
+3. Merging that PR tags `offerloop-vX.Y.Z`, creates a GitHub Release and publishes to npm.
+
+One-time setup in the repository settings:
+
+- **Actions → General → Workflow permissions:** allow GitHub Actions to create and approve
+  pull requests.
+- **Secrets and variables → Actions:** add the secret `NPM_TOKEN`, an npm granular token
+  that can publish `offerloop`.
+- **Optional, after the first publish:** turn on npm trusted publishing for this repository
+  and `release-cli.yml`, set the variable `NPM_TRUSTED_PUBLISHING=true`, and delete the
+  secret.
+
+Until one of those is set, releases are tagged on GitHub and publishing is skipped with a
+notice. Users update with `offerloop upgrade`. Interactive commands also mention a new
+version once a day (turn this off with `OFFERLOOP_NO_UPDATE_CHECK=1`).
 
 ### Project layout
 

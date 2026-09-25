@@ -33,6 +33,8 @@ import { PLAN_TASK_KINDS, type Suggestion } from "@/core/planner";
 import type { TaskDurations } from "@/core/settings";
 
 import {
+  API_TOKEN_ACCESS,
+  DEVICE_CODE_STATUSES,
   EMAIL_PARSE_STATUSES,
   PLAN_ITEM_STATUSES,
   STAGE_EVENT_SOURCES,
@@ -314,6 +316,21 @@ export const sdConceptReviews = pgTable(
     ...timestamps,
   },
   (t) => [index("sd_concept_reviews_user_date_idx").on(t.userId, t.date)],
+);
+
+/** System design questions the user added to the bank themselves (the built-in bank is in code). */
+export const sdQuestions = pgTable(
+  "sd_questions",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    category: text("category").notNull().default(""),
+    difficulty: text("difficulty", { enum: DIFFICULTIES }).notNull(),
+    notes: text("notes").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("sd_questions_user_name_uq").on(t.userId, sql`lower(${t.name})`)],
 );
 
 export const sdPractices = pgTable(
@@ -665,3 +682,46 @@ export const emailSuggestions = pgTable(
   },
   (t) => [index("email_suggestions_user_status_idx").on(t.userId, t.status)],
 );
+
+// ---------------------------------------------------------------------------
+// API access (CLI and agents)
+// ---------------------------------------------------------------------------
+
+/** Personal API tokens. Only a SHA-256 hash of the token is stored; never included in backups. */
+export const apiTokens = pgTable(
+  "api_tokens",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    /** The first characters of the token, shown so tokens can be told apart. */
+    prefix: text("prefix").notNull(),
+    hash: text("hash").notNull().unique(),
+    access: text("access", { enum: API_TOKEN_ACCESS }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+      .notNull()
+      .$defaultFn(monotonicNow),
+    lastUsedAt: timestamp("last_used_at", { mode: "date", withTimezone: true }),
+    expiresAt: timestamp("expires_at", { mode: "date", withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { mode: "date", withTimezone: true }),
+  },
+  (t) => [index("api_tokens_user_idx").on(t.userId)],
+);
+
+/** Pending browser approvals for `offerloop login` (the device authorization flow). */
+export const deviceCodes = pgTable("device_codes", {
+  id: id(),
+  deviceCodeHash: text("device_code_hash").notNull().unique(),
+  userCode: text("user_code").notNull().unique(),
+  clientName: text("client_name").notNull(),
+  status: text("status", { enum: DEVICE_CODE_STATUSES }).notNull().default("pending"),
+  /** Set when approved: who approved, with what access and token name. */
+  userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+  access: text("access", { enum: API_TOKEN_ACCESS }),
+  tokenName: text("token_name"),
+  expiresAt: timestamp("expires_at", { mode: "date", withTimezone: true }).notNull(),
+  lastPolledAt: timestamp("last_polled_at", { mode: "date", withTimezone: true }),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+    .notNull()
+    .$defaultFn(monotonicNow),
+});

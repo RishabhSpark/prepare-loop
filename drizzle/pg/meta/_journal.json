@@ -15,6 +15,20 @@
       "when": 1790278577662,
       "tag": "0001_problem_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790279993989,
+      "tag": "0002_api_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790285341002,
+      "tag": "0003_sd_questions",
+      "breakpoints": true
     }
   ]
 }

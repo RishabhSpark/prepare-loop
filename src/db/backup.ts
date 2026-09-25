@@ -32,6 +32,7 @@ const OWNED = {
   sdConcepts: s.sdConcepts,
   sdConceptReviews: s.sdConceptReviews,
   sdPractices: s.sdPractices,
+  sdQuestions: s.sdQuestions,
   companies: s.companies,
   applications: s.applications,
   applicationStageEvents: s.applicationStageEvents,

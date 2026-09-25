@@ -3,33 +3,14 @@ import { FollowedListsStrip } from "@/components/lists/followed-lists";
 import { PageHeader } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { addDays } from "@/core/dates";
 import { STAGE_LABELS } from "@/core/pipeline";
-import {
-  countPerWeek,
-  currentStreak,
-  firstAttemptDates,
-  funnel,
-  patternStats,
-  plannedVsActual,
-  weeklyNewProblemGoal,
-} from "@/core/stats";
 import { getDb } from "@/db/client";
-import { listAllAttempts } from "@/db/repos/attempts";
-import { stageHistories } from "@/db/repos/applications";
 import { followedLists } from "@/db/repos/lists";
-import { listPatterns } from "@/db/repos/patterns";
-import { activeDates, listPlanItems } from "@/db/repos/plans";
-import { listProblems } from "@/db/repos/problems";
-import { listConceptReviews } from "@/db/repos/sd-concepts";
-import { listPractices } from "@/db/repos/sd-practices";
+import { dashboardStats } from "@/lib/insights";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
 
 export const metadata = { title: "Dashboard" };
-
-const WEEKS = 8;
-const DAYS = 14;
 
 const shortDate = (d: string) =>
   new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" }).format(
@@ -41,24 +22,10 @@ export default async function DashboardPage() {
   const db = await getDb();
   const { settings, today } = await loadUserContext(db, userId);
 
-  const problems = await listProblems(db, userId);
-  const attempts = await listAllAttempts(db, userId);
-  const weekly = countPerWeek(firstAttemptDates(attempts), today, WEEKS);
-  const stats = patternStats(
-    await listPatterns(db, userId),
-    problems.map((p) => ({ id: p.id, patternIds: p.patterns.map((x) => x.id) })),
-    attempts,
-  ).filter((s) => s.cleanRate !== null);
-  stats.sort((a, b) => a.cleanRate! - b.cleanRate! || a.sortOrder - b.sortOrder);
-
-  const practices = await listPractices(db, userId);
-  const reviews = await listConceptReviews(db, userId);
-  const monthAgo = addDays(today, -29);
-  const streak = currentStreak(await activeDates(db, userId), today);
-  const stages = funnel([...(await stageHistories(db, userId)).values()]);
-  const days = Array.from({ length: DAYS }, (_, i) => addDays(today, i - DAYS + 1));
-  const time = plannedVsActual(await listPlanItems(db, userId, days[0]!, today), days);
-  const mastered = problems.filter((p) => p.status === "mastered").length;
+  const d = await dashboardStats(db, userId, settings, today);
+  const { streakDays: streak, timePerDay: time, applicationFunnel: stages } = d;
+  const weekly = d.newProblemsPerWeek;
+  const stats = d.patternStrength;
   const following = await followedLists(db, userId);
 
   return (
@@ -68,13 +35,13 @@ export default async function DashboardPage() {
         <StatTile label="Streak" value={`${streak} day${streak === 1 ? "" : "s"}`} />
         <StatTile
           label="Problems started"
-          value={problems.filter((p) => p.status !== "backlog").length}
-          hint={`${mastered} mastered · ${problems.filter((p) => p.status === "backlog").length} in backlog`}
+          value={d.problems.started}
+          hint={`${d.problems.mastered} mastered · ${d.problems.backlog} in backlog`}
         />
         <StatTile
           label="System design practice"
-          value={practices.length}
-          hint={`${practices.filter((p) => p.date >= monthAgo).length} in the last 30 days · ${reviews.length} concept reviews`}
+          value={d.systemDesign.practices}
+          hint={`${d.systemDesign.practicesLast30Days} in the last 30 days · ${d.systemDesign.conceptReviews} concept reviews`}
         />
         <StatTile
           label="Applications"
@@ -100,7 +67,7 @@ export default async function DashboardPage() {
               values={[weekly.map((w) => w.count)]}
               target={{
                 label: "Goal",
-                values: weekly.map((w) => weeklyNewProblemGoal(settings, w.weekStart)),
+                values: weekly.map((w) => w.goal),
               }}
             />
           </CardContent>
