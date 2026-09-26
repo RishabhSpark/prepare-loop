@@ -275,6 +275,24 @@ export const listFollows = sqliteTable(
   ],
 );
 
+// Which list's follow put a problem in the bank. Kept after unfollowing, so the problem
+// (and its progress) stays but it stops being offered as new work.
+export const problemListOrigins = sqliteTable(
+  "problem_list_origins",
+  {
+    problemId: text("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    listId: text("list_id")
+      .notNull()
+      .references(() => problemLists.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.problemId, t.listId] }),
+    index("problem_list_origins_list_idx").on(t.listId),
+  ],
+);
+
 // ---------------------------------------------------------------------------
 // System design
 // ---------------------------------------------------------------------------

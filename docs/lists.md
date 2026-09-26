@@ -23,8 +23,13 @@ lists never create duplicates, and problems I added by hand still count toward a
 
 - **Completed** = solved at least once (status *revising* or *mastered*). Mastered is shown too.
 - **Following** adds the questions I don't have to my backlog, in list order, tagged with the
-  pattern named like the item's topic (created if missing). **Unfollowing** keeps my problems.
-- **Adding one question** from a list works without following it.
+  pattern named like the item's topic (created if missing), and remembers which list added
+  them (`problem_list_origins`). **Unfollowing** keeps my problems, their history and the
+  list's progress, but the problems it added stop being offered as new work: the daily plan
+  and the pace on Today only draw on my own problems and those from lists I follow
+  (`problemsInScope` in `src/core/lists.ts`). Following again brings them back.
+- **Adding one question** from a list works without following it, and makes it my own: it's
+  offered as new work whether or not I follow the list.
 - **Visibility**: a list is visible to its owner and, when public, to everyone. A private list
   is indistinguishable from a missing one for other users; if a list I follow goes private,
   it disappears from my Following while my problems stay.
