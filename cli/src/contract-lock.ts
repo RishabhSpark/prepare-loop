@@ -36,8 +36,11 @@ export function computeLock(root = process.cwd()): ContractLock {
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const skillDir = path.join(root, "skills", "offer-loop");
+  // POSIX separators, so the hash is the same on Windows as on CI.
   const skill = filesUnder(skillDir)
-    .map((f) => `${path.relative(skillDir, f)}\n${readFileSync(f, "utf8")}`)
+    .map((f) => ({ f, rel: path.relative(skillDir, f).split(path.sep).join("/") }))
+    .sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0))
+    .map(({ f, rel }) => `${rel}\n${readFileSync(f, "utf8")}`)
     .join("\n\u0000\n");
   return {
     contract: CONTRACT_VERSION,

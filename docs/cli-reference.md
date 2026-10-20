@@ -302,7 +302,7 @@ Add one question from a list to your backlog. Changes data.
 
 ### `offerloop lists unfollow <list>`
 
-Stop following a list (your problems and history are kept). Changes data.
+Stop following a list (your problems and history are kept, but its unstarted questions leave your daily plan). Changes data.
 
 - `list`: List id or title
 
