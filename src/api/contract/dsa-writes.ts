@@ -166,7 +166,8 @@ export const followList = defineOperation<Written & { added: number; alreadyHad:
 
 export const unfollowList = defineOperation<Written>()({
   name: "lists.unfollow",
-  summary: "Stop following a list (your problems and history are kept)",
+  summary:
+    "Stop following a list (your problems and history are kept, but its unstarted questions leave your daily plan)",
   access: "write",
   input: z.strictObject({ list: listRef }),
   cli: { command: ["lists", "unfollow"], positional: ["list"] },
