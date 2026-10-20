@@ -74,6 +74,35 @@ export function listProgress<
   return { progress, items: matched };
 }
 
+/**
+ * The problems that can be offered as new work: my own (no list's follow added them), ones
+ * a followed list added, and ones on a followed list. Problems added by a list I've since
+ * unfollowed stay in the bank, with their progress, but aren't offered.
+ */
+export function problemsInScope<P extends QuestionRef & { id: string }>(
+  problems: P[],
+  originsByProblem: Map<string, string[]>,
+  followedListIds: Set<string>,
+  followedLists: QuestionRef[][],
+): P[] {
+  const index = questionIndex(problems);
+  const onFollowedList = new Set<string>();
+  for (const items of followedLists) {
+    for (const item of items) {
+      const p = index.find(item);
+      if (p) onFollowedList.add(p.id);
+    }
+  }
+  return problems.filter((p) => {
+    const origins = originsByProblem.get(p.id) ?? [];
+    return (
+      origins.length === 0 ||
+      origins.some((listId) => followedListIds.has(listId)) ||
+      onFollowedList.has(p.id)
+    );
+  });
+}
+
 export type BacklogCandidate = QuestionRef & {
   id: string;
   /** Manual bump; higher comes first. */

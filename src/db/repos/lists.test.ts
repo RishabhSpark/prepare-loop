@@ -5,6 +5,7 @@ import { problemListItems, problemLists, problems } from "../schema";
 import { createUser } from "../test-helpers";
 import { NotFoundError, ValidationError } from "./errors";
 import {
+  activeBacklogCount,
   addListItem,
   addListItemToBank,
   addProblemsToList,
@@ -117,6 +118,44 @@ describe("problem lists", () => {
     expect((await getListDetail(db, alice, blind75)).list.following).toBe(false);
   });
 
+  it("only offers my own problems and followed lists' as new work", async () => {
+    await followList(db, alice, blind75);
+    await followList(db, alice, neetcode150);
+    await createProblem(db, alice, { title: "My own problem", url: "", difficulty: "easy" });
+    await setStatus(alice, "Two Sum", "mastered");
+    await setStatus(alice, "Valid Sudoku", "revising"); // NeetCode 150 only
+    expect(await activeBacklogCount(db, alice)).toBe(149);
+
+    await unfollowList(db, alice, neetcode150);
+    // Blind 75 (one done) plus my own; the NeetCode-only problems stay but aren't offered.
+    expect(await activeBacklogCount(db, alice)).toBe(75);
+    expect(await listProblems(db, alice)).toHaveLength(151);
+    expect((await getListDetail(db, alice, neetcode150)).progress).toEqual({
+      total: 150,
+      completed: 2,
+      mastered: 1,
+      inBank: 150,
+    });
+
+    // Adding one question by hand makes it mine, whichever list it's on.
+    const item = (await getListDetail(db, alice, neetcode150)).items.find(
+      (i) => i.title === "Valid Sudoku",
+    )!;
+    expect((await addListItemToBank(db, alice, item.id)).added).toBe(false);
+    await followList(db, alice, neetcode150);
+    expect(await activeBacklogCount(db, alice)).toBe(149);
+    await unfollowList(db, alice, blind75);
+    expect(await activeBacklogCount(db, alice)).toBe(149); // all of Blind 75 is in NeetCode 150
+  });
+
+  it("keeps problems added by hand from an unfollowed list", async () => {
+    const item = (await getListDetail(db, alice, blind75)).items[2];
+    await addListItemToBank(db, alice, item.id);
+    await followList(db, alice, blind75);
+    await unfollowList(db, alice, blind75);
+    expect(await activeBacklogCount(db, alice)).toBe(1);
+    expect(await activeBacklogCount(db, bob)).toBe(0);
+  });
   it("adds a single question without following", async () => {
     const item = (await getListDetail(db, alice, blind75)).items[2];
     const first = await addListItemToBank(db, alice, item.id);

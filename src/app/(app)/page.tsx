@@ -6,9 +6,9 @@ import { pace } from "@/core/pace";
 import { daysUntilTarget } from "@/core/settings";
 import { currentStreak } from "@/core/stats";
 import { getDb } from "@/db/client";
-import { followedLists } from "@/db/repos/lists";
+import { activeBacklogCount, followedLists } from "@/db/repos/lists";
 import { activeDates, getOrCreatePlan } from "@/db/repos/plans";
-import { countDue, listProblems } from "@/db/repos/problems";
+import { countDue } from "@/db/repos/problems";
 import { plannerExtras } from "@/lib/planner-extras";
 import { requireUserId } from "@/lib/session";
 import { loadUserContext } from "@/lib/user-context";
@@ -36,7 +36,7 @@ export default async function TodayPage() {
   const dueCount = await countDue(db, userId, today);
   const streak = currentStreak(await activeDates(db, userId), today);
   const daysLeft = daysUntilTarget(settings, today);
-  const backlog = (await listProblems(db, userId, { status: "backlog" })).length;
+  const backlog = await activeBacklogCount(db, userId);
   const following = await followedLists(db, userId);
   const p = pace({
     backlog,

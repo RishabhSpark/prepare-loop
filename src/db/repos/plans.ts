@@ -17,7 +17,7 @@ import {
 import { listApplications } from "./applications";
 import { NotFoundError } from "./errors";
 import { listInterviews } from "./interviews";
-import { followedListQuestions } from "./lists";
+import { followedListQuestions, inFollowedScope } from "./lists";
 import { listPatterns } from "./patterns";
 import { listProblems } from "./problems";
 import { listConcepts } from "./sd-concepts";
@@ -43,7 +43,18 @@ export async function plannerData(
   today: ISODate,
   extras: PlannerExtras = {},
 ): Promise<Omit<PlannerInput, "budgetMinutes" | "carryOver" | "keep">> {
-  const problems = await listProblems(db, userId);
+  // Not-yet-started problems only count when they're the user's own or from a followed list.
+  const all = await listProblems(db, userId);
+  const inScope = new Set(
+    (
+      await inFollowedScope(
+        db,
+        userId,
+        all.filter((p) => p.status === "backlog"),
+      )
+    ).map((p) => p.id),
+  );
+  const problems = all.filter((p) => p.status !== "backlog" || inScope.has(p.id));
   const backlogRank = backlogRanks(
     problems.map((p) => ({ ...p, createdAt: p.createdAt.getTime() })),
     await followedListQuestions(db, userId),

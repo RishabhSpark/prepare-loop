@@ -22,6 +22,7 @@ export const attempts = s.attempts;
 export const problemLists = s.problemLists;
 export const problemListItems = s.problemListItems;
 export const listFollows = s.listFollows;
+export const problemListOrigins = s.problemListOrigins;
 export const sdConcepts = s.sdConcepts;
 export const sdConceptReviews = s.sdConceptReviews;
 export const sdPractices = s.sdPractices;

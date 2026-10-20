@@ -9,8 +9,9 @@ import { listApiTokens, revokeApiToken, revokeTokenById } from "@/db/repos/api-t
 import { listApplications } from "@/db/repos/applications";
 import { countPendingSuggestions } from "@/db/repos/email";
 import { listInterviews } from "@/db/repos/interviews";
+import { activeBacklogCount } from "@/db/repos/lists";
 import { activeDates, getOrCreatePlan, type PlanWithItems } from "@/db/repos/plans";
-import { listDueProblems, listProblems } from "@/db/repos/problems";
+import { listDueProblems } from "@/db/repos/problems";
 import { getSettings } from "@/db/repos/settings";
 import { users } from "@/db/schema";
 import { plannerExtras } from "@/lib/planner-extras";
@@ -89,7 +90,7 @@ export const coreHandlers = {
           `${b.scheduledDate} ${b.scheduledTime ?? ""}`,
         ),
       );
-    const backlog = (await listProblems(db, userId, { status: "backlog" })).length;
+    const backlog = await activeBacklogCount(db, userId);
     return {
       date: today,
       timeZone: settings.timeZone,

@@ -1,6 +1,12 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { listProgress, questionIndex, type ListProgress, type MatchedItem } from "@/core/lists";
+import {
+  listProgress,
+  problemsInScope,
+  questionIndex,
+  type ListProgress,
+  type MatchedItem,
+} from "@/core/lists";
 import { DSA_LISTS, dsaListRows, leetcodeUrl } from "@/presets/dsa";
 import type { Db } from "../client";
 import {
@@ -10,6 +16,7 @@ import {
   patterns,
   problemListItems,
   problemLists,
+  problemListOrigins,
   problemPatterns,
   problems,
   users,
@@ -266,7 +273,7 @@ async function addQuestionsToBank(
   tx: DbOrTx,
   userId: string,
   questions: Question[],
-): Promise<AddResult & { problemIds: string[] }> {
+): Promise<AddResult & { problemIds: string[]; addedIds: string[] }> {
   const known = await myProblems(tx, userId);
   let index = questionIndex(known);
   const patternRows = await tx
@@ -276,7 +283,7 @@ async function addQuestionsToBank(
   const patternIds = new Map(patternRows.map((p) => [p.name.trim().toLowerCase(), p.id]));
   let sortOrder = Math.max(-1, ...patternRows.map((p) => p.sortOrder)) + 1;
 
-  let added = 0;
+  const addedIds: string[] = [];
   const problemIds: string[] = [];
   for (const q of questions) {
     const have = index.find(q);
@@ -313,22 +320,39 @@ async function addQuestionsToBank(
     known.push(row);
     index = questionIndex(known);
     problemIds.push(row.id);
-    added++;
+    addedIds.push(row.id);
   }
-  return { added, alreadyHad: questions.length - added, problemIds };
+  const added = addedIds.length;
+  return { added, alreadyHad: questions.length - added, problemIds, addedIds };
 }
 
-/** Follows a visible list and adds its questions the user doesn't have yet to their bank. */
+/**
+ * Follows a visible list and adds its questions the user doesn't have yet to their bank,
+ * remembering the list added them (see `problemsInScope`).
+ */
 export async function followList(db: Db, userId: string, listId: string): Promise<AddResult> {
   return await db.transaction(async (tx) => {
     await visibleList(tx, userId, listId);
     await tx.insert(listFollows).values({ userId, listId }).onConflictDoNothing();
-    const { added, alreadyHad } = await addQuestionsToBank(tx, userId, await itemsOf(tx, [listId]));
+    const { added, alreadyHad, addedIds } = await addQuestionsToBank(
+      tx,
+      userId,
+      await itemsOf(tx, [listId]),
+    );
+    if (addedIds.length > 0) {
+      await tx
+        .insert(problemListOrigins)
+        .values(addedIds.map((problemId) => ({ problemId, listId })))
+        .onConflictDoNothing();
+    }
     return { added, alreadyHad };
   });
 }
 
-/** Stops following a list. The user's problems and their history stay. */
+/**
+ * Stops following a list. The user's problems and their history stay (so does the list's
+ * progress), but the ones it added are no longer offered as new work.
+ */
 export async function unfollowList(db: Db, userId: string, listId: string): Promise<void> {
   await db
     .delete(listFollows)
@@ -645,17 +669,53 @@ export async function filterableLists(
     .orderBy(asc(problemLists.createdAt));
 }
 
-/** The questions of each list the user follows (and can see), earliest-followed list first. */
-export async function followedListQuestions(db: Db, userId: string): Promise<ListItem[][]> {
+/** Ids of the lists the user follows (and can see), earliest-followed first. */
+async function followedListIds(db: Db, userId: string): Promise<string[]> {
   const follows = await db
     .select({ listId: listFollows.listId })
     .from(listFollows)
     .innerJoin(problemLists, eq(problemLists.id, listFollows.listId))
     .where(and(eq(listFollows.userId, userId), visibleTo(userId)))
     .orderBy(asc(listFollows.createdAt));
-  const items = await itemsOf(
-    db,
-    follows.map((f) => f.listId),
+  return follows.map((f) => f.listId);
+}
+
+/** The questions of each list the user follows (and can see), earliest-followed list first. */
+export async function followedListQuestions(db: Db, userId: string): Promise<ListItem[][]> {
+  const ids = await followedListIds(db, userId);
+  const items = await itemsOf(db, ids);
+  return ids.map((id) => items.filter((i) => i.listId === id));
+}
+
+/**
+ * Narrows `problems` (the user's own) to those that can be offered as new work: their own,
+ * or from a list they follow. See `problemsInScope`.
+ */
+export async function inFollowedScope<P extends { id: string; title: string; url: string | null }>(
+  db: Db,
+  userId: string,
+  problemsToCheck: P[],
+): Promise<P[]> {
+  const ids = await followedListIds(db, userId);
+  const origins = await db
+    .select({ problemId: problemListOrigins.problemId, listId: problemListOrigins.listId })
+    .from(problemListOrigins)
+    .innerJoin(problems, eq(problems.id, problemListOrigins.problemId))
+    .where(eq(problems.userId, userId));
+  const byProblem = new Map<string, string[]>();
+  for (const o of origins)
+    byProblem.set(o.problemId, [...(byProblem.get(o.problemId) ?? []), o.listId]);
+  const items = await itemsOf(db, ids);
+  return problemsInScope(
+    problemsToCheck,
+    byProblem,
+    new Set(ids),
+    ids.map((id) => items.filter((i) => i.listId === id)),
   );
-  return follows.map((f) => items.filter((i) => i.listId === f.listId));
+}
+
+/** How many not-yet-started problems can be offered as new work (what the pace counts). */
+export async function activeBacklogCount(db: Db, userId: string): Promise<number> {
+  const backlog = (await myProblems(db, userId)).filter((p) => p.status === "backlog");
+  return (await inFollowedScope(db, userId, backlog)).length;
 }

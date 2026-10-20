@@ -4,7 +4,7 @@ import { openTestDb, type Db } from "../client";
 import { createUser } from "../test-helpers";
 import { logAttempt } from "./attempts";
 import { NotFoundError } from "./errors";
-import { addListItem, createList, followList } from "./lists";
+import { addListItem, createList, followList, unfollowList } from "./lists";
 import { createPattern, listPatterns } from "./patterns";
 import {
   activeDates,
@@ -189,5 +189,16 @@ describe("plans repository", () => {
     const plan = await getOrCreatePlan(db, alice, settings, today);
     // "Not mine" joined the bank on follow, as the list's second question.
     expect(titles(plan.items)).toEqual(["New problem: C", "New problem: Not mine"]);
+  });
+
+  it("stops picking an unfollowed list's problems, but keeps my own", async () => {
+    const list = await createList(db, bob, { title: "Bob's", visibility: "public" });
+    for (const title of ["X", "Y"])
+      await addListItem(db, bob, list.id, { title, url: "", difficulty: "easy" });
+    await followList(db, alice, list.id);
+    await add("A");
+    await unfollowList(db, alice, list.id);
+    const plan = await getOrCreatePlan(db, alice, settings, today);
+    expect(titles(plan.items)).toEqual(["New problem: A"]);
   });
 });
