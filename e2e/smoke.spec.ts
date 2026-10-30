@@ -17,7 +17,6 @@ const PAGES = [
   "/stories",
   "/mocks",
   "/offers",
-  "/inbox",
   "/dashboard",
   "/weekly-review",
   "/settings",

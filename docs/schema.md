@@ -25,7 +25,6 @@ Conventions
   - mastered_maintenance_days INT nullable (default 30; null = never resurface)
   - task_durations JSON `{revision:15,newEasy:20,newMedium:35,newHard:45,patternStudy:60,sdPractice:45,sdConceptReview:20,followUp:5,interviewPrep:30}`
   - interview_prep_window_days INT (3), sd_gap_days INT (3)
-  - gmail_lookback_days INT (30)
 
 ## DSA
 - **patterns** [u]: id, name, sort_order INT, study_status (`not_started|studying|comfortable`), notes · unique(user_id, name)
@@ -71,12 +70,6 @@ Conventions
 
 - **weekly_reviews** [u]: id, week_start_date · unique(user_id, week_start_date), went_well, to_improve, next_week_focus
 
-## Gmail (Phase 7)
-- **gmail_connections** (PK user_id): google_email, access_token_enc, refresh_token_enc, expires_at, scope, last_synced_at
-- **email_messages** [u]: id, gmail_message_id · unique(user_id, gmail_message_id), received_at, sender, subject, snippet (≤ 500 chars),
-  parse_status (`parsed|not_job_related|failed`), parse_error, extracted JSON {company, role, eventType, date, confidence}
-- **email_suggestions** [u]: id, email_message_id, kind (`create_application|update_stage|create_company|add_contact`),
-  matched_company_id, matched_application_id, proposed JSON, status (`pending|approved|rejected`), decided_at
 
 ## Derived (not stored)
 Streak (days with ≥ 1 completed plan task), planned vs actual minutes, clean-solve rate per pattern, weakest pattern, due queue, pace/required rate,

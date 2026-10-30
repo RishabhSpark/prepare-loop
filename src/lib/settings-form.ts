@@ -20,7 +20,6 @@ export const SETTINGS_LABELS: Record<string, string> = {
   taskDurations: "Task durations",
   interviewPrepWindowDays: "Interview prep window",
   sdGapDays: "System design gap",
-  gmailLookbackDays: "Email look-back",
 };
 
 /** Hours (possibly fractional) per weekday from fields `hours-0` … `hours-6`, in minutes. */
@@ -67,6 +66,5 @@ export function parseSettingsForm(fd: FormData) {
     taskDurations,
     interviewPrepWindowDays: num(fd, "interviewPrepWindowDays"),
     sdGapDays: num(fd, "sdGapDays"),
-    gmailLookbackDays: num(fd, "gmailLookbackDays"),
   });
 }

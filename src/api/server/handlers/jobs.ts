@@ -9,8 +9,6 @@ import {
 } from "@/db/repos/applications";
 import { listCompanies } from "@/db/repos/companies";
 import { listContacts } from "@/db/repos/contacts";
-import { countPendingSuggestions, listPendingSuggestions } from "@/db/repos/email";
-import { getGmailStatus } from "@/db/repos/gmail";
 import { getInterview, listInterviews } from "@/db/repos/interviews";
 import { listMocks } from "@/db/repos/mocks";
 import { listOffers } from "@/db/repos/offers";
@@ -31,9 +29,7 @@ type Names =
   | "stories.show"
   | "stories.tags"
   | "mocks.list"
-  | "offers.list"
-  | "inbox.list"
-  | "inbox.status";
+  | "offers.list";
 
 async function offersWithTotals(db: Db, userId: string): Promise<OfferWithTotals[]> {
   const offers = await listOffers(db, userId);
@@ -135,16 +131,4 @@ export const jobsReadHandlers = {
   "mocks.list": (ctx) => listMocks(ctx.db, ctx.userId),
 
   "offers.list": (ctx) => offersWithTotals(ctx.db, ctx.userId),
-
-  "inbox.list": (ctx) => listPendingSuggestions(ctx.db, ctx.userId),
-
-  "inbox.status": async (ctx) => {
-    const gmail = await getGmailStatus(ctx.db, ctx.userId);
-    return {
-      connected: gmail !== null,
-      googleEmail: gmail?.googleEmail ?? null,
-      lastSyncedAt: gmail?.lastSyncedAt?.toISOString() ?? null,
-      pendingSuggestions: await countPendingSuggestions(ctx.db, ctx.userId),
-    };
-  },
 } satisfies HandlerMap<Names>;

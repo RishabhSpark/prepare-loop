@@ -31,8 +31,6 @@
   `http://localhost:3000` (start it with `npm run dev` or `docker compose up`).
 - **`unknown_operation`:** the app is older than the CLI. Update the app, or run
   `offerloop doctor`.
-- **`upstream_error`:** Gmail or the language model failed. The message explains why.
-  Gmail may need reconnecting from the app's Email inbox page.
 - **`rate_limited`:** too many requests in a minute. Wait a moment before retrying.
 - **A "newer app" warning** on stderr: run `offerloop upgrade`.
 

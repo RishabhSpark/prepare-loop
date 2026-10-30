@@ -40,7 +40,6 @@ Change settings (only the ones you give). Changes data.
 | `--mastered-maintenance-days <n>` | 0 = never resurface mastered problems |
 | `--interview-prep-window-days <n>` |  |
 | `--sd-gap-days <n>` |  |
-| `--gmail-lookback-days <n>` |  |
 | `--task-durations <value>` | JSON, e.g. {"revision":20} |
 
 ```bash

@@ -36,6 +36,13 @@
       "when": 1790451904249,
       "tag": "0004_list_origins",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793357908957,
+      "tag": "0005_remove_gmail",
+      "breakpoints": true
     }
   ]
 }

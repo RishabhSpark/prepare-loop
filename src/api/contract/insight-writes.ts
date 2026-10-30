@@ -90,7 +90,6 @@ export const setSettings = defineOperation<Written & { settings: UserSettings }>
       .describe("0 = never resurface mastered problems"),
     interviewPrepWindowDays: days.optional(),
     sdGapDays: days.optional(),
-    gmailLookbackDays: days.optional(),
     taskDurations: z
       .record(z.string(), z.number().int())
       .optional()

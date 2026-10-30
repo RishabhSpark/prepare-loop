@@ -12,7 +12,6 @@ Recipes for common requests. Every command takes `--json`. Say what changed at t
    - pending plan tasks, with the estimated time and the total against the day's budget
    - how many revisions are due
    - follow-ups due
-   - waiting email suggestions
 3. If `pace.status` is `behind`, say so in one sentence, with the numbers.
 4. If the user has less time than planned, run `plan regenerate --budget <minutes>`, then summarise the new plan.
 
@@ -60,15 +59,6 @@ Recipes for common requests. Every command takes `--json`. Say what changed at t
 1. Draft situation, task, action and result from what the user wrote. Keep their words, facts and numbers; don't invent anything.
 2. Show the draft briefly, then save it with `stories add "<title>" --situation … --task … --action … --result … --tags leadership --tags impact`. Use `@file` for long fields.
 3. If it's for a specific interview, link it: `interviews stories <interview> "<title>"`.
-
-## Email inbox
-
-"Any new job emails?"
-
-1. Run `inbox sync`. If it fails with exit 5 or `upstream_error`, pass on the message: Gmail may need reconnecting in the app.
-2. Run `inbox list --json`. For each suggestion, show the email subject and the proposed change.
-3. Approve clear matches with `inbox approve <id>`. To correct one first, add `--role`, `--stage` or `--company-name`. Reject noise with `inbox reject <id>`.
-4. Ask only when it's unclear which company or role an email refers to.
 
 ## Weekly review
 

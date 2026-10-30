@@ -24,17 +24,14 @@ import {
   ROUND_TYPES,
 } from "@/core/domain";
 import type { CompanyTier } from "@/core/domain";
-import type { Extraction, ProposedChange } from "@/core/email";
 import { PLAN_TASK_KINDS, type Suggestion } from "@/core/planner";
 import type { TaskDurations } from "@/core/settings";
 
 import {
   API_TOKEN_ACCESS,
   DEVICE_CODE_STATUSES,
-  EMAIL_PARSE_STATUSES,
   PLAN_ITEM_STATUSES,
   STAGE_EVENT_SOURCES,
-  SUGGESTION_STATUSES,
   monotonicNow,
 } from "./shared";
 
@@ -127,7 +124,6 @@ export const userSettings = sqliteTable("user_settings", {
   taskDurations: text("task_durations", { mode: "json" }).$type<TaskDurations>().notNull(),
   interviewPrepWindowDays: integer("interview_prep_window_days").notNull(),
   sdGapDays: integer("sd_gap_days").notNull(),
-  gmailLookbackDays: integer("gmail_lookback_days").notNull(),
   ...timestamps,
 });
 
@@ -638,59 +634,6 @@ export const offers = sqliteTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("offers_application_uq").on(t.applicationId)],
-);
-
-// ---------------------------------------------------------------------------
-// Gmail sync (read-only; suggestions only)
-// ---------------------------------------------------------------------------
-
-/** OAuth tokens for Gmail, encrypted at rest (see src/lib/crypto.ts). */
-export const gmailConnections = sqliteTable("gmail_connections", {
-  userId: text("user_id")
-    .primaryKey()
-    .references(() => users.id, { onDelete: "cascade" }),
-  googleEmail: text("google_email").notNull(),
-  accessTokenEnc: text("access_token_enc").notNull(),
-  refreshTokenEnc: text("refresh_token_enc").notNull(),
-  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
-  scope: text("scope").notNull(),
-  lastSyncedAt: integer("last_synced_at", { mode: "timestamp_ms" }),
-  ...timestamps,
-});
-
-/** Messages already looked at. Only metadata and a short snippet are kept — never bodies. */
-export const emailMessages = sqliteTable(
-  "email_messages",
-  {
-    id: id(),
-    userId: userId(),
-    gmailMessageId: text("gmail_message_id").notNull(),
-    receivedDate: text("received_date").notNull(),
-    sender: text("sender").notNull(),
-    subject: text("subject").notNull(),
-    snippet: text("snippet").notNull(),
-    parseStatus: text("parse_status", { enum: EMAIL_PARSE_STATUSES }).notNull(),
-    parseError: text("parse_error"),
-    extracted: text("extracted", { mode: "json" }).$type<Extraction>(),
-    ...timestamps,
-  },
-  (t) => [uniqueIndex("email_messages_user_gmail_uq").on(t.userId, t.gmailMessageId)],
-);
-
-export const emailSuggestions = sqliteTable(
-  "email_suggestions",
-  {
-    id: id(),
-    userId: userId(),
-    emailMessageId: text("email_message_id")
-      .notNull()
-      .references(() => emailMessages.id, { onDelete: "cascade" }),
-    proposed: text("proposed", { mode: "json" }).$type<ProposedChange>().notNull(),
-    status: text("status", { enum: SUGGESTION_STATUSES }).notNull().default("pending"),
-    decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
-    ...timestamps,
-  },
-  (t) => [index("email_suggestions_user_status_idx").on(t.userId, t.status)],
 );
 
 // ---------------------------------------------------------------------------

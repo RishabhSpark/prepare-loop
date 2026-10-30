@@ -24,8 +24,6 @@ The vision, phased plan and data model are in [`docs/vision.md`](docs/vision.md)
   side-by-side offer comparison.
 - **Dashboard and Weekly review**: problems per week against your goal, clean-solve rate
   by pattern, planned vs actual time, the application funnel, and weekly reflections.
-- **Email inbox**: read-only Gmail sync that *suggests* pipeline updates for you to
-  approve.
 - **Backup**: full JSON export and restore.
 - Keyboard-first (`⌘K`, `g` + letter, `?`), dark mode, works on phones.
 
@@ -68,10 +66,6 @@ All secrets live in `.env.local`, which is git-ignored. Never commit it.
 | `AUTH_GITHUB_SECRET` | with the ID       | GitHub OAuth app client secret.                                                              |
 | `AUTH_URL`           | when deployed     | Your site's public URL, e.g. `https://offers.example.com`.                                   |
 | `DATABASE_URL`       | no                | A SQLite file path (default `offer-loop.db`) or a `postgres://` URL. See below.              |
-| `ENCRYPTION_KEY`     | for email sync    | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts Gmail tokens at rest.          |
-| `LLM_BASE_URL`       | for email sync    | Base URL of an OpenAI-compatible chat-completions API, e.g. `https://opencode.ai/zen/v1`.    |
-| `LLM_API_KEY`        | for email sync    | API key for that endpoint.                                                                   |
-| `LLM_MODEL`          | for email sync    | Model name to use for reading emails.                                                        |
 
 The sign-in page only shows providers whose ID and secret are both set.
 
@@ -123,49 +117,7 @@ email address is used with both providers, sign in with whichever you used first
 aren't linked automatically.
 
 Both providers always show their account chooser, so you pick which Google or GitHub
-account to sign in with (and which inbox to connect for email sync).
-
-### Email sync (Gmail, read-only)
-
-The **Email inbox** page can read your job-related email and *suggest* pipeline updates,
-such as "Create application: Acme, Backend Engineer, Applied on Sep 20" or "Move Acme to
-Technical screen". **Nothing is applied until you approve it**, and you can edit or reject
-each suggestion.
-
-What it does and doesn't do:
-
-- It asks Google only for `https://www.googleapis.com/auth/gmail.readonly`. It never
-  sends, deletes, labels or modifies email.
-- For each message it fetches only the From, Subject and Date headers and Gmail's short
-  snippet. Message bodies are never downloaded or stored.
-- Only the sender, subject, date and snippet go to the language model.
-- The database keeps the message ID, those headers, the snippet (up to 500 characters)
-  and the extracted fields. Messages already processed are skipped on later syncs.
-- Tokens are encrypted with `ENCRYPTION_KEY` and refreshed automatically. **Disconnect**
-  revokes them at Google.
-- Rate limits get retries with backoff. A reply the model can't parse is marked
-  "couldn't read" and doesn't stop the sync.
-
-Setting it up (it uses the same Google OAuth client as sign-in, plus one extra redirect URI):
-
-1. In the [Google Cloud console](https://console.cloud.google.com/), open the project that
-   holds your sign-in OAuth client.
-2. **APIs & Services → Library**: search for **Gmail API** and click **Enable**.
-3. **APIs & Services → OAuth consent screen**:
-   - Under scopes, add `.../auth/gmail.readonly`.
-   - While the app is in **Testing**, add every Gmail address that will connect as a
-     **test user**. `gmail.readonly` is a restricted scope, so a public app used by
-     people outside your test users needs Google's verification (a security assessment).
-     Personal or small-group use in Testing mode doesn't.
-4. **APIs & Services → Credentials**: open your OAuth client and add this authorised
-   redirect URI: `http://localhost:3000/api/gmail/callback` (your real origin when deployed).
-5. Set `ENCRYPTION_KEY` and the three `LLM_*` variables in `.env.local` and restart.
-6. In the app, go to **Email inbox → Connect Gmail**, approve read-only access, then click
-   **Sync email**. How far back it looks is set in **Settings → Email sync** (default
-   30 days).
-
-In Testing mode Google expires refresh tokens after 7 days. If sync says access expired,
-disconnect and connect again.
+account to sign in with.
 
 ## How it works
 
@@ -220,8 +172,7 @@ The logic lives in `src/core/planner.ts` and `src/core/pace.ts`, both covered by
 **Settings → Backup** downloads all your data as one JSON file (`/api/export`) and
 restores from such a file. Restoring **replaces** everything in your account. Every row is
 validated and gets a fresh ID, so a backup can be restored into any account, and a bad
-file changes nothing. Sign-in details, Gmail tokens and processed-email records are never
-included.
+file changes nothing. Sign-in details and CLI tokens are never included.
 
 ## Command line (`offerloop`)
 
@@ -348,8 +299,6 @@ npm test
   real migrations (`openTestDb()`): SQLite with `npm test`, Postgres with `npm run test:pg`
   (PGlite, real Postgres compiled to WebAssembly, so no server is needed). That includes checks that one user can never
   read or change another user's data, and a backup round-trip test.
-- **External services** (Google OAuth, Gmail, the language model) are tested with mocked
-  `fetch`, including rate limits, token expiry and unparseable replies.
 
 - **Browser smoke test** (`e2e/`, Playwright) runs the production build against a
   throwaway database with a test user signed in directly (no OAuth needed). It uses a
@@ -418,11 +367,10 @@ src/
   core/        Pure business logic (no database, no React, no clock)
   db/          Drizzle schemas (schema/sqlite.ts and schema/pg.ts, kept identical by a test),
                database client, repositories (all scoped by user id), backup
-  server/      Calls to external services: Google OAuth, Gmail, the language model, email sync
   app/         Routes. (app)/ holds signed-in pages; server actions live next to them
   components/  UI: shadcn/ui primitives in ui/, app shell in shell/, feature components
   hooks/       Client hooks (form actions, hotkeys)
-  lib/         Session helper, form parsing, encryption, small utilities
+  lib/         Session helper, form parsing, small utilities
 drizzle/       Generated SQL migrations, one folder per database (committed)
 docs/          Vision, plan, schema
 ```
@@ -457,8 +405,6 @@ callback URLs, and back up the database file (or use **Settings → Backup**).
   - _"clock is out of sync"_: sync the system clock (common on WSL and VMs after sleep).
 - **A "no such table" error after pulling new code while the dev server was running**:
   restart the dev server. Migrations are applied when the database is first opened.
-- **Email sync says access expired**: Google expires refresh tokens after 7 days for apps
-  in Testing mode. Disconnect and connect Gmail again.
 - **Postgres "connection refused" or authentication errors on startup**: check
   `DATABASE_URL` (user, password, host, port, database name) and that the server accepts
   connections from the app. Add `?sslmode=require` for hosted Postgres that needs TLS.

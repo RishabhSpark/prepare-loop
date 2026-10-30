@@ -83,8 +83,7 @@ handler, one-to-one with operations, trivial to generate. The CLI stays noun/ver
 ### 2.2 Web UI and CLI share one code path
 
 Some behaviour lives in server actions today, not repos. For example, logging an attempt
-also ticks off the matching plan task, and approving an email suggestion creates the
-application. If the CLI called repos directly, it would silently skip those side effects.
+also ticks off the matching plan task. If the CLI called repos directly, it would silently skip those side effects.
 
 So server actions become thin wrappers: parse the form, call the operation handler, then
 revalidate and redirect. There is one implementation, and a test enforces it (section 6).
@@ -147,8 +146,6 @@ copy-pasting of secrets. It also works over SSH: the URL and code are printed.
 
 ### 3.3 Things that stay browser-only
 
-- **Connecting Gmail** needs Google's consent screen. `offerloop inbox connect` prints and
-  opens the URL; everything after that (sync, review, approve) works from the CLI.
 - **Initial sign-up / onboarding.** The CLI tells you to finish onboarding in the browser if
   it hasn't happened yet.
 
@@ -298,15 +295,10 @@ A token acts for exactly one user, and nothing a client sends can change which u
 | `mocks list \| add \| update \| delete` | Manage mock interviews |
 | `offers list \| compare \| add \| update \| delete` | Manage offers (`compare` shows first-year and annualised totals side by side) |
 
-**Inbox and insight**
+**Insight**
 
 | Command | What it does |
 | --- | --- |
-| `inbox sync` | Pull new job emails from Gmail |
-| `inbox list` | Pending suggestions |
-| `inbox approve <id>` / `inbox reject <id>` | Accept or dismiss a suggestion |
-| `inbox connect` | Open the Gmail consent page |
-| `inbox disconnect` | Disconnect Gmail |
 | `stats` | Pace, streak, pattern strength, funnel, planned vs actual time |
 | `weekly [--week]` | This week's review |
 | `weekly reflect` | Save the weekly reflection |
@@ -440,7 +432,6 @@ than the CLI.
 | "Turn this into a STAR story: …" | Drafts the four fields, shows them, then `stories add` with tags |
 | "Which companies went quiet?" | `applications list --json` → stale applications and due follow-ups |
 | "How am I doing?" | `stats` + `weekly` → pace vs target date, streak, weakest patterns, funnel |
-| "Any new job emails?" | `inbox sync` → `inbox list` → walks through suggestions and approves or rejects one by one |
 
 ## 6. Keeping the CLI current (enforced)
 
@@ -448,8 +439,8 @@ than the CLI.
 
 1. **Parity test:**
    - Every exported server action (`src/app/**/*actions.ts`) and API route must map to an
-     operation, or sit on a short allowlist with a reason (for example the Gmail OAuth
-     callback).
+     operation, or sit on a short allowlist with a reason (for example the Auth.js sign-in
+     handler).
    - A new UI mutation without an operation fails CI.
 2. **Handler, CLI and isolation coverage:**
    - Every contract has a handler, enforced at compile time.
@@ -485,7 +476,7 @@ once you approve this plan.
 | 1 | **API foundation, tokens, isolation** | `api_tokens` and `device_codes` (both databases, migrations), token hashing and checks, `/api/v1` dispatcher with strict inputs, error model, rate limit, manifest, Settings → CLI access, first operations `me` and `today`, isolation test harness | Tests: token lifecycle, access levels, expiry, revocation, rate limit, isolation suite |
 | 2 | **CLI core** | `cli/` package, generated command tree, config and profiles, device login, `whoami`, `status`, `doctor`, `today`, output and exit codes, `--json`, `cli:install`, CLI e2e in CI | `offerloop login && offerloop today` works on SQLite and Postgres |
 | 3 | **Read operations** | Every list and show, `revision`, `stats`, `weekly`, `questions`, `search`, name resolution | Unit and isolation tests per operation |
-| 4 | **Write operations and one code path** | Every add, update, move, log and delete, `inbox`, `backup`, `settings set`; server actions call the same handlers; destructive confirmation | UI tests unchanged and green; parity test passes |
+| 4 | **Write operations and one code path** | Every add, update, move, log and delete, `backup`, `settings set`; server actions call the same handlers; destructive confirmation | UI tests unchanged and green; parity test passes |
 | 5 | **Skill** | `skills/offer-loop` per the spec, generated `commands-*.md`, `skill install`, README "Chat with your data" | `skills-ref validate` passes; scripted walkthrough of the workflows against a seeded app |
 | 6 | **Release and upgrade** | npm package metadata, `upgrade` command and update check, release-please config, publish workflow (dry-run until `NPM_TOKEN` exists), pack check | Release PR appears; publish job runs in dry-run mode and is green |
 | 7 | **Guardrails and workflows** | Parity test, docs drift, contract-version test, AGENTS.md rule, PR template, the new workflows in section 8 | Deliberately adding an unmapped server action fails CI |

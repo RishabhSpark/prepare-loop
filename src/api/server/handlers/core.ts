@@ -7,7 +7,6 @@ import { daysUntilTarget } from "@/core/settings";
 import { currentStreak } from "@/core/stats";
 import { listApiTokens, revokeApiToken, revokeTokenById } from "@/db/repos/api-tokens";
 import { listApplications } from "@/db/repos/applications";
-import { countPendingSuggestions } from "@/db/repos/email";
 import { listInterviews } from "@/db/repos/interviews";
 import { activeBacklogCount } from "@/db/repos/lists";
 import { activeDates, getOrCreatePlan, type PlanWithItems } from "@/db/repos/plans";
@@ -41,7 +40,6 @@ export type TodayBriefing = {
     date: string;
     time: string | null;
   }[];
-  pendingEmailSuggestions: number;
   streakDays: number;
   target: { date: string | null; daysLeft: number | null };
   pace: Pace | null;
@@ -133,7 +131,6 @@ export const coreHandlers = {
         date: i.scheduledDate,
         time: i.scheduledTime,
       })),
-      pendingEmailSuggestions: await countPendingSuggestions(db, userId),
       streakDays: currentStreak(await activeDates(db, userId), today),
       target: { date: settings.targetDate, daysLeft: daysUntilTarget(settings, today) },
       pace: pace({

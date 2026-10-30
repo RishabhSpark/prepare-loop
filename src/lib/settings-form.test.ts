@@ -57,7 +57,6 @@ describe("parseSettingsForm", () => {
     masteredMaintenanceDays: "30",
     interviewPrepWindowDays: "3",
     sdGapDays: "3",
-    gmailLookbackDays: "30",
     ...Object.fromEntries(
       TASK_KINDS.map((k) => [`duration-${k}`, String(DEFAULT_TUNABLES.taskDurations[k])]),
     ),

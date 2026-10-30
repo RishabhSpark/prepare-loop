@@ -8,7 +8,6 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { todayFor } from "@/core/dates";
 import { countDueFollowUps } from "@/db/repos/applications";
-import { countPendingSuggestions } from "@/db/repos/email";
 import { countDue } from "@/db/repos/problems";
 import { getSettings } from "@/db/repos/settings";
 import { currentUser, requireUserId } from "@/lib/session";
@@ -26,7 +25,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const counts = {
     "/revision": dueCount,
     "/applications": followUpCount,
-    "/inbox": await countPendingSuggestions(db, userId),
   };
   const footer = (
     <div className="flex items-center gap-1">
