@@ -3,7 +3,8 @@ name: Docker image
 # Builds the app image from the Dockerfile and publishes it to GitHub Container Registry:
 #   ghcr.io/<owner>/offer-loop:main          latest main
 #   ghcr.io/<owner>/offer-loop:sha-<short>    every main commit
-#   ghcr.io/<owner>/offer-loop:<tag>          when run by hand with a tag
+#   ghcr.io/<owner>/offer-loop:<tag>          a release (called from release.yml), or by hand
+#   ghcr.io/<owner>/offer-loop:latest         the newest release
 # Pull requests that touch the image only build it (no push), so a broken Dockerfile is
 # caught before merge. Uses the built-in GITHUB_TOKEN; no secrets needed.
 
@@ -22,13 +23,19 @@ on:
       tag:
         description: "Extra image tag, e.g. v1.2.0"
         required: false
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v1.2.0"
+        type: string
+        required: false
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: docker-${{ github.ref }}
+  group: docker-${{ github.ref }}-${{ inputs.tag }}
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +45,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          # A release builds the tag it was cut from, not whatever main has become since.
+          ref: ${{ inputs.tag || github.sha }}
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
       - name: Log in to GitHub Container Registry
         if: github.event_name != 'pull_request'
@@ -54,6 +66,9 @@ jobs:
             type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
             type=sha,prefix=sha-,enable=${{ github.event_name != 'pull_request' }}
             type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' && inputs.tag != null }}
+            type=semver,pattern={{version}},value=${{ inputs.tag }},enable=${{ inputs.tag != '' && inputs.tag != null }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag }},enable=${{ inputs.tag != '' && inputs.tag != null }}
+            type=raw,value=latest,enable=${{ inputs.tag != '' && inputs.tag != null }}
             type=ref,event=pr
       - uses: docker/build-push-action@v6
         with:
@@ -61,6 +76,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: GIT_SHA=${{ github.sha }}
+          build-args: GIT_SHA=${{ steps.commit.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

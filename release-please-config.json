@@ -1,6 +1,17 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "separate-pull-requests": true,
+  "bootstrap-sha": "0ceea4c2241a2708c83a7d228ee237da1cc74176",
   "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "offer-loop",
+      "component": "offer-loop",
+      "include-component-in-tag": false,
+      "changelog-path": "CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "exclude-paths": ["cli"]
+    },
     "cli": {
       "release-type": "node",
       "package-name": "offerloop",
