@@ -17,6 +17,8 @@ const ALLOWED: Record<string, string> = {
     "Creating a token needs a signed-in browser session (the CLI gets tokens by device login).",
   "src/app/cli/authorize/actions.ts#decideDeviceAction":
     "Approving a CLI login is the browser half of the device flow.",
+  "src/app/(app)/settings/delete-account-actions.ts#deleteAccountAction":
+    "Deleting an account is browser-only by design: API tokens and agents must never be able to do it.",
   "src/app/signin/page.tsx#(inline)": "Sign-in with Google or GitHub is browser OAuth.",
   "src/app/api/auth/[...nextauth]/route.ts": "Auth.js sign-in routes.",
 };

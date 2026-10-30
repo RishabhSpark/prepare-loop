@@ -7,6 +7,7 @@ import { getSettings } from "@/db/repos/settings";
 import { requireUserId } from "@/lib/session";
 import { Backup } from "./backup";
 import { CliAccess } from "./cli-access";
+import { DeleteAccount } from "./delete-account";
 import { PatternManager } from "./pattern-manager";
 import { SettingsForm } from "./settings-form";
 
@@ -32,6 +33,7 @@ export default async function SettingsPage() {
         <SettingsForm settings={settings} />
         <CliAccess tokens={tokens} />
         <Backup />
+        <DeleteAccount />
       </div>
     </>
   );
