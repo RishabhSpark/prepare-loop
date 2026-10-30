@@ -16,5 +16,5 @@ ENV NODE_ENV=production \
 VOLUME /data
 EXPOSE 3000
 
-# Apply migrations to the SQLite file, then serve.
-CMD ["sh", "-c", "npm run db:migrate && npm run start"]
+# Release step (migrations, built-in lists), then serve.
+CMD ["sh", "-c", "npm run db:deploy && npm run start"]

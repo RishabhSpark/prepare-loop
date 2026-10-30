@@ -1,6 +1,8 @@
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { DIALECT, type Dialect } from "./dialect";
+import { sql } from "drizzle-orm";
+import { DIALECT, dialectOf, type Dialect } from "./dialect";
 
 /**
  * The database handle. At runtime it's SQLite (libSQL) or Postgres depending on
@@ -12,25 +14,108 @@ export type Db = PgDatabase<PgQueryResultHKT>;
 export const MIGRATIONS_ROOT = path.join(process.cwd(), "drizzle");
 export const migrationsFolder = (dialect: Dialect) => path.join(MIGRATIONS_ROOT, dialect);
 
-/** Opens and migrates the database at `url` (a SQLite file path or a postgres:// URL). */
-export async function openDb(url: string, dialect: Dialect = DIALECT): Promise<Db> {
+/**
+ * Connects to the database at `url` (a SQLite file path or a postgres:// URL) without
+ * changing its schema. Use `openDb` to also bring it up to date.
+ */
+export async function connectDb(url: string, dialect: Dialect = DIALECT): Promise<Db> {
   if (dialect === "pg") {
     const { Pool } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");
-    const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-    const db = drizzle(new Pool({ connectionString: url }));
-    await migrate(db, { migrationsFolder: migrationsFolder("pg") });
-    return db as unknown as Db;
+    const max = Number(process.env.DATABASE_POOL_MAX) || 10;
+    return drizzle(new Pool({ connectionString: url, max })) as unknown as Db;
   }
   const { createClient } = await import("@libsql/client");
   const { drizzle } = await import("drizzle-orm/libsql");
-  const { migrate } = await import("drizzle-orm/libsql/migrator");
   const client = createClient({ url: url === ":memory:" ? url : `file:${url}` });
   // libSQL turns foreign keys on for every connection it opens.
   if (url !== ":memory:") await client.execute("PRAGMA journal_mode = WAL");
-  const db = drizzle(client);
-  await migrate(db, { migrationsFolder: migrationsFolder("sqlite") });
-  return db as unknown as Db;
+  return drizzle(client) as unknown as Db;
+}
+
+/** Applies pending migrations. */
+export async function migrateDb(db: Db, dialect: Dialect = DIALECT): Promise<void> {
+  if (dialect === "pg") {
+    const { migrate } = await import("drizzle-orm/node-postgres/migrator");
+    await migrate(db as never, { migrationsFolder: migrationsFolder("pg") });
+  } else {
+    const { migrate } = await import("drizzle-orm/libsql/migrator");
+    await migrate(db as never, { migrationsFolder: migrationsFolder("sqlite") });
+  }
+}
+
+/** Opens and migrates the database at `url`. */
+export async function openDb(url: string, dialect: Dialect = DIALECT): Promise<Db> {
+  const db = await connectDb(url, dialect);
+  await migrateDb(db, dialect);
+  return db;
+}
+
+/**
+ * The release step: migrate, then bring the built-in problem lists (which live in code) in
+ * line. Run it once per release (`npm run db:deploy`), before the new version takes traffic.
+ */
+export async function migrateDatabase(url: string, dialect: Dialect = dialectOf(url)) {
+  const db = await openDb(url, dialect);
+  try {
+    const { ensureSystemLists } = await import("./repos/lists");
+    await ensureSystemLists(db);
+  } finally {
+    await closeDb(db);
+  }
+}
+
+/**
+ * Whether the app migrates the database itself when it first connects. Production on
+ * Postgres leaves that to the release step (`npm run db:deploy`), so several instances
+ * never race on a migration. SQLite and development migrate on open. `MIGRATE_ON_BOOT`
+ * (`true` or `false`) overrides either way.
+ */
+export function migratesOnBoot(env: NodeJS.ProcessEnv = process.env, dialect: Dialect = DIALECT) {
+  if (env.MIGRATE_ON_BOOT === "true") return true;
+  if (env.MIGRATE_ON_BOOT === "false") return false;
+  return !(dialect === "pg" && env.NODE_ENV === "production");
+}
+
+export class SchemaBehindError extends Error {
+  constructor(applied: number, expected: number) {
+    super(
+      `The database has ${applied} of ${expected} migrations applied. Run \`npm run db:deploy\` ` +
+        "(the release step) before starting this version, or set MIGRATE_ON_BOOT=true.",
+    );
+    this.name = "SchemaBehindError";
+  }
+}
+
+/** Throws `SchemaBehindError` if the database is missing migrations this code expects. */
+export async function assertSchemaCurrent(db: Db, dialect: Dialect = DIALECT): Promise<void> {
+  let expected: number;
+  try {
+    const journal = await readFile(
+      path.join(migrationsFolder(dialect), "meta", "_journal.json"),
+      "utf8",
+    );
+    expected = (JSON.parse(journal) as { entries: unknown[] }).entries.length;
+  } catch {
+    return; // Journal not bundled: can't tell, so don't block startup.
+  }
+  let applied = 0;
+  try {
+    if (dialect === "pg") {
+      const result = (await db.execute(
+        sql`select count(*) as n from drizzle."__drizzle_migrations"`,
+      )) as unknown as { rows: { n: number | string }[] };
+      applied = Number(result.rows[0]?.n ?? 0);
+    } else {
+      // The SQLite driver has no `execute`; `all` returns the rows.
+      const sqlite = db as unknown as { all(q: unknown): Promise<Record<string, unknown>[]> };
+      const rows = await sqlite.all(sql`select count(*) as n from "__drizzle_migrations"`);
+      applied = Number(rows[0]?.n ?? 0);
+    }
+  } catch {
+    applied = 0; // No migrations table yet: nothing has been applied.
+  }
+  if (applied < expected) throw new SchemaBehindError(applied, expected);
 }
 
 /** Closes the connection (pool) behind `db` — for scripts; the app keeps its open. */
@@ -72,20 +157,25 @@ const globalForDb = globalThis as unknown as { db?: Promise<Db> };
 
 /**
  * The app's database, opened once per server process (survives dev hot reloads).
- * Pending migrations are applied on first open, so pulling new code never leaves the
- * schema behind.
+ * Pending migrations are applied on first open unless `migratesOnBoot()` says the release
+ * step owns that (production on Postgres), in which case the schema is only checked.
  */
 export function getDb(): Promise<Db> {
-  globalForDb.db ??= openDb(process.env.DATABASE_URL ?? "offer-loop.db")
-    .then(async (db) => {
-      // Built-in problem lists live in code; bring the database in line once per start.
-      const { ensureSystemLists } = await import("./repos/lists");
-      await ensureSystemLists(db);
+  globalForDb.db ??= (async () => {
+    const url = process.env.DATABASE_URL ?? "offer-loop.db";
+    if (!migratesOnBoot()) {
+      const db = await connectDb(url);
+      await assertSchemaCurrent(db);
       return db;
-    })
-    .catch((error) => {
-      globalForDb.db = undefined;
-      throw error;
-    });
+    }
+    const db = await openDb(url);
+    // Built-in problem lists live in code; bring the database in line once per start.
+    const { ensureSystemLists } = await import("./repos/lists");
+    await ensureSystemLists(db);
+    return db;
+  })().catch((error) => {
+    globalForDb.db = undefined;
+    throw error;
+  });
   return globalForDb.db;
 }

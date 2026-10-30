@@ -30,7 +30,9 @@ export default defineConfig({
     launchOptions: process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {},
   },
   webServer: {
-    command: `npx next start -p ${PORT}`,
+    // The release step first (production on Postgres doesn't migrate itself), then serve.
+    // Playwright starts this before globalSetup, so the database must be ready by now.
+    command: `npx tsx scripts/migrate.ts && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}/signin`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
