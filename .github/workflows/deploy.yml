@@ -1,0 +1,99 @@
+name: Deploy
+
+# Deploys a released version of the web app to production on Vercel.
+#
+# release.yml calls this when an app release is created. You can also run it by hand for any
+# existing tag (Actions -> Deploy -> Run workflow), which is how you redeploy or roll back to
+# an older version.
+#
+# Vercel builds the tag itself, so its build command (scripts/vercel-build.mjs) migrates the
+# production database before the new deployment takes traffic, and a failed migration or build
+# leaves the previous deployment serving. The job then waits for /api/health to report the
+# released version.
+#
+# Needs (Settings -> Secrets and variables -> Actions); without VERCEL_TOKEN the job is
+# skipped with a notice:
+#   secrets   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+#   variable  PRODUCTION_URL   the public origin, e.g. https://offerloop.example.com
+# Setup is in docs/deploy.md.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to deploy, e.g. v1.2.0"
+        type: string
+        required: true
+    secrets:
+      VERCEL_TOKEN:
+        required: false
+      VERCEL_ORG_ID:
+        required: false
+      VERCEL_PROJECT_ID:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to deploy, e.g. v1.2.0"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    name: Deploy ${{ inputs.tag }} to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+    steps:
+      - name: Check the deploy credentials
+        id: creds
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::notice::Not deploying $TAG: add the VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID secrets (see docs/deploy.md)."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.creds.outputs.enabled == 'true'
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-node@v7
+        if: steps.creds.outputs.enabled == 'true'
+        with:
+          node-version: 22
+      - name: Deploy to Vercel
+        if: steps.creds.outputs.enabled == 'true'
+        run: |
+          url=$(npx --yes vercel@63.1.0 deploy --prod --yes --token "$VERCEL_TOKEN" --meta "release=$TAG")
+          echo "Deployed $TAG: $url"
+          echo "### Deployed $TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Wait for production to report this version
+        if: steps.creds.outputs.enabled == 'true'
+        run: |
+          if [ -z "$PRODUCTION_URL" ]; then
+            echo "::notice::Set the PRODUCTION_URL variable to have the deploy verified against /api/health."
+            exit 0
+          fi
+          want="${TAG#v}"
+          for i in $(seq 1 24); do
+            got=$(curl -fsS --max-time 10 "$PRODUCTION_URL/api/health" | jq -r '.version' 2>/dev/null || true)
+            if [ "$got" = "$want" ]; then echo "Production reports $got."; exit 0; fi
+            echo "Attempt $i: production reports '${got:-nothing}', waiting for $want"
+            sleep 5
+          done
+          echo "::error::Production did not report version $want within 2 minutes. Check the Vercel deployment and roll back if needed."
+          exit 1

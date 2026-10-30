@@ -7,8 +7,8 @@ name: Release
 #   offerloop CLI (cli/)                 ->  tag offerloop-vX.Y.Z + GitHub Release + npm publish
 #
 # Merging an app release PR creates the tag and release, and publishes the image to
-# ghcr.io/<owner>/offer-loop as X.Y.Z, X.Y and latest (docker-image.yml, called below).
-# Production deploys are described in docs/deploy.md.
+# ghcr.io/<owner>/offer-loop as X.Y.Z, X.Y and latest (docker-image.yml, called below), and
+# deploys it to production on Vercel (deploy.yml, called below; see docs/deploy.md).
 #
 # Publishing the CLI needs ONE of these (Settings → Secrets and variables → Actions):
 #   - secret NPM_TOKEN: an npm granular access token with publish rights for `offerloop`
@@ -58,6 +58,17 @@ jobs:
     uses: ./.github/workflows/docker-image.yml
     with:
       tag: ${{ needs.release-please.outputs.app_tag }}
+
+  deploy:
+    name: Deploy to production
+    needs: release-please
+    if: needs.release-please.outputs.app_released == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ needs.release-please.outputs.app_tag }}
+    secrets: inherit
 
   publish:
     name: Publish CLI to npm
