@@ -10,6 +10,8 @@ import * as sqlite from "../src/db/schema/sqlite";
 export const E2E_SESSION_TOKEN = "e2e-session-token";
 /** An API token for a second, already onboarded user that the CLI tests act as. */
 export const E2E_CLI_TOKEN = `olp_e2ecli${"A".repeat(37)}`;
+/** A session for an onboarded user that the account-deletion test deletes. */
+export const E2E_DELETE_SESSION_TOKEN = "e2e-delete-session-token";
 export const E2E_CLI_EMAIL = "cli@example.com";
 
 /**
@@ -54,6 +56,24 @@ export default async function globalSetup() {
     hash: hashSecret(E2E_CLI_TOKEN),
     access: "write",
     expiresAt: new Date(Date.now() + TOKEN_TTL_DAYS * 86_400_000),
+  });
+
+  const doomedId = randomUUID();
+  await db.insert(users).values({ id: doomedId, name: "Doomed", email: `${doomedId}@example.com` });
+  await db.insert(userSettings).values({
+    userId: doomedId,
+    ...withDefaultTunables({
+      timeZone: "UTC",
+      targetDate: null,
+      minutesByWeekday: [60, 60, 60, 60, 60, 60, 60],
+      dailyNewProblemGoal: 2,
+    }),
+  });
+  await db.delete(sessions).where(eq(sessions.sessionToken, E2E_DELETE_SESSION_TOKEN));
+  await db.insert(sessions).values({
+    sessionToken: E2E_DELETE_SESSION_TOKEN,
+    userId: doomedId,
+    expires: new Date(Date.now() + 24 * 3600 * 1000),
   });
   await closeDb(db);
 }

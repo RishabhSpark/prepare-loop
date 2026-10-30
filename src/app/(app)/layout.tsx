@@ -1,4 +1,5 @@
 import { CommandButton, CommandPalette } from "@/components/shell/command-palette";
+import { LegalLinks } from "@/components/legal";
 import { MobileNav } from "@/components/shell/mobile-nav";
 import { Shortcuts } from "@/components/shell/shortcuts";
 import { Sidebar } from "@/components/shell/sidebar";
@@ -27,11 +28,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     "/applications": followUpCount,
   };
   const footer = (
-    <div className="flex items-center gap-1">
-      <div className="min-w-0 flex-1">
-        <UserMenu name={user?.name ?? null} email={user?.email ?? null} />
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+          <UserMenu name={user?.name ?? null} email={user?.email ?? null} />
+        </div>
+        <ThemeToggle />
       </div>
-      <ThemeToggle />
+      <LegalLinks className="text-muted-foreground flex gap-3 px-2 text-xs" />
     </div>
   );
 

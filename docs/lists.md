@@ -33,8 +33,9 @@ lists never create duplicates, and problems I added by hand still count toward a
 - **Visibility**: a list is visible to its owner and, when public, to everyone. A private list
   is indistinguishable from a missing one for other users; if a list I follow goes private,
   it disappears from my Following while my problems stay.
-- **Built-in lists** come from `src/presets/dsa-data.ts`. `ensureSystemLists` runs once per
-  server start (in `getDb`) and brings the database in line with the code.
+- **Built-in lists** come from `src/presets/dsa-data.ts`. `ensureSystemLists` brings the database in
+  line with the code: on every start in development and with SQLite, and in the release
+  step (`npm run db:deploy`) in production on Postgres.
 
 ## My own lists
 

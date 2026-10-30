@@ -1,7 +1,15 @@
 import { redirect } from "next/navigation";
 import { auth, configuredProviders, signIn } from "@/auth";
+import { LegalLinks } from "@/components/legal";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { safeNextPath } from "@/lib/safe-next";
 import { SIGN_IN_PROBLEMS, isSignInProblem } from "@/lib/sign-in-problem";
 
@@ -14,7 +22,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 export default async function SignInPage(props: PageProps<"/signin">) {
-  const { error, reason, next } = await props.searchParams;
+  const { error, reason, next, deleted } = await props.searchParams;
   const redirectTo = safeNextPath(next);
   const session = await auth();
   if (session?.user) redirect(redirectTo);
@@ -35,6 +43,11 @@ export default async function SignInPage(props: PageProps<"/signin">) {
           <CardDescription>Sign in to track your interview prep and job search.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          {deleted === "1" && (
+            <p role="status" className="text-sm">
+              Your account and all its data have been deleted.
+            </p>
+          )}
           {errorMessage && (
             <p role="alert" className="text-destructive text-sm">
               {errorMessage}
@@ -60,6 +73,10 @@ export default async function SignInPage(props: PageProps<"/signin">) {
             </form>
           ))}
         </CardContent>
+        <CardFooter className="text-muted-foreground flex-col gap-1 text-xs">
+          <p>By continuing you agree to the terms and privacy policy.</p>
+          <LegalLinks className="flex gap-3" />
+        </CardFooter>
       </Card>
     </main>
   );

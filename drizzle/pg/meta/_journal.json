@@ -43,6 +43,13 @@
       "when": 1793357908957,
       "tag": "0005_remove_gmail",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793360278931,
+      "tag": "0006_clear_provider_tokens",
+      "breakpoints": true
     }
   ]
 }

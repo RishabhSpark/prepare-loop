@@ -4,6 +4,7 @@ import Google from "next-auth/providers/google";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { getDb } from "@/db/client";
 import { accounts, sessions, users, verificationTokens } from "@/db/schema";
+import { withoutProviderTokens } from "@/lib/auth-adapter";
 import { recordSignInError } from "@/lib/sign-in-problem";
 
 // Always show the provider's account chooser, so signing in never silently reuses whichever
@@ -24,12 +25,14 @@ export function configuredProviders() {
 
 // Lazy config so the database is only opened when auth is first used, not at build time.
 export const { handlers, auth, signIn, signOut } = NextAuth(async () => ({
-  adapter: DrizzleAdapter(await getDb(), {
-    usersTable: users,
-    accountsTable: accounts,
-    sessionsTable: sessions,
-    verificationTokensTable: verificationTokens,
-  }),
+  adapter: withoutProviderTokens(
+    DrizzleAdapter(await getDb(), {
+      usersTable: users,
+      accountsTable: accounts,
+      sessionsTable: sessions,
+      verificationTokensTable: verificationTokens,
+    }),
+  ),
   providers: [Google(chooseAccount), GitHub(chooseAccount)],
   session: { strategy: "database" },
   // Build URLs from the request's host when AUTH_URL isn't set (`npm start`, `docker run`).
