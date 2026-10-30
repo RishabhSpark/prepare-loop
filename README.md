@@ -78,8 +78,13 @@ Offer Loop runs on **SQLite** or **Postgres**, picked from `DATABASE_URL`:
 | unset, or a file path like `offer-loop.db` | SQLite file (local default, nothing to set up) |
 | `postgres://user:pass@host:5432/dbname`    | Postgres (tested on versions 16 to 18)     |
 
-Either way, pending migrations are applied automatically when the app first connects, so
-pointing at an empty Postgres database is enough. For a quick local Postgres:
+In development, and with SQLite, pending migrations are applied automatically when the app
+first connects, so pointing at an empty database is enough. In **production on Postgres**
+the app does not migrate itself, so several instances can't race on a migration. Run
+`npm run db:deploy` (migrations plus the built-in problem lists) as a release step before the
+new version takes traffic; if you forget, the app refuses to start with a message saying so.
+`MIGRATE_ON_BOOT=true` or `false` overrides either default, and `DATABASE_POOL_MAX` (default
+10) caps the Postgres connection pool. For a quick local Postgres:
 
 ```bash
 docker run -d --name offer-loop-pg -p 5432:5432 \
@@ -283,8 +288,17 @@ Google/GitHub OAuth, dnd-kit for the board, and Vitest for tests.
 | `npm run cli:docs`    | Regenerate the CLI command reference (skill and docs) |
 | `npm run format`      | Format with Prettier (`format:check` to verify only)  |
 | `npm run db:generate` | Generate SQLite and Postgres migrations after a schema edit |
+| `npm run db:deploy`   | Release step: migrate `DATABASE_URL` and sync built-in lists |
 | `npm run db:migrate`  | Apply pending SQLite migrations (`:pg` for Postgres)  |
 | `npm run db:studio`   | Browse the database with Drizzle Studio (`:pg` too)   |
+
+### Migrations
+
+Change a schema in `src/db/schema/` and run `npm run db:generate`; commit both the SQLite and
+the Postgres migration. Because the release step migrates *before* the new code takes traffic,
+the old version keeps running against the new schema for a short while. So make each change
+backward compatible and split breaking ones across two releases: add the new column or table
+first, and drop the old one in a later release once nothing reads it.
 
 ### Tests
 

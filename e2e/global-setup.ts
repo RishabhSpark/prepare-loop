@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { withDefaultTunables } from "../src/core/settings";
 import { closeDb, openDb } from "../src/db/client";
+import { ensureSystemLists } from "../src/db/repos/lists";
 import { hashSecret, TOKEN_TTL_DAYS } from "../src/db/repos/api-tokens";
 import { dialectOf } from "../src/db/dialect";
 import * as pg from "../src/db/schema/pg";
@@ -24,6 +25,8 @@ export default async function globalSetup() {
     ? pg
     : sqlite) as unknown as typeof pg;
   const db = await openDb(url, dialect);
+  // What `npm run db:deploy` does: the server doesn't migrate on Postgres in production.
+  await ensureSystemLists(db);
   const userId = randomUUID();
   await db.insert(users).values({ id: userId, name: "E2E", email: `e2e-${userId}@example.com` });
   await db.delete(sessions).where(eq(sessions.sessionToken, E2E_SESSION_TOKEN));

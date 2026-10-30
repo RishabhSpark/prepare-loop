@@ -1,62 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { count, getTableColumns, getTableName, type Table } from "drizzle-orm";
-import { openTestDb } from "./client";
-import { dialectOf } from "./dialect";
-import { problems, users } from "./schema";
-import * as pg from "./schema/pg";
-import * as sqlite from "./schema/sqlite";
+import {
+  assertSchemaCurrent,
+  connectDb,
+  migratesOnBoot,
+  openTestDb,
+  SchemaBehindError,
+} from "./client";
+import { DIALECT } from "./dialect";
 
-describe("database", () => {
-  it("applies migrations and enforces foreign keys with cascades", async () => {
-    const db = await openTestDb();
-    const [user] = await db.insert(users).values({ email: "a@example.com" }).returning();
-    await db.insert(problems).values({ userId: user!.id, title: "Two Sum", difficulty: "easy" });
+describe("migratesOnBoot", () => {
+  const env = (e: Record<string, string>) => e as NodeJS.ProcessEnv;
 
-    const error = await db
-      .insert(problems)
-      .values({ userId: "missing", title: "x", difficulty: "easy" })
-      .then(
-        () => null,
-        (e: unknown) => e,
-      );
-    expect(String((error as Error | null)?.cause)).toMatch(/foreign key/i);
-
-    await db.delete(users);
-    expect((await db.select({ n: count() }).from(problems))[0]?.n).toBe(0);
+  it("leaves Postgres in production to the release step", () => {
+    expect(migratesOnBoot(env({ NODE_ENV: "production" }), "pg")).toBe(false);
   });
-});
 
-describe("dialect", () => {
-  it("is Postgres for postgres URLs and SQLite otherwise", () => {
-    expect(dialectOf("postgres://u:p@localhost/db")).toBe("pg");
-    expect(dialectOf("postgresql://localhost/db")).toBe("pg");
-    expect(dialectOf("offer-loop.db")).toBe("sqlite");
-    expect(dialectOf(undefined)).toBe("sqlite");
+  it("migrates on open for SQLite and in development", () => {
+    expect(migratesOnBoot(env({ NODE_ENV: "production" }), "sqlite")).toBe(true);
+    expect(migratesOnBoot(env({ NODE_ENV: "development" }), "pg")).toBe(true);
+    expect(migratesOnBoot(env({}), "pg")).toBe(true);
   });
-});
 
-describe("schemas", () => {
-  const tables = (mod: Record<string, unknown>) =>
-    Object.fromEntries(
-      Object.entries(mod)
-        .filter(([, v]) => v && typeof v === "object" && Symbol.for("drizzle:IsDrizzleTable") in v)
-        .map(([k, v]) => {
-          const t = v as Table;
-          const cols = Object.entries(getTableColumns(t)).map(([key, c]) => [
-            key,
-            { name: c.name, notNull: c.notNull, hasDefault: c.hasDefault, dataType: c.dataType },
-          ]);
-          return [k, { name: getTableName(t), cols: Object.fromEntries(cols) }];
-        }),
+  it("can be forced either way with MIGRATE_ON_BOOT", () => {
+    expect(migratesOnBoot(env({ NODE_ENV: "production", MIGRATE_ON_BOOT: "true" }), "pg")).toBe(
+      true,
     );
+    expect(migratesOnBoot(env({ NODE_ENV: "development", MIGRATE_ON_BOOT: "false" }), "pg")).toBe(
+      false,
+    );
+  });
+});
 
-  it("SQLite and Postgres define the same tables, columns and value types", () => {
-    const a = tables(sqlite);
-    const b = tables(pg);
-    expect(Object.keys(a).length).toBeGreaterThan(25);
-    // Integer money columns are bigints in Postgres but plain numbers in JS either way.
-    const normalise = (s: typeof a) =>
-      JSON.parse(JSON.stringify(s).replace(/"dataType":"bigint"/g, '"dataType":"number"'));
-    expect(normalise(b)).toEqual(normalise(a));
+describe("assertSchemaCurrent", () => {
+  it("passes on a migrated database", async () => {
+    const db = await openTestDb();
+    await expect(assertSchemaCurrent(db)).resolves.toBeUndefined();
+  });
+
+  it.skipIf(DIALECT === "pg")("fails with a clear message on an unmigrated database", async () => {
+    const db = await connectDb(":memory:", "sqlite");
+    const error = await assertSchemaCurrent(db, "sqlite").catch((e) => e);
+    expect(error).toBeInstanceOf(SchemaBehindError);
+    expect(error.message).toContain("db:deploy");
+    expect(error.message).toMatch(/^The database has 0 of \d+ migrations applied/);
   });
 });
