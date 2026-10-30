@@ -64,7 +64,6 @@ export const tunablesSchema = z.object({
   taskDurations: taskDurationsSchema,
   interviewPrepWindowDays: positiveInt(30),
   sdGapDays: positiveInt(60),
-  gmailLookbackDays: positiveInt(365),
 });
 export type Tunables = z.infer<typeof tunablesSchema>;
 
@@ -88,7 +87,6 @@ export const DEFAULT_TUNABLES: Tunables = {
   },
   interviewPrepWindowDays: 3,
   sdGapDays: 3,
-  gmailLookbackDays: 30,
 };
 
 const isoDate = z.string().refine(isISODate, "Use a valid YYYY-MM-DD date");

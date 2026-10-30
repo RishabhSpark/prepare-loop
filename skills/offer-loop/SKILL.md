@@ -1,6 +1,6 @@
 ---
 name: offer-loop
-description: Read and update the user's Offer Loop data (interview prep and job search) with the `offerloop` CLI. Use when the user asks what to do today, wants to log a DSA problem or attempt, check revision or pace, work on system design concepts or practice, add or move job applications, track companies, contacts, recruiters or follow-ups, schedule or prepare for interviews, write or pick STAR stories, log mock interviews, compare offers, review job emails, or look at their streak, stats or weekly review.
+description: Read and update the user's Offer Loop data (interview prep and job search) with the `offerloop` CLI. Use when the user asks what to do today, wants to log a DSA problem or attempt, check revision or pace, work on system design concepts or practice, add or move job applications, track companies, contacts, recruiters or follow-ups, schedule or prepare for interviews, write or pick STAR stories, log mock interviews, compare offers, or look at their streak, stats or weekly review.
 compatibility: Requires the offerloop CLI (npm install -g offerloop, Node.js 22+) and a running Offer Loop app the user has signed in to with `offerloop login`.
 metadata:
   author: offer-loop
@@ -63,8 +63,8 @@ If it fails:
 | "Prep me for Stripe" | `interviews show stripe`, then see [workflows](references/workflows.md#interview-prep) |
 | "How am I doing?" | `stats` and `weekly` |
 
-Longer recipes (daily briefing, interview prep, turning notes into a STAR story, inbox
-triage, weekly review) are in [references/workflows.md](references/workflows.md). What the
+Longer recipes (daily briefing, interview prep, turning notes into a STAR story,
+weekly review) are in [references/workflows.md](references/workflows.md). What the
 fields and states mean (problem status, stages, rounds, confidence) is in
 [references/data-model.md](references/data-model.md).
 
@@ -76,7 +76,7 @@ Open only the file for the area you need:
 - [Today, plan and insight](references/commands-today.md): today, plan, weekly, stats, search
 - [DSA](references/commands-dsa.md): problems, attempts, revision, patterns, lists
 - [System design](references/commands-system-design.md): concepts, practice, question bank
-- [Job search](references/commands-job-search.md): applications, companies, contacts, interviews, stories, mocks, offers, inbox
+- [Job search](references/commands-job-search.md): applications, companies, contacts, interviews, stories, mocks, offers
 - [Settings and backup](references/commands-settings.md)
 
 `offerloop <command> --help` shows the same information for one command.

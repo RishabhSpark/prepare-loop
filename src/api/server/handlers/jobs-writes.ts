@@ -9,8 +9,6 @@ import {
 } from "@/db/repos/applications";
 import { createCompany, deleteCompany, updateCompany } from "@/db/repos/companies";
 import { createContact, deleteContact, markContacted, updateContact } from "@/db/repos/contacts";
-import { approveSuggestion, rejectSuggestion } from "@/db/repos/email";
-import { deleteGmailConnection, loadGmailTokens } from "@/db/repos/gmail";
 import {
   addChecklistItem,
   createInterview,
@@ -24,11 +22,6 @@ import { createMock, deleteMock, updateMock } from "@/db/repos/mocks";
 import { createOffer, deleteOffer, updateOffer } from "@/db/repos/offers";
 import { completeMatchingTasks } from "@/db/repos/plans";
 import { createStory, deleteStory, setInterviewStories, updateStory } from "@/db/repos/stories";
-import { syncEmail } from "@/server/email-sync";
-import { gmailClientFor } from "@/server/gmail-session";
-import { GoogleAuthError, revokeToken } from "@/server/google";
-import { HttpError } from "@/server/http";
-import { extractJobEmail, llmConfig } from "@/server/llm";
 import type { OpContext } from "../context";
 import { ApiError } from "../errors";
 import {
@@ -71,11 +64,7 @@ type Names =
   | "mocks.delete"
   | "offers.add"
   | "offers.update"
-  | "offers.delete"
-  | "inbox.sync"
-  | "inbox.approve"
-  | "inbox.reject"
-  | "inbox.disconnect";
+  | "offers.delete";
 
 const optionalDate = async (ctx: OpContext, value: string | undefined, fallback: string | null) =>
   value === undefined ? fallback : value.trim() === "" ? null : await ctx.date(value);
@@ -452,80 +441,5 @@ export const jobsWriteHandlers = {
     const o = await resolveOffer(ctx, input.offer);
     await deleteOffer(ctx.db, ctx.userId, o.id);
     return { message: `Deleted the ${o.companyName} offer.`, id: o.id };
-  },
-
-  // Email inbox ---------------------------------------------------------------
-  "inbox.sync": async (ctx) => {
-    const settings = await ctx.settings();
-    const llm = llmConfig();
-    if (!llm) {
-      throw new ApiError(
-        "invalid_input",
-        "Email reading isn't configured (LLM_BASE_URL, LLM_API_KEY, LLM_MODEL).",
-      );
-    }
-    const mail = await gmailClientFor(ctx.db, ctx.userId);
-    if (!mail)
-      throw new ApiError("invalid_input", "Connect Gmail first (in the app's Email inbox page).");
-    try {
-      const r = await syncEmail(ctx.db, ctx.userId, {
-        mail,
-        extract: (email) => extractJobEmail(fetch, llm, email),
-        lookbackDays: settings.gmailLookbackDays,
-        timeZone: settings.timeZone,
-      });
-      const checked = r.found - r.alreadyProcessed;
-      const parts = [
-        `${plural(checked, "new email")} checked`,
-        plural(r.suggestions, "suggestion"),
-        r.failed > 0 ? `${r.failed} couldn't be read` : null,
-      ].filter(Boolean);
-      if (r.stoppedEarly)
-        throw new ApiError("upstream_error", `${parts.join(", ")}. ${r.stoppedEarly}`);
-      return {
-        message: `${parts.join(", ")}.`,
-        checked,
-        suggestions: r.suggestions,
-        failed: r.failed,
-      };
-    } catch (error) {
-      if (error instanceof GoogleAuthError) {
-        throw new ApiError(
-          "upstream_error",
-          error.reconnect
-            ? "Gmail access has expired or was revoked. Disconnect and connect Gmail again."
-            : "Couldn't refresh Gmail access. Try again in a moment.",
-        );
-      }
-      if (error instanceof HttpError) {
-        throw new ApiError(
-          "upstream_error",
-          `Gmail is unavailable right now (${error.status}). Try again later.`,
-        );
-      }
-      throw error;
-    }
-  },
-
-  "inbox.approve": async (ctx, input) => {
-    const { suggestion, date, ...edits } = input;
-    await approveSuggestion(ctx.db, ctx.userId, suggestion, await ctx.today(), {
-      ...edits,
-      newCompanyTier: edits.newCompanyTier as 1 | 2 | 3 | undefined,
-      ...(date ? { date: await ctx.date(date) } : {}),
-    });
-    return { message: "Applied.", id: suggestion };
-  },
-
-  "inbox.reject": async (ctx, input) => {
-    await rejectSuggestion(ctx.db, ctx.userId, input.suggestion);
-    return { message: "Dismissed.", id: input.suggestion };
-  },
-
-  "inbox.disconnect": async (ctx) => {
-    const tokens = await loadGmailTokens(ctx.db, ctx.userId);
-    await deleteGmailConnection(ctx.db, ctx.userId);
-    if (tokens) await revokeToken(fetch, tokens.refreshToken).catch(() => undefined);
-    return { message: "Gmail disconnected." };
   },
 } satisfies HandlerMap<Names>;

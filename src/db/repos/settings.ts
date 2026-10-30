@@ -25,7 +25,6 @@ function toSettings(row: Row): UserSettings {
     taskDurations: row.taskDurations,
     interviewPrepWindowDays: row.interviewPrepWindowDays,
     sdGapDays: row.sdGapDays,
-    gmailLookbackDays: row.gmailLookbackDays,
   };
 }
 

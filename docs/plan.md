@@ -91,16 +91,8 @@ Tasks
 
 Exit criteria: export → wipe → import reproduces identical data (test).
 
-## Phase 7 — Gmail sync (read-only)
-Tasks
-1. Separate "Connect Gmail" OAuth flow requesting only `gmail.readonly` (incremental consent); tokens encrypted at rest with `ENCRYPTION_KEY`; refresh handling; disconnect.
-2. Fetcher: search query for job-related mail in last N days (setting), paginate, skip processed message IDs, backoff on 429/5xx.
-3. Extractor: send sender/subject/date/snippet only to the configured LLM (OpenAI-compatible chat-completions endpoint: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`); JSON output validated by zod; failures recorded, not fatal.
-4. Core `fuzzyMatchCompany` + `suggestionFromExtraction` (create application / move stage / add contact / ignore) — tests.
-5. Review inbox: approve / edit-then-approve / reject; approval applies via the same server actions as manual edits.
-6. README: Google Cloud project, consent screen, credentials, scopes, privacy notes.
-
-Exit criteria: nothing changes without approval (test); no full bodies stored; parsing/rate-limit/expiry paths tested with mocks.
+## Phase 7 — Gmail sync (removed)
+Built, then removed before the public launch: it needed Google's restricted-scope verification and a shared LLM key. The tables were dropped in migration `0005_remove_gmail` (Postgres) / `0018_remove_gmail` (SQLite).
 
 ## Phase 8 — Polish
 Tasks: empty states with clear next action, loading skeletons, error boundaries, responsive layout (mobile nav), keyboard shortcut help sheet, accessibility pass, README final pass.

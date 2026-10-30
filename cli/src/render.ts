@@ -53,12 +53,6 @@ const today = (d: OutputOf<typeof core.today>, s: Style) => {
       );
     }
   }
-  if (d.pendingEmailSuggestions > 0) {
-    lines.push(
-      "",
-      `${d.pendingEmailSuggestions} email suggestion(s) waiting: \`offerloop inbox list\``,
-    );
-  }
   return lines.join("\n");
 };
 
@@ -197,17 +191,6 @@ const COLUMNS: Record<string, Column[]> = {
     ["base", (r) => r.base],
     ["annual", (r) => `${r.annual}${r.bestAnnual ? " ★" : ""}`],
     ["first year", (r) => `${r.firstYear}${r.bestFirstYear ? " ★" : ""}`],
-  ],
-  "inbox.list": [
-    ["received", (r) => r.email.receivedDate],
-    ["subject", (r) => r.email.subject],
-    [
-      "suggestion",
-      (r) =>
-        r.proposed.kind === "create_application"
-          ? `add ${r.proposed.companyName} ${r.proposed.role} as ${r.proposed.stage}`
-          : `move ${r.proposed.companyName} ${r.proposed.fromStage} → ${r.proposed.toStage}`,
-    ],
   ],
   search: [
     ["type", (r) => r.type],

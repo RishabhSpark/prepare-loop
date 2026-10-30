@@ -10,7 +10,7 @@ import type { SeededIds } from "@/db/test-seed";
  */
 export type IsolationFixture = (owner: SeededIds & { tokenId: string }) =>
   | Record<string, unknown>
-  /** For operations that need an outside service the tests don't have (Gmail, the LLM). */
+  /** For operations that need an outside service the tests don't have (none today). */
   | { input: Record<string, unknown>; ownerError: string };
 
 export const ISOLATION_FIXTURES: Record<OperationName, IsolationFixture> = {
@@ -84,8 +84,6 @@ export const ISOLATION_FIXTURES: Record<OperationName, IsolationFixture> = {
   "stories.tags": () => ({}),
   "mocks.list": () => ({}),
   "offers.list": () => ({}),
-  "inbox.list": () => ({}),
-  "inbox.status": () => ({}),
   "companies.add": () => ({ name: "Isolation Probe Inc", tier: 2 }),
   "companies.update": (o) => ({ company: o.companyId, notes: "edited" }),
   "companies.delete": (o) => ({ company: o.otherCompanyId }),
@@ -122,10 +120,6 @@ export const ISOLATION_FIXTURES: Record<OperationName, IsolationFixture> = {
   }),
   "offers.update": (o) => ({ offer: o.offerId, bonus: 5 }),
   "offers.delete": (o) => ({ offer: o.offerId }),
-  "inbox.sync": () => ({ input: {}, ownerError: "invalid_input" }),
-  "inbox.approve": (o) => ({ suggestion: o.suggestionId }),
-  "inbox.reject": (o) => ({ suggestion: o.suggestionId }),
-  "inbox.disconnect": () => ({}),
   // Insight and settings
   stats: () => ({}),
   "weekly.show": () => ({ week: "2026-09-24" }),

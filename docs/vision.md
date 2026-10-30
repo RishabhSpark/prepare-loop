@@ -23,8 +23,8 @@ the user; the app supplies structure and logic.
 4. **Pure core, thin shell.** Scheduling, planning, stats and pace are pure TypeScript
    functions that take `today` (and all data) as arguments. UI and DB call into them.
    These are the most heavily tested parts of the codebase.
-5. **Suggest, never act, on external data.** Gmail sync is read-only and only produces
-   suggestions the user approves.
+5. **Suggest, never act, on external data.** Nothing the app learns from outside changes
+   your records without you approving it.
 6. **Boring tech.** Next.js App Router, SQLite + Drizzle, server actions, shadcn/ui.
    No extra services unless a feature needs them.
 7. **Keyboard-first, fast, dark-mode.** Command palette, shortcuts for common actions.

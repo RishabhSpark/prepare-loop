@@ -19,8 +19,6 @@ const ALLOWED: Record<string, string> = {
     "Approving a CLI login is the browser half of the device flow.",
   "src/app/signin/page.tsx#(inline)": "Sign-in with Google or GitHub is browser OAuth.",
   "src/app/api/auth/[...nextauth]/route.ts": "Auth.js sign-in routes.",
-  "src/app/api/gmail/connect/route.ts": "Starts Google's OAuth consent screen (browser only).",
-  "src/app/api/gmail/callback/route.ts": "Google's OAuth redirect back into the app.",
 };
 
 const ROOT = process.cwd();

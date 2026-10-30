@@ -20,7 +20,7 @@ export const SECTIONS: [slug: string, title: string, commands: string[]][] = [
   [
     "job-search",
     "Job search",
-    ["applications", "companies", "contacts", "interviews", "stories", "mocks", "offers", "inbox"],
+    ["applications", "companies", "contacts", "interviews", "stories", "mocks", "offers"],
   ],
   ["settings", "Settings and backup", ["settings", "backup"]],
 ];

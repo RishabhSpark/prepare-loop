@@ -4,7 +4,6 @@ import type { OfferTotals } from "@/core/offers";
 import type { ApplicationWithCompany, StageEvent } from "@/db/repos/applications";
 import type { Company } from "@/db/repos/companies";
 import type { ContactWithCompany } from "@/db/repos/contacts";
-import type { SuggestionWithEmail } from "@/db/repos/email";
 import type { InterviewDetail, InterviewSummary } from "@/db/repos/interviews";
 import type { MockInterview } from "@/db/repos/mocks";
 import type { Offer } from "@/db/repos/offers";
@@ -149,25 +148,4 @@ export const listOffers = defineOperation<OfferWithTotals[]>()({
   access: "read",
   input: z.strictObject({}),
   cli: { command: ["offers", "list"] },
-});
-
-export const listSuggestions = defineOperation<SuggestionWithEmail[]>()({
-  name: "inbox.list",
-  summary: "Changes suggested from your job emails, waiting for approval",
-  access: "read",
-  input: z.strictObject({}),
-  cli: { command: ["inbox", "list"] },
-});
-
-export const inboxStatus = defineOperation<{
-  connected: boolean;
-  googleEmail: string | null;
-  lastSyncedAt: string | null;
-  pendingSuggestions: number;
-}>()({
-  name: "inbox.status",
-  summary: "Whether Gmail is connected, when it last synced, and how many suggestions wait",
-  access: "read",
-  input: z.strictObject({}),
-  cli: { command: ["inbox", "status"] },
 });

@@ -142,23 +142,6 @@ export function SettingsForm({ settings }: { settings: UserSettings }) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Email sync</CardTitle>
-          <CardDescription>
-            How far back &ldquo;Sync email&rdquo; looks for job-related mail.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-3">
-          <NumberField
-            name="gmailLookbackDays"
-            label="Look back"
-            value={settings.gmailLookbackDays}
-            suffix="days"
-          />
-        </CardContent>
-      </Card>
-
       <div className="bg-background/95 sticky bottom-0 flex items-center gap-4 border-t py-3">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save settings"}

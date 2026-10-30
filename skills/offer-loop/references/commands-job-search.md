@@ -205,43 +205,6 @@ Change a contact's details. Changes data.
 | `--last-contacted <date>` |  (YYYY-MM-DD, today, tomorrow, mon…sun, +3d) |
 | `--notes <value>` |  |
 
-## `offerloop inbox approve <suggestion>`
-
-Apply a suggestion (optionally corrected first). Changes data.
-
-- `suggestion`: Suggestion id (see inbox list)
-
-| Flag | Meaning |
-| --- | --- |
-| `--company-id <value>` | Use this existing company (null: create a new one) |
-| `--company-name <value>` | Name for a new company |
-| `--new-company-tier <n>` | 1 = dream, 2 = good, 3 = backup |
-| `--role <value>` |  |
-| `--stage <value>` |  One of: `wishlist`, `applied`, `recruiter_screen`, `technical_screen`, `onsite`, `offer`, `rejected`, `withdrawn`. |
-| `--date <date>` |  (YYYY-MM-DD, today, tomorrow, mon…sun, +3d) |
-
-## `offerloop inbox disconnect`
-
-Disconnect Gmail and revoke access (processed emails are kept). **Destructive:** deletes or replaces data; pass `--yes` (it asks otherwise).
-
-## `offerloop inbox list`
-
-Changes suggested from your job emails, waiting for approval. Reads only.
-
-## `offerloop inbox reject <suggestion>`
-
-Dismiss a suggestion. Changes data.
-
-- `suggestion`: Suggestion id
-
-## `offerloop inbox status`
-
-Whether Gmail is connected, when it last synced, and how many suggestions wait. Reads only.
-
-## `offerloop inbox sync`
-
-Read new job emails from Gmail and turn them into suggestions. Changes data.
-
 ## `offerloop interviews add <application>`
 
 Schedule an interview for an application. Changes data.
