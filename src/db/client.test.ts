@@ -4,6 +4,7 @@ import {
   connectDb,
   migratesOnBoot,
   openTestDb,
+  pingDb,
   SchemaBehindError,
 } from "./client";
 import { DIALECT } from "./dialect";
@@ -43,5 +44,18 @@ describe("assertSchemaCurrent", () => {
     expect(error).toBeInstanceOf(SchemaBehindError);
     expect(error.message).toContain("db:deploy");
     expect(error.message).toMatch(/^The database has 0 of \d+ migrations applied/);
+  });
+});
+
+describe("pingDb", () => {
+  it("resolves when the database answers", async () => {
+    const db = await openTestDb();
+    await expect(pingDb(db)).resolves.toBeUndefined();
+  });
+
+  it("rejects instead of hanging when the database doesn't answer in time", async () => {
+    const never = new Promise(() => {});
+    const stuck = { execute: () => never, all: () => never } as never;
+    await expect(pingDb(stuck, 20)).rejects.toThrow("timed out");
   });
 });

@@ -66,8 +66,25 @@ All secrets live in `.env.local`, which is git-ignored. Never commit it.
 | `AUTH_GITHUB_SECRET` | with the ID       | GitHub OAuth app client secret.                                                              |
 | `AUTH_URL`           | when deployed     | Your site's public URL, e.g. `https://offers.example.com`.                                   |
 | `DATABASE_URL`       | no                | A SQLite file path (default `offer-loop.db`) or a `postgres://` URL. See below.              |
+| `DATABASE_POOL_MAX`  | no                | Postgres connection pool size (default 10).                                                  |
+| `MIGRATE_ON_BOOT`    | no                | `true`/`false` to force whether the app migrates on start. See below.                        |
+| `CONTACT_EMAIL`      | no                | Address shown on the privacy policy and terms.                                               |
 
 The sign-in page only shows providers whose ID and secret are both set.
+
+### Running it in production
+
+- **Health check:** `GET /api/health` returns `{"status":"ok","version":…,"commit":…}` when the app
+  can reach its database, and `503` otherwise. Point your host's uptime monitor at it; the
+  Docker image already uses it as its `HEALTHCHECK`.
+- **Security headers:** every response carries HSTS, `X-Frame-Options: DENY`, `nosniff`, a
+  referrer and permissions policy, and (in production) a Content-Security-Policy limited to
+  the app's own origin (`src/lib/security-headers.ts`).
+- **Logs:** unhandled server errors are written as one JSON line each (route, digest,
+  message, stack; never headers, cookies or query strings) so they're searchable in your
+  host's logs. There is no third-party error tracker or analytics.
+- **Docker:** the image runs as the unprivileged `node` user. Pass
+  `--build-arg GIT_SHA=$(git rev-parse HEAD)` to have the commit show up in `/api/health`.
 
 ### Choosing a database
 

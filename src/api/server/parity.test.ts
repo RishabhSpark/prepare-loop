@@ -21,6 +21,7 @@ const ALLOWED: Record<string, string> = {
     "Deleting an account is browser-only by design: API tokens and agents must never be able to do it.",
   "src/app/signin/page.tsx#(inline)": "Sign-in with Google or GitHub is browser OAuth.",
   "src/app/api/auth/[...nextauth]/route.ts": "Auth.js sign-in routes.",
+  "src/app/api/health/route.ts": "Uptime probe for the host; returns no user data.",
 };
 
 const ROOT = process.cwd();

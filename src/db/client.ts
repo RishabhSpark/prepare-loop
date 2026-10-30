@@ -118,6 +118,23 @@ export async function assertSchemaCurrent(db: Db, dialect: Dialect = DIALECT): P
   if (applied < expected) throw new SchemaBehindError(applied, expected);
 }
 
+/** Resolves if the database answers a trivial query within `timeoutMs`, otherwise rejects. */
+export async function pingDb(db: Db, timeoutMs = 2000, dialect: Dialect = DIALECT): Promise<void> {
+  const query =
+    dialect === "pg"
+      ? db.execute(sql`select 1`)
+      : (db as unknown as { all(q: unknown): Promise<unknown> }).all(sql`select 1`);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Database ping timed out")), timeoutMs);
+  });
+  try {
+    await Promise.race([query, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Closes the connection (pool) behind `db` — for scripts; the app keeps its open. */
 export async function closeDb(db: Db): Promise<void> {
   const client = (db as unknown as { $client: { end?: () => Promise<void>; close?: () => void } })
