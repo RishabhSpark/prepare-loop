@@ -1,17 +1,23 @@
-name: Release CLI
+name: Release
 
-# release-please keeps a release PR open for the `offerloop` CLI (cli/), with the next
-# version and a changelog from conventional commits. Merging that PR tags
-# offerloop-vX.Y.Z, creates a GitHub Release, and publishes the package to npm.
+# release-please keeps one release PR open per component, each with the next version and a
+# changelog from conventional commits:
 #
-# Publishing needs ONE of these (Settings → Secrets and variables → Actions):
+#   web app (repo root, excluding cli/)  ->  tag vX.Y.Z          + GitHub Release + Docker image
+#   offerloop CLI (cli/)                 ->  tag offerloop-vX.Y.Z + GitHub Release + npm publish
+#
+# Merging an app release PR creates the tag and release, and publishes the image to
+# ghcr.io/<owner>/offer-loop as X.Y.Z, X.Y and latest (docker-image.yml, called below).
+# Production deploys are described in docs/deploy.md.
+#
+# Publishing the CLI needs ONE of these (Settings → Secrets and variables → Actions):
 #   - secret NPM_TOKEN: an npm granular access token with publish rights for `offerloop`
 #   - variable NPM_TRUSTED_PUBLISHING=true: after configuring npm "trusted publishing"
 #     for this repository and workflow file (no secret needed)
 # With neither, the publish step is skipped with a notice, so this is safe to merge.
 #
 # Also required once: Settings → Actions → General → "Allow GitHub Actions to create and
-# approve pull requests" (so release-please can open its PR).
+# approve pull requests" (so release-please can open its PRs).
 
 on:
   push:
@@ -23,7 +29,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: release-cli
+  group: release
   cancel-in-progress: false
 
 jobs:
@@ -31,9 +37,10 @@ jobs:
     name: Release PR
     runs-on: ubuntu-latest
     outputs:
-      released: ${{ steps.release.outputs['cli--release_created'] }}
-      tag: ${{ steps.release.outputs['cli--tag_name'] }}
-      version: ${{ steps.release.outputs['cli--version'] }}
+      app_released: ${{ steps.release.outputs.release_created }}
+      app_tag: ${{ steps.release.outputs.tag_name }}
+      cli_released: ${{ steps.release.outputs['cli--release_created'] }}
+      cli_tag: ${{ steps.release.outputs['cli--tag_name'] }}
     steps:
       - id: release
         uses: googleapis/release-please-action@v4
@@ -41,10 +48,21 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  publish:
-    name: Publish to npm
+  image:
+    name: Publish Docker image
     needs: release-please
-    if: needs.release-please.outputs.released == 'true'
+    if: needs.release-please.outputs.app_released == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker-image.yml
+    with:
+      tag: ${{ needs.release-please.outputs.app_tag }}
+
+  publish:
+    name: Publish CLI to npm
+    needs: release-please
+    if: needs.release-please.outputs.cli_released == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -73,7 +91,7 @@ jobs:
           elif [ "$TRUSTED" = "true" ]; then echo "mode=trusted" >> "$GITHUB_OUTPUT"
           else
             echo "mode=none" >> "$GITHUB_OUTPUT"
-            echo "::notice::Not publishing ${{ needs.release-please.outputs.tag }} to npm: add the NPM_TOKEN secret (or set up trusted publishing). The GitHub release was still created."
+            echo "::notice::Not publishing ${{ needs.release-please.outputs.cli_tag }} to npm: add the NPM_TOKEN secret (or set up trusted publishing). The GitHub release was still created."
           fi
       - name: Publish with NPM_TOKEN
         if: steps.mode.outputs.mode == 'token'

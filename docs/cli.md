@@ -488,7 +488,7 @@ once you approve this plan.
 | Workflow | Trigger | What it does | Secrets |
 | --- | --- | --- | --- |
 | `ci.yml` (extended) | PRs, pushes to main | Adds a CLI build and unit tests, CLI e2e on SQLite and Postgres, isolation suite, docs drift, `skills-ref validate`, pack check | none |
-| `release-cli.yml` (new) | Push to main | release-please maintains the CLI release PR. When that PR merges: build, test, `npm publish`, tag and GitHub Release. **Skips the publish with a notice if `NPM_TOKEN` isn't set**, so it's safe to merge before you add the secret. | `NPM_TOKEN` (you add it) |
+| `release.yml` (was `release-cli.yml`) | Push to main | release-please maintains the CLI and web app release PRs. When that PR merges: build, test, `npm publish`, tag and GitHub Release. **Skips the publish with a notice if `NPM_TOKEN` isn't set**, so it's safe to merge before you add the secret. | `NPM_TOKEN` (you add it) |
 | `security.yml` (extended) | PRs, pushes, weekly | Also audits the CLI package's dependencies (critical only, same policy as today) | none |
 | `delete-merged-branch.yml` (new, optional) | PR closed as merged | Deletes the PR's branch using the built-in `GITHUB_TOKEN`. Fixes the leftover-branches chore, since this session can't delete branches. | none |
 | `docker-image.yml` (new, optional) | App release tag or manual | Builds the existing Dockerfile and pushes `ghcr.io/rishabhspark/offer-loop`, so a server can run the app with `docker pull` instead of building. | none (`GITHUB_TOKEN`) |

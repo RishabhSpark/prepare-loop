@@ -35,7 +35,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </div>
         <ThemeToggle />
       </div>
-      <LegalLinks className="text-muted-foreground flex gap-3 px-2 text-xs" />
+      <div className="text-muted-foreground flex items-center gap-3 px-2 text-xs">
+        <LegalLinks className="flex gap-3" />
+        <span className="ml-auto" title="Offer Loop version">
+          v{process.env.NEXT_PUBLIC_APP_VERSION}
+        </span>
+      </div>
     </div>
   );
 

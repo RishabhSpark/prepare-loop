@@ -357,37 +357,61 @@ GitHub Actions workflows:
 - **Security audit** (`security.yml`) runs `npm audit` on the app's production dependencies
   and on the packages bundled into the CLI. It fails only on **critical** advisories, and
   also runs every Monday.
-- **Release CLI** (`release-cli.yml`): the release-please release PR, then npm publishing.
-  See [Releasing the CLI](#releasing-the-cli).
+- **Release** (`release.yml`): release-please release PRs for the web app and the CLI, then the
+  versioned Docker image or the npm publish. See [Releases](#releases).
 - **Docker image** (`docker-image.yml`) builds the app image. It publishes to
   `ghcr.io/<owner>/offer-loop` from `main`; pull requests that touch the image only build it.
 - **Delete merged branches** (`delete-merged-branch.yml`) deletes a pull request's branch
   once it's merged. Run it by hand from the Actions tab to clear out older merged branches.
   It only deletes a branch whose tip is exactly the commit that was merged.
 
-### Releasing the CLI
+### Releases
 
-The `offerloop` CLI (`cli/`) is released to npm by
-[release-please](https://github.com/googleapis/release-please) and
-`.github/workflows/release-cli.yml`:
+Two things are versioned independently by
+[release-please](https://github.com/googleapis/release-please) in
+`.github/workflows/release.yml`, from [conventional commits](https://www.conventionalcommits.org):
 
-1. Commits that change the CLI use conventional messages (`feat(cli): …`, `fix(cli): …`).
-   Changes to the API contract or the skill count too, because they update
-   `cli/contract.lock.json` (regenerate it with `npm run cli:docs`).
-2. release-please keeps a release PR open with the next version and `cli/CHANGELOG.md`.
-3. Merging that PR tags `offerloop-vX.Y.Z`, creates a GitHub Release and publishes to npm.
+| Component | Lives in | Tag | What a release does |
+| --- | --- | --- | --- |
+| **Web app** | the repo root, except `cli/` | `vX.Y.Z` | GitHub Release + `CHANGELOG.md`, and the Docker image `ghcr.io/<owner>/offer-loop` tagged `X.Y.Z`, `X.Y` and `latest` |
+| **`offerloop` CLI** | `cli/` | `offerloop-vX.Y.Z` | GitHub Release + `cli/CHANGELOG.md`, and an npm publish |
+
+How it works:
+
+1. Merge pull requests to `main` with conventional titles: `fix:` is a patch, `feat:` a minor
+   and `feat!:` (or a `BREAKING CHANGE:` footer) a major. While the version is below 1.0 a
+   breaking change bumps the minor instead. A commit counts for the component whose files it
+   changes; changes to the API contract or the skill touch `cli/contract.lock.json`, so they
+   release the CLI too (regenerate it with `npm run cli:docs`).
+2. release-please keeps one open release PR per component with the next version and its
+   changelog. **Merge it when you want to ship.** That creates the tag and GitHub Release.
+3. For the app, the same run builds and pushes the Docker image for that tag. The version is
+   baked into the build (`/api/health` and the app footer show it). How production is deployed
+   from a release is in [docs/deploy.md](docs/deploy.md).
+
+To cut a specific version, such as `1.0.0` for the public launch, push an empty commit to
+`main` whose message ends with a `Release-As: 1.0.0` footer:
+
+```bash
+git commit --allow-empty -m "chore: release 1.0.0" -m "Release-As: 1.0.0"
+```
+
+**The app and the CLI talk through a versioned contract** (`CONTRACT_VERSION` in
+`src/api/contract/index.ts`, checked by `cli/contract.lock.json`). Bump it whenever an
+operation's input changes; an older CLI then tells its user to run `offerloop upgrade`. Keep
+the app able to serve the previous contract version for a release or two after a bump
+if you want old CLIs to keep working during the changeover.
 
 One-time setup in the repository settings:
 
 - **Actions → General → Workflow permissions:** allow GitHub Actions to create and approve
   pull requests.
-- **Secrets and variables → Actions:** add the secret `NPM_TOKEN`, an npm granular token
-  that can publish `offerloop`.
-- **Optional, after the first publish:** turn on npm trusted publishing for this repository
-  and `release-cli.yml`, set the variable `NPM_TRUSTED_PUBLISHING=true`, and delete the
-  secret.
+- **Secrets and variables → Actions:** the secret `NPM_TOKEN`, an npm granular token that can
+  publish `offerloop`.
+- **Optional:** npm trusted publishing for this repository and `release.yml`, then set the
+  variable `NPM_TRUSTED_PUBLISHING=true` and delete the secret.
 
-Until one of those is set, releases are tagged on GitHub and publishing is skipped with a
+Without an npm credential the CLI is still tagged on GitHub and the publish is skipped with a
 notice. Users update with `offerloop upgrade`. Interactive commands also mention a new
 version once a day (turn this off with `OFFERLOOP_NO_UPDATE_CHECK=1`).
 
