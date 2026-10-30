@@ -1,0 +1,10 @@
+.git
+.github
+e2e
+docs
+cli/dist
+*.db
+*.db-shm
+*.db-wal
+playwright-report
+test-results

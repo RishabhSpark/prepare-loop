@@ -74,6 +74,10 @@ The sign-in page only shows providers whose ID and secret are both set.
 
 ### Running it in production
 
+The recommended setup is Vercel plus a Neon Postgres database, with production deployed from a
+tagged release: see [docs/deploy.md](docs/deploy.md) for the full runbook (accounts, environment
+variables, OAuth, secrets, rollback). What every deployment gets:
+
 - **Health check:** `GET /api/health` returns `{"status":"ok","version":…,"commit":…}` when the app
   can reach its database, and `503` otherwise. Point your host's uptime monitor at it; the
   Docker image already uses it as its `HEALTHCHECK`.
