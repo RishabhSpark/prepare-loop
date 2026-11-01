@@ -4,14 +4,14 @@ name: Release
 # changelog from conventional commits:
 #
 #   web app (repo root, excluding cli/)  ->  tag vX.Y.Z          + GitHub Release + Docker image
-#   offerloop CLI (cli/)                 ->  tag offerloop-vX.Y.Z + GitHub Release + npm publish
+#   prepareloop CLI (cli/)                 ->  tag prepareloop-vX.Y.Z + GitHub Release + npm publish
 #
 # Merging an app release PR creates the tag and release, and publishes the image to
-# ghcr.io/<owner>/offer-loop as X.Y.Z, X.Y and latest (docker-image.yml, called below), and
+# ghcr.io/<owner>/prepare-loop as X.Y.Z, X.Y and latest (docker-image.yml, called below), and
 # deploys it to production on Vercel (deploy.yml, called below; see docs/deploy.md).
 #
 # Publishing the CLI needs ONE of these (Settings → Secrets and variables → Actions):
-#   - secret NPM_TOKEN: an npm granular access token with publish rights for `offerloop`
+#   - secret NPM_TOKEN: an npm granular access token with publish rights for `prepareloop`
 #   - variable NPM_TRUSTED_PUBLISHING=true: after configuring npm "trusted publishing"
 #     for this repository and workflow file (no secret needed)
 # With neither, the publish step is skipped with a notice, so this is safe to merge.

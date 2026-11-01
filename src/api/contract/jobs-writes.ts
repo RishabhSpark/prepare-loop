@@ -34,7 +34,7 @@ export const addCompany = defineOperation<Written & { id: string }>()({
   cli: {
     command: ["companies", "add"],
     positional: ["name"],
-    examples: ["offerloop companies add Datadog --tier 1"],
+    examples: ["prepareloop companies add Datadog --tier 1"],
   },
 });
 
@@ -81,7 +81,7 @@ export const addApplication = defineOperation<Written & { id: string; companyCre
     command: ["applications", "add"],
     positional: ["company", "role"],
     examples: [
-      'offerloop applications add Stripe "Backend Engineer" --source referral --follow-up +7d',
+      'prepareloop applications add Stripe "Backend Engineer" --source referral --follow-up +7d',
     ],
   },
 });
@@ -122,7 +122,7 @@ export const moveApplication = defineOperation<Written>()({
   cli: {
     command: ["applications", "move"],
     positional: ["application", "stage"],
-    examples: ["offerloop applications move stripe onsite"],
+    examples: ["prepareloop applications move stripe onsite"],
   },
 });
 
@@ -146,8 +146,8 @@ export const followUp = defineOperation<Written & { nextFollowUpDate: string | n
     command: ["applications", "follow-up"],
     positional: ["application"],
     examples: [
-      "offerloop applications follow-up stripe --on fri",
-      "offerloop applications follow-up stripe --done --again-in-days 7",
+      "prepareloop applications follow-up stripe --on fri",
+      "prepareloop applications follow-up stripe --done --again-in-days 7",
     ],
   },
 });
@@ -180,7 +180,7 @@ export const addContact = defineOperation<Written & { id: string }>()({
   cli: {
     command: ["contacts", "add"],
     positional: ["name"],
-    examples: ['offerloop contacts add "Priya Shah" --company Stripe --relationship referrer'],
+    examples: ['prepareloop contacts add "Priya Shah" --company Stripe --relationship referrer'],
   },
 });
 
@@ -233,7 +233,7 @@ export const addInterview = defineOperation<Written & { id: string }>()({
   cli: {
     command: ["interviews", "add"],
     positional: ["application"],
-    examples: ["offerloop interviews add stripe --round system_design --date fri --time 14:00"],
+    examples: ["prepareloop interviews add stripe --round system_design --date fri --time 14:00"],
   },
 });
 
@@ -254,7 +254,7 @@ export const updateInterview = defineOperation<Written>()({
   cli: {
     command: ["interviews", "update"],
     positional: ["interview"],
-    examples: ["offerloop interviews update stripe --outcome passed"],
+    examples: ["prepareloop interviews update stripe --outcome passed"],
   },
 });
 
@@ -323,7 +323,7 @@ export const addStory = defineOperation<Written & { id: string }>()({
     command: ["stories", "add"],
     positional: ["title"],
     examples: [
-      'offerloop stories add "Led the billing migration" --situation @situation.md --tags leadership',
+      'prepareloop stories add "Led the billing migration" --situation @situation.md --tags leadership',
     ],
   },
 });
@@ -359,7 +359,7 @@ export const addMock = defineOperation<Written & { id: string }>()({
   }),
   cli: {
     command: ["mocks", "add"],
-    examples: ['offerloop mocks add --type behavioral --rating 4 --partner "Sam"'],
+    examples: ['prepareloop mocks add --type behavioral --rating 4 --partner "Sam"'],
   },
 });
 
@@ -408,7 +408,7 @@ export const addOffer = defineOperation<Written & { id: string }>()({
     command: ["offers", "add"],
     positional: ["application"],
     examples: [
-      "offerloop offers add stripe --currency USD --base 200000 --equity 400000 --vesting-years 4",
+      "prepareloop offers add stripe --currency USD --base 200000 --equity 400000 --vesting-years 4",
     ],
   },
 });

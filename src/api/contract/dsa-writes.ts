@@ -28,7 +28,7 @@ export const addProblem = defineOperation<Written & { id: string }>()({
   cli: {
     command: ["problems", "add"],
     positional: ["title"],
-    examples: ['offerloop problems add "Two Sum" --difficulty easy --patterns "Two Pointers"'],
+    examples: ['prepareloop problems add "Two Sum" --difficulty easy --patterns "Two Pointers"'],
   },
 });
 
@@ -79,7 +79,7 @@ export const logAttempt = defineOperation<
   cli: {
     command: ["attempt"],
     positional: ["problem", "result"],
-    examples: ['offerloop attempt "two sum" clean --minutes 25'],
+    examples: ['prepareloop attempt "two sum" clean --minutes 25'],
   },
 });
 
@@ -140,7 +140,7 @@ export const movePattern = defineOperation<Written>()({
   cli: {
     command: ["patterns", "move"],
     positional: ["pattern"],
-    examples: ['offerloop patterns move "Graphs" --by -2'],
+    examples: ['prepareloop patterns move "Graphs" --by -2'],
   },
 });
 
@@ -160,7 +160,7 @@ export const followList = defineOperation<Written & { added: number; alreadyHad:
   cli: {
     command: ["lists", "follow"],
     positional: ["list"],
-    examples: ['offerloop lists follow "Blind 75"'],
+    examples: ['prepareloop lists follow "Blind 75"'],
   },
 });
 

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: { default: "Offer Loop", template: "%s · Offer Loop" },
+  title: { default: "Prepare Loop", template: "%s · Prepare Loop" },
   description: "Interview prep and job search tracker",
 };
 

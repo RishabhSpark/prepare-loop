@@ -25,7 +25,7 @@ describe("versions", () => {
   });
 });
 
-describe("offerloop upgrade", () => {
+describe("prepareloop upgrade", () => {
   let cli: Cli;
   afterEach(() => cli.cleanup());
 
@@ -41,8 +41,8 @@ describe("offerloop upgrade", () => {
       skillUpdated: true,
     });
     expect(cli.execs).toEqual([
-      ["npm", "install", "--global", "offerloop@0.3.0"],
-      ["offerloop", "skill", "install", "--quiet"],
+      ["npm", "install", "--global", "prepareloop@0.3.0"],
+      ["prepareloop", "skill", "install", "--quiet"],
     ]);
   });
 
@@ -67,7 +67,7 @@ describe("offerloop upgrade", () => {
     cli.io.exec = async () => 243;
     const failed = await cli("upgrade", "--json");
     expect(failed.code).toBe(1);
-    expect(failed.json.error.message).toContain("npm install -g offerloop@latest");
+    expect(failed.json.error.message).toContain("npm install -g prepareloop@latest");
     cli.io.fetch = registry(null).fetch;
     expect((await cli("upgrade", "--json")).code).toBe(5);
   });
@@ -88,7 +88,7 @@ describe("daily update notice", () => {
     await startUpdateCheck(cli.io, Date.now())();
     await startUpdateCheck(cli.io, Date.now() + 3600_000)();
     expect(npm.calls).toHaveLength(1);
-    expect(notice).toContain("offerloop 0.2.0 is available (you have 0.1.0)");
+    expect(notice).toContain("prepareloop 0.2.0 is available (you have 0.1.0)");
     await startUpdateCheck(cli.io, Date.now() + 25 * 3600_000)();
     expect(npm.calls).toHaveLength(2);
   });

@@ -135,7 +135,7 @@ export const ISOLATION_FIXTURES: Record<OperationName, IsolationFixture> = {
   "backup.export": () => ({}),
   "backup.import": () => ({
     backup: JSON.stringify({
-      app: "offer-loop",
+      app: "prepare-loop",
       version: 1,
       exportedAt: "2026-09-24T00:00:00Z",
       data: {},

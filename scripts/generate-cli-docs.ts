@@ -7,7 +7,7 @@ import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { computeLock, LOCK_FILE } from "../cli/src/contract-lock";
 import { commandReference, referenceFiles } from "../cli/src/docs";
 
-const dir = "skills/offer-loop/references";
+const dir = "skills/prepare-loop/references";
 for (const old of readdirSync(dir).filter((f) => f.startsWith("commands"))) rmSync(`${dir}/${old}`);
 for (const [name, content] of Object.entries(referenceFiles())) {
   writeFileSync(`${dir}/${name}`, content);

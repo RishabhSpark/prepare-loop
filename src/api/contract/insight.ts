@@ -21,7 +21,7 @@ export const weekly = defineOperation<Awaited<ReturnType<typeof weekReview>>>()(
   input: z.strictObject({
     week: dateInput().optional().describe("Any day in the week (default: this week)"),
   }),
-  cli: { command: ["weekly"], examples: ["offerloop weekly", "offerloop weekly --week -1w"] },
+  cli: { command: ["weekly"], examples: ["prepareloop weekly", "prepareloop weekly --week -1w"] },
 });
 
 export const showPlan = defineOperation<PlanWithItems | null>()({
@@ -46,5 +46,5 @@ export const search = defineOperation<SearchHit[]>()({
     "Find anything by name: problems, patterns, concepts, applications, companies, contacts, interviews, stories, lists",
   access: "read",
   input: z.strictObject({ text: z.string().trim().min(1).describe("What to look for") }),
-  cli: { command: ["search"], positional: ["text"], examples: ["offerloop search stripe"] },
+  cli: { command: ["search"], positional: ["text"], examples: ["prepareloop search stripe"] },
 });

@@ -179,7 +179,7 @@ const globalForDb = globalThis as unknown as { db?: Promise<Db> };
  */
 export function getDb(): Promise<Db> {
   globalForDb.db ??= (async () => {
-    const url = process.env.DATABASE_URL ?? "offer-loop.db";
+    const url = process.env.DATABASE_URL ?? "prepare-loop.db";
     if (!migratesOnBoot()) {
       const db = await connectDb(url);
       await assertSchemaCurrent(db);

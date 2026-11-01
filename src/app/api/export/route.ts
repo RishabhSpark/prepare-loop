@@ -11,7 +11,7 @@ export async function GET() {
   return new Response(JSON.stringify(backup, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="offer-loop-backup-${date}.json"`,
+      "Content-Disposition": `attachment; filename="prepare-loop-backup-${date}.json"`,
       "Cache-Control": "no-store",
     },
   });

@@ -18,7 +18,7 @@ RUN npm run build
 ARG GIT_SHA=""
 ENV GIT_SHA=$GIT_SHA \
     NODE_ENV=production \
-    DATABASE_URL=/data/offer-loop.db \
+    DATABASE_URL=/data/prepare-loop.db \
     PORT=3000 \
     HOSTNAME=0.0.0.0
 VOLUME /data

@@ -9,7 +9,7 @@ const { version } = JSON.parse(
 
 /** One self-contained file: the CLI plus the shared contract, zod and commander. */
 export default defineConfig({
-  entry: { offerloop: "cli/src/main.ts" },
+  entry: { prepareloop: "cli/src/main.ts" },
   outDir: "cli/dist",
   format: ["esm"],
   platform: "node",

@@ -32,8 +32,8 @@ export const listProblems = defineOperation<ProblemWithPatterns[]>()({
   cli: {
     command: ["problems", "list"],
     examples: [
-      "offerloop problems list --status revising",
-      "offerloop problems list --pattern 'Two Pointers'",
+      "prepareloop problems list --status revising",
+      "prepareloop problems list --pattern 'Two Pointers'",
     ],
   },
 });
@@ -47,7 +47,7 @@ export const showProblem = defineOperation<{ problem: ProblemWithPatterns; attem
     cli: {
       command: ["problems", "show"],
       positional: ["problem"],
-      examples: ['offerloop problems show "two sum"'],
+      examples: ['prepareloop problems show "two sum"'],
     },
   },
 );
@@ -102,6 +102,6 @@ export const showList = defineOperation<Omit<ListDetail, "list"> & { list: ApiLi
   cli: {
     command: ["lists", "show"],
     positional: ["list"],
-    examples: ['offerloop lists show "Blind 75"'],
+    examples: ['prepareloop lists show "Blind 75"'],
   },
 });

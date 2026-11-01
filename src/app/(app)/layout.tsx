@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </div>
       <div className="text-muted-foreground flex items-center gap-3 px-2 text-xs">
         <LegalLinks className="flex gap-3" />
-        <span className="ml-auto" title="Offer Loop version">
+        <span className="ml-auto" title="Prepare Loop version">
           v{process.env.NEXT_PUBLIC_APP_VERSION}
         </span>
       </div>
@@ -56,7 +56,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="bg-background/95 sticky top-0 z-30 flex h-12 items-center gap-2 border-b px-4 backdrop-blur md:justify-end md:px-8">
           <MobileNav counts={counts} footer={footer} />
-          <span className="font-semibold md:hidden">Offer Loop</span>
+          <span className="font-semibold md:hidden">Prepare Loop</span>
           <div className="ml-auto md:ml-0">
             <CommandButton />
           </div>

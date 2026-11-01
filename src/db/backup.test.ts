@@ -48,7 +48,7 @@ describe("backup", () => {
     await seed(db, alice);
     const backup = await exportUserData(db, alice, new Date("2026-09-24T10:00:00Z"));
     expect(backup).toMatchObject({
-      app: "offer-loop",
+      app: "prepare-loop",
       version: 1,
       exportedAt: "2026-09-24T10:00:00.000Z",
     });
@@ -78,7 +78,7 @@ describe("backup", () => {
     expect(normalize(await exportUserData(db, bob))).toEqual(
       normalize(await exportUserData(db, alice)),
     );
-    await restoreUserData(db, bob, { app: "offer-loop", version: 1, exportedAt: "", data: {} });
+    await restoreUserData(db, bob, { app: "prepare-loop", version: 1, exportedAt: "", data: {} });
     expect((await exportUserData(db, bob)).data.problems).toEqual([]);
     expect((await exportUserData(db, alice)).data.problems).toHaveLength(2);
   });
@@ -103,7 +103,7 @@ describe("backup", () => {
       await expect(async () => await restoreUserData(db, alice, raw)).rejects.toThrow(message);
       expect((await exportUserData(db, alice)).data.problems).toHaveLength(2);
     };
-    await expectRejected({ app: "other", version: 1, data: {} }, /isn't an Offer Loop backup/);
+    await expectRejected({ app: "other", version: 1, data: {} }, /isn't an Prepare Loop backup/);
     await expectRejected({ ...good, version: 99 }, /Unsupported backup version/);
     await expectRejected({ ...good, data: { ...good.data, hackers: [] } }, /Unknown section/);
     await expectRejected(

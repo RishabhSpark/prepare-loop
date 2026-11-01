@@ -26,12 +26,12 @@ function argv(line: string): string[] {
 /** Every command we show people or agents: contract examples and the SKILL.md task table. */
 function documentedCommands(): string[] {
   const fromContract = OPERATIONS.flatMap((o) => (o as Operation).cli.examples ?? []);
-  const skill = readFileSync(path.join(process.cwd(), "skills/offer-loop/SKILL.md"), "utf8");
+  const skill = readFileSync(path.join(process.cwd(), "skills/prepare-loop/SKILL.md"), "utf8");
   const table = skill.slice(
     skill.indexOf("## Common tasks"),
     skill.indexOf("## Command reference"),
   );
-  const fromSkill = [...table.matchAll(/\| `([a-z][^`]*)`/g)].map((m) => `offerloop ${m[1]}`);
+  const fromSkill = [...table.matchAll(/\| `([a-z][^`]*)`/g)].map((m) => `prepareloop ${m[1]}`);
   return [...fromContract, ...fromSkill]
     .map((c) => c.replace(/\s*>\s*\S+$/, "")) // shell redirection isn't part of the command
     .filter((c) => !/\s@\S/.test(c)); // commands that read a local file
@@ -89,10 +89,10 @@ describe("documented commands", () => {
       const fresh = await openTestDb();
       const token = await world(fresh);
       const own = await startApi(fresh);
-      const cli = makeCli({ OFFERLOOP_URL: own.url, OFFERLOOP_TOKEN: token });
+      const cli = makeCli({ PREPARELOOP_URL: own.url, PREPARELOOP_TOKEN: token });
       try {
         const [bin, ...args] = argv(line);
-        expect(bin).toBe("offerloop");
+        expect(bin).toBe("prepareloop");
         const res = await cli(...args, "--json", "--yes");
         if (res.code !== 0)
           failures.push(`${line}\n    → ${JSON.stringify(res.json?.error ?? res.stderr)}`);

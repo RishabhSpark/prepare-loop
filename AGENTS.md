@@ -10,8 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Keeping the CLI and agent skill in step
 
-Everything the web app can do is also an **operation** that the `offerloop` CLI and the
-`offer-loop` agent skill use (see `docs/cli.md`). When you add or change a feature:
+Everything the web app can do is also an **operation** that the `prepareloop` CLI and the
+`prepare-loop` agent skill use (see `docs/cli.md`). When you add or change a feature:
 
 1. **Define or extend the operation** in `src/api/contract/` (input schema, `access`,
    `cli.command`, an example), and its handler in `src/api/server/handlers/`.
@@ -24,7 +24,7 @@ Everything the web app can do is also an **operation** that the `offerloop` CLI 
 6. **Run `npm run cli:docs`**, which regenerates the command reference and
    `cli/contract.lock.json`.
 7. If it's something people would ask for in chat, **add it to the skill**:
-   `skills/offer-loop/SKILL.md` (common tasks) or `references/workflows.md`.
+   `skills/prepare-loop/SKILL.md` (common tasks) or `references/workflows.md`.
 
 Tests enforce steps 1–6:
 

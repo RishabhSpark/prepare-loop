@@ -8,15 +8,15 @@ export default function TermsPage() {
     <LegalPage title="Terms of service">
       <P>Last updated {LEGAL_UPDATED}.</P>
       <P>
-        By signing in to or using Offer Loop you agree to these terms. If you don&apos;t agree,
+        By signing in to or using Prepare Loop you agree to these terms. If you don&apos;t agree,
         please don&apos;t use it.
       </P>
 
       <H2>The service</H2>
       <P>
-        Offer Loop helps you organise interview preparation and a job search. It&apos;s offered free
-        of charge, as a side project, and it can change, pause or stop at any time. It&apos;s not
-        career, legal or financial advice, and it doesn&apos;t guarantee any outcome.
+        Prepare Loop helps you organise interview preparation and a job search. It&apos;s offered
+        free of charge, as a side project, and it can change, pause or stop at any time. It&apos;s
+        not career, legal or financial advice, and it doesn&apos;t guarantee any outcome.
       </P>
 
       <H2>Your account</H2>
@@ -56,8 +56,8 @@ export default function TermsPage() {
       <H2>Third-party services</H2>
       <P>
         Sign-in is provided by Google and GitHub, and problem links point to third-party sites such
-        as LeetCode. Offer Loop isn&apos;t affiliated with or endorsed by them, and their own terms
-        apply to their services.
+        as LeetCode. Prepare Loop isn&apos;t affiliated with or endorsed by them, and their own
+        terms apply to their services.
       </P>
 
       <H2>No warranty</H2>
@@ -77,7 +77,7 @@ export default function TermsPage() {
 
       <H2>Ending things</H2>
       <P>
-        You can stop using Offer Loop and delete your account at any time (Settings → Delete
+        You can stop using Prepare Loop and delete your account at any time (Settings → Delete
         account). We may suspend or end access if you break these terms or if we shut the service
         down.
       </P>

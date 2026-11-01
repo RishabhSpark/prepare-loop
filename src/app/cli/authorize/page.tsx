@@ -62,11 +62,11 @@ export default async function AuthorizeCliPage(props: PageProps<"/cli/authorize"
   if (!pending) {
     return (
       <Shell
-        title="Authorize the Offer Loop CLI"
+        title="Authorize the Prepare Loop CLI"
         description={
           rawCode
-            ? "That code is unknown or has expired. Run `offerloop login` again and enter the new code."
-            : "Enter the code shown by `offerloop login`."
+            ? "That code is unknown or has expired. Run `prepareloop login` again and enter the new code."
+            : "Enter the code shown by `prepareloop login`."
         }
       >
         <form method="get" className="flex gap-2">
@@ -87,12 +87,12 @@ export default async function AuthorizeCliPage(props: PageProps<"/cli/authorize"
 
   return (
     <Shell
-      title="Authorize the Offer Loop CLI"
+      title="Authorize the Prepare Loop CLI"
       description={
         <>
-          <strong>{pending.clientName}</strong> wants to use Offer Loop as{" "}
+          <strong>{pending.clientName}</strong> wants to use Prepare Loop as{" "}
           <strong>{session.user.email ?? session.user.name}</strong>. Only approve if you just ran{" "}
-          <code>offerloop login</code> and your terminal shows this code.
+          <code>prepareloop login</code> and your terminal shows this code.
         </>
       }
     >

@@ -28,7 +28,7 @@ export const listApplications = defineOperation<ApplicationWithCompany[]>()({
   }),
   cli: {
     command: ["applications", "list"],
-    examples: ["offerloop applications list --stage onsite"],
+    examples: ["prepareloop applications list --stage onsite"],
   },
 });
 
@@ -46,7 +46,7 @@ export const showApplication = defineOperation<{
   cli: {
     command: ["applications", "show"],
     positional: ["application"],
-    examples: ["offerloop applications show stripe"],
+    examples: ["prepareloop applications show stripe"],
   },
 });
 
@@ -91,7 +91,7 @@ export const listInterviews = defineOperation<InterviewSummary[]>()({
       .describe("Only interviews today or later that haven't happened"),
     application: z.string().optional().describe("Only interviews for this application"),
   }),
-  cli: { command: ["interviews", "list"], examples: ["offerloop interviews list --upcoming"] },
+  cli: { command: ["interviews", "list"], examples: ["prepareloop interviews list --upcoming"] },
 });
 
 export const showInterview = defineOperation<InterviewDetail & { stories: Story[] }>()({

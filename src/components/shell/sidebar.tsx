@@ -17,7 +17,7 @@ export function Sidebar({
 
   return (
     <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r md:flex">
-      <div className="px-4 py-4 text-lg font-semibold">Offer Loop</div>
+      <div className="px-4 py-4 text-lg font-semibold">Prepare Loop</div>
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2" aria-label="Main">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);

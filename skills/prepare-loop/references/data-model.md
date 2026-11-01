@@ -1,4 +1,4 @@
-# What things mean in Offer Loop
+# What things mean in Prepare Loop
 
 Values in `code` are what the CLI accepts and returns.
 

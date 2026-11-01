@@ -114,7 +114,7 @@ function requireUrl(rt: Runtime): string {
   if (rt.target.url) return rt.target.url;
   throw new CliError(
     "usage",
-    `No URL for profile "${rt.target.profile}". Run \`offerloop login --profile ${rt.target.profile} --url https://…\``,
+    `No URL for profile "${rt.target.profile}". Run \`prepareloop login --profile ${rt.target.profile} --url https://…\``,
   );
 }
 
@@ -124,9 +124,9 @@ function print(rt: Runtime, operation: string, data: unknown) {
 }
 
 export function buildProgram(io: Io): Command {
-  const program = new Command("offerloop")
+  const program = new Command("prepareloop")
     .description(
-      "Offer Loop from the terminal: your plan, DSA revision, system design, applications, interviews, stories and offers.\nAdd --json to any command for machine-readable output.",
+      "Prepare Loop from the terminal: your plan, DSA revision, system design, applications, interviews, stories and offers.\nAdd --json to any command for machine-readable output.",
     )
     .version(CLI_VERSION, "-v, --version")
     .option("--json", "print one JSON document ({ ok, data } or { ok, error })")
@@ -282,7 +282,7 @@ function addAccountCommands(program: Command, io: Io) {
     .option("--no-browser", "don't try to open a browser; just print the link")
     .addHelpText(
       "after",
-      "\nExamples:\n  $ offerloop login                                  # dev profile, http://localhost:3000\n  $ offerloop login --profile prod --url https://offerloop.example.com\n  $ offerloop login --token - < token.txt",
+      "\nExamples:\n  $ prepareloop login                                  # dev profile, http://localhost:3000\n  $ prepareloop login --profile prod --url https://prepareloop.example.com\n  $ prepareloop login --token - < token.txt",
     )
     .exitOverride()
     .action(async (options: { token?: string; browser?: boolean }, command: Command) => {
@@ -393,13 +393,13 @@ function addAccountCommands(program: Command, io: Io) {
 
   const skill = program
     .command("skill")
-    .description("The offer-loop agent skill (for Claude Code and other agents)");
+    .description("The prepare-loop agent skill (for Claude Code and other agents)");
   skill.exitOverride();
   skill
     .command("install")
-    .description("Install or update the agent skill (default: ~/.claude/skills/offer-loop)")
+    .description("Install or update the agent skill (default: ~/.claude/skills/prepare-loop)")
     .option("--project", "install into ./.claude/skills instead, for this project only")
-    .option("--dir <path>", "install into <path>/offer-loop (for other agents' skill folders)")
+    .option("--dir <path>", "install into <path>/prepare-loop (for other agents' skill folders)")
     .exitOverride()
     .action(async (options: { project?: boolean; dir?: string }, command: Command) => {
       const rt = runtime(io, command);
@@ -410,7 +410,7 @@ function addAccountCommands(program: Command, io: Io) {
           JSON.stringify({ ok: true, data: { path: target, files: files.length } }, null, 2) + "\n",
         );
       } else if (!rt.opts.quiet) {
-        io.stdout(`Installed the offer-loop skill in ${target} (${files.length} files).\n`);
+        io.stdout(`Installed the prepare-loop skill in ${target} (${files.length} files).\n`);
       }
     });
   skill
@@ -445,8 +445,8 @@ function addAccountCommands(program: Command, io: Io) {
         report(
           { current: CLI_VERSION, latest, updateAvailable: newer, upgraded: false },
           newer
-            ? `offerloop ${latest} is available (you have ${CLI_VERSION}).`
-            : `offerloop ${CLI_VERSION} is up to date.`,
+            ? `prepareloop ${latest} is available (you have ${CLI_VERSION}).`
+            : `prepareloop ${CLI_VERSION} is up to date.`,
         );
         return;
       }
@@ -459,10 +459,10 @@ function addAccountCommands(program: Command, io: Io) {
       }
       // The new version carries its own copy of the skill; refresh an installed one.
       const skillInstalled = (await skillState(skillDir(io))) !== "missing";
-      if (skillInstalled) await io.exec("offerloop", ["skill", "install", "--quiet"]);
+      if (skillInstalled) await io.exec("prepareloop", ["skill", "install", "--quiet"]);
       report(
         { current: latest, previous: CLI_VERSION, upgraded: true, skillUpdated: skillInstalled },
-        `Upgraded offerloop ${CLI_VERSION} → ${latest}${skillInstalled ? " and refreshed the agent skill" : ""}.`,
+        `Upgraded prepareloop ${CLI_VERSION} → ${latest}${skillInstalled ? " and refreshed the agent skill" : ""}.`,
       );
     });
 
@@ -497,7 +497,7 @@ function addAccountCommands(program: Command, io: Io) {
       if (!config.profiles[name] && name !== DEFAULT_PROFILE) {
         throw new CliError(
           "not_found",
-          `No profile "${name}". Create it with \`offerloop login --profile ${name} --url …\``,
+          `No profile "${name}". Create it with \`prepareloop login --profile ${name} --url …\``,
         );
       }
       config.defaultProfile = name;
@@ -550,7 +550,7 @@ async function deviceLogin(rt: Runtime, url: string, openBrowser: boolean): Prom
   }
   throw new CliError(
     "expired_token",
-    "The login code expired before it was approved; run `offerloop login` again",
+    "The login code expired before it was approved; run `prepareloop login` again",
   );
 }
 
@@ -644,7 +644,7 @@ async function runDoctor(rt: Runtime): Promise<Check[]> {
           name: "Agent skill",
           status: "warn",
           detail: skill === "missing" ? "not installed" : "older than this CLI",
-          fix: "offerloop skill install",
+          fix: "prepareloop skill install",
         },
   );
   const status = await checkStatus(rt);
@@ -654,7 +654,7 @@ async function runDoctor(rt: Runtime): Promise<Check[]> {
           name: "App URL",
           status: "fail",
           detail: "not set",
-          fix: `offerloop login --profile ${status.profile} --url https://…`,
+          fix: `prepareloop login --profile ${status.profile} --url https://…`,
         }
       : status.reachable
         ? { name: "App", status: "ok", detail: `${status.url} is reachable` }
@@ -676,7 +676,7 @@ async function runDoctor(rt: Runtime): Promise<Check[]> {
             detail: `app contract ${status.appContract}, CLI contract ${status.cliContract}`,
             fix:
               (status.appContract ?? 0) > status.cliContract
-                ? "Upgrade the CLI: offerloop upgrade"
+                ? "Upgrade the CLI: prepareloop upgrade"
                 : "Update the app to the latest version",
           },
     );
@@ -687,7 +687,7 @@ async function runDoctor(rt: Runtime): Promise<Check[]> {
             status: "ok",
             detail: `${status.email} (${status.access === "write" ? "read + write" : "read only"})`,
           }
-        : { name: "Account", status: "fail", detail: "not signed in", fix: "offerloop login" },
+        : { name: "Account", status: "fail", detail: "not signed in", fix: "prepareloop login" },
     );
     if (status.signedIn && status.onboarded === false) {
       checks.push({
@@ -704,7 +704,7 @@ async function runDoctor(rt: Runtime): Promise<Check[]> {
           name: "Token expiry",
           status: "warn",
           detail: `expires in ${days} days`,
-          fix: "offerloop login",
+          fix: "prepareloop login",
         });
       }
     }

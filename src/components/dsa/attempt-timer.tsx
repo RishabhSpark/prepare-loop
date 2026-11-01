@@ -14,7 +14,7 @@ import {
   type TimerState,
 } from "@/core/timer";
 
-const storageKey = (problemId: string) => `offer-loop:timer:${problemId}`;
+const storageKey = (problemId: string) => `prepare-loop:timer:${problemId}`;
 
 function load(problemId: string): TimerState {
   try {

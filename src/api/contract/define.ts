@@ -13,7 +13,7 @@ import { z } from "zod";
 export type OperationAccess = "read" | "write" | "destructive";
 
 export type CliSpec = {
-  /** e.g. ["applications", "add"] → `offerloop applications add`. */
+  /** e.g. ["applications", "add"] → `prepareloop applications add`. */
   command: readonly string[];
   /** Input fields taken as positional arguments, in order; the rest become --flags. */
   positional?: readonly string[];

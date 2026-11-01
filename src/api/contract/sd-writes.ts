@@ -27,7 +27,7 @@ export const addConcept = defineOperation<Written & { id: string }>()({
   cli: {
     command: ["concepts", "add"],
     positional: ["name"],
-    examples: ['offerloop concepts add "Consistent hashing" --confidence 2 --category Storage'],
+    examples: ['prepareloop concepts add "Consistent hashing" --confidence 2 --category Storage'],
   },
 });
 
@@ -66,7 +66,7 @@ export const reviewConcept = defineOperation<Written>()({
   cli: {
     command: ["concepts", "review"],
     positional: ["concept"],
-    examples: ['offerloop concepts review "caching" --confidence 4'],
+    examples: ['prepareloop concepts review "caching" --confidence 4'],
   },
 });
 
@@ -92,7 +92,7 @@ export const logPractice = defineOperation<Written & { id: string }>()({
   cli: {
     command: ["practice", "log"],
     positional: ["question"],
-    examples: ['offerloop practice log "Design a URL shortener" --rating 3 --missed "analytics"'],
+    examples: ['prepareloop practice log "Design a URL shortener" --rating 3 --missed "analytics"'],
   },
 });
 
@@ -133,7 +133,7 @@ export const addQuestion = defineOperation<Written & { id: string }>()({
     command: ["questions", "add"],
     positional: ["name"],
     examples: [
-      'offerloop questions add "Design a coupon system" --difficulty medium --category Commerce',
+      'prepareloop questions add "Design a coupon system" --difficulty medium --category Commerce',
     ],
   },
 });

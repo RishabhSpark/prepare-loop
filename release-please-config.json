@@ -5,8 +5,8 @@
   "packages": {
     ".": {
       "release-type": "node",
-      "package-name": "offer-loop",
-      "component": "offer-loop",
+      "package-name": "prepare-loop",
+      "component": "prepare-loop",
       "include-component-in-tag": false,
       "changelog-path": "CHANGELOG.md",
       "bump-minor-pre-major": true,
@@ -14,8 +14,8 @@
     },
     "cli": {
       "release-type": "node",
-      "package-name": "offerloop",
-      "component": "offerloop",
+      "package-name": "prepareloop",
+      "component": "prepareloop",
       "include-component-in-tag": true,
       "changelog-path": "CHANGELOG.md",
       "bump-minor-pre-major": true,

@@ -15,7 +15,7 @@ export default async function OnboardingPage() {
     <main className="mx-auto flex min-h-screen max-w-3xl items-center p-4">
       <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-xl">Welcome to Offer Loop</CardTitle>
+          <CardTitle className="text-xl">Welcome to Prepare Loop</CardTitle>
           <CardDescription>
             A few questions so the planner can fit your schedule. You can change all of this later
             in Settings.

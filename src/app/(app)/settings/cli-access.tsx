@@ -35,9 +35,9 @@ export function CliAccess({ tokens }: { tokens: TokenRow[] }) {
       <CardHeader>
         <CardTitle>CLI access</CardTitle>
         <CardDescription>
-          Tokens let the <code>offerloop</code> CLI (and agents using it) act as you. The usual way
-          to get one is <code>offerloop login</code>, which asks for approval here in the browser.
-          Tokens last 90 days; revoke any you don&apos;t recognise.
+          Tokens let the <code>prepareloop</code> CLI (and agents using it) act as you. The usual
+          way to get one is <code>prepareloop login</code>, which asks for approval here in the
+          browser. Tokens last 90 days; revoke any you don&apos;t recognise.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -84,7 +84,7 @@ export function CliAccess({ tokens }: { tokens: TokenRow[] }) {
           >
             <p>
               Copy this token now — it won&apos;t be shown again. Use it with{" "}
-              <code>offerloop login --token -</code>.
+              <code>prepareloop login --token -</code>.
             </p>
             <div className="flex gap-2">
               <Input

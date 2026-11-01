@@ -20,7 +20,7 @@ describe("/api/v1", () => {
     };
     expect(data.contract).toBe(CONTRACT_VERSION);
     expect(data.operations.map((o) => o.name)).toEqual(OPERATIONS.map((o) => o.name));
-    expect(res.headers.get("x-offerloop-contract")).toBe(String(CONTRACT_VERSION));
+    expect(res.headers.get("x-prepareloop-contract")).toBe(String(CONTRACT_VERSION));
   });
 
   it("requires a valid bearer token and ignores cookies", async () => {

@@ -8,7 +8,7 @@ import { createUser } from "../../src/db/test-helpers";
 import { ANSWERS } from "../../src/api/server/test-helpers";
 import { makeCli, startApi, type Cli } from "./test-harness";
 
-describe("offerloop CLI against a real API", () => {
+describe("prepareloop CLI against a real API", () => {
   let db: Db;
   let api: Awaited<ReturnType<typeof startApi>>;
   let cli: Cli;
@@ -107,9 +107,9 @@ describe("offerloop CLI against a real API", () => {
     expect(down.json.error.code).toBe("unreachable");
   });
 
-  it("uses OFFERLOOP_URL and OFFERLOOP_TOKEN from the environment", async () => {
+  it("uses PREPARELOOP_URL and PREPARELOOP_TOKEN from the environment", async () => {
     const { token } = await createApiToken(db, userId, { name: "env", access: "read" });
-    const envCli = makeCli({ OFFERLOOP_URL: api.url, OFFERLOOP_TOKEN: token });
+    const envCli = makeCli({ PREPARELOOP_URL: api.url, PREPARELOOP_TOKEN: token });
     try {
       const who = await envCli("whoami", "--json");
       expect(who.json.data.user.email).toBe("me@example.com");

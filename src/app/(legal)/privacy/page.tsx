@@ -8,9 +8,9 @@ export default function PrivacyPage() {
     <LegalPage title="Privacy policy">
       <P>Last updated {LEGAL_UPDATED}.</P>
       <P>
-        Offer Loop is a personal tool for tracking interview preparation and a job search. This page
-        explains what it stores about you, why, who can see it, and how to remove it. We don&apos;t
-        sell your data, show ads, or use it to train models.
+        Prepare Loop is a personal tool for tracking interview preparation and a job search. This
+        page explains what it stores about you, why, who can see it, and how to remove it. We
+        don&apos;t sell your data, show ads, or use it to train models.
       </P>
 
       <H2>What we collect</H2>
@@ -107,7 +107,7 @@ export default function PrivacyPage() {
 
       <H2>Children</H2>
       <P>
-        Offer Loop isn&apos;t for people under 16, and we don&apos;t knowingly collect their data.
+        Prepare Loop isn&apos;t for people under 16, and we don&apos;t knowingly collect their data.
       </P>
 
       <H2>Changes</H2>

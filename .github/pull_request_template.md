@@ -8,5 +8,5 @@
 - [ ] New or changed features go through an **operation** (`src/api/contract`); server actions call `runAs`
 - [ ] New operations have an isolation fixture, and `CONTRACT_VERSION` is bumped if inputs changed
 - [ ] `npm run cli:docs` was run (command reference and `cli/contract.lock.json` are current)
-- [ ] The agent skill (`skills/offer-loop`) covers it, if it's something people would ask for in chat
+- [ ] The agent skill (`skills/prepare-loop`) covers it, if it's something people would ask for in chat
 - [ ] Schema changes have migrations for both databases (`npm run db:generate`)

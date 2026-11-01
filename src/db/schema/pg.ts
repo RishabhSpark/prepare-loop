@@ -669,7 +669,7 @@ export const apiTokens = pgTable(
   (t) => [index("api_tokens_user_idx").on(t.userId)],
 );
 
-/** Pending browser approvals for `offerloop login` (the device authorization flow). */
+/** Pending browser approvals for `prepareloop login` (the device authorization flow). */
 export const deviceCodes = pgTable("device_codes", {
   id: id(),
   deviceCodeHash: text("device_code_hash").notNull().unique(),

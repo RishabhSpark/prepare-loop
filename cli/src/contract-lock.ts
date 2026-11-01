@@ -35,7 +35,7 @@ export function computeLock(root = process.cwd()): ContractLock {
       input: z.toJSONSchema(o.input, { io: "input", unrepresentable: "any" }),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const skillDir = path.join(root, "skills", "offer-loop");
+  const skillDir = path.join(root, "skills", "prepare-loop");
   // POSIX separators, so the hash is the same on Windows as on CI.
   const skill = filesUnder(skillDir)
     .map((f) => ({ f, rel: path.relative(skillDir, f).split(path.sep).join("/") }))

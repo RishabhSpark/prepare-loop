@@ -19,7 +19,7 @@ describe("write commands, the way an agent would use them", () => {
     await completeOnboarding(db, userId, ANSWERS);
     const { token } = await createApiToken(db, userId, { name: "t", access: "write" });
     api = await startApi(db);
-    cli = makeCli({ OFFERLOOP_URL: api.url, OFFERLOOP_TOKEN: token });
+    cli = makeCli({ PREPARELOOP_URL: api.url, PREPARELOOP_TOKEN: token });
   });
   afterEach(async () => {
     cli.cleanup();

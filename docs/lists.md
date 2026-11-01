@@ -1,6 +1,6 @@
 # Problem lists
 
-Offer Loop keeps two things side by side:
+Prepare Loop keeps two things side by side:
 
 - **My question bank**: every problem I track, browsable by topic (`/dsa`). It's personal:
   statuses, attempts and revision schedules live here.

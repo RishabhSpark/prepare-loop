@@ -41,7 +41,7 @@ export const regeneratePlan = defineOperation<Written & { tasks: number }>()({
   input: z.strictObject({
     budget: z.number().int().min(0).max(1440).optional().describe("Minutes available today"),
   }),
-  cli: { command: ["plan", "regenerate"], examples: ["offerloop plan regenerate --budget 90"] },
+  cli: { command: ["plan", "regenerate"], examples: ["prepareloop plan regenerate --budget 90"] },
 });
 
 export const reflect = defineOperation<Written>()({
@@ -57,7 +57,7 @@ export const reflect = defineOperation<Written>()({
   cli: {
     command: ["weekly", "reflect"],
     examples: [
-      'offerloop weekly reflect --went-well "Hit every revision" --next-week-focus "Graphs"',
+      'prepareloop weekly reflect --went-well "Hit every revision" --next-week-focus "Graphs"',
     ],
   },
 });
@@ -97,7 +97,7 @@ export const setSettings = defineOperation<Written & { settings: UserSettings }>
   }),
   cli: {
     command: ["settings", "set"],
-    examples: ["offerloop settings set --daily-new-problem-goal 3 --target-date 2026-12-01"],
+    examples: ["prepareloop settings set --daily-new-problem-goal 3 --target-date 2026-12-01"],
   },
 });
 
@@ -108,7 +108,7 @@ export const exportBackup = defineOperation<Backup>()({
   input: z.strictObject({}),
   cli: {
     command: ["backup", "export"],
-    examples: ["offerloop backup export > offer-loop-backup.json"],
+    examples: ["prepareloop backup export > prepare-loop-backup.json"],
   },
 });
 
@@ -122,6 +122,6 @@ export const importBackup = defineOperation<Written & { restored: Record<string,
   cli: {
     command: ["backup", "import"],
     positional: ["backup"],
-    examples: ["offerloop backup import @offer-loop-backup.json --yes"],
+    examples: ["prepareloop backup import @prepare-loop-backup.json --yes"],
   },
 });

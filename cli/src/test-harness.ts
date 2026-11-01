@@ -46,7 +46,7 @@ export type Cli = {
 
 /** A CLI with its own config directory and captured output. */
 export function makeCli(env: Record<string, string | undefined> = {}): Cli {
-  const dir = mkdtempSync(path.join(tmpdir(), "offerloop-cli-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "prepareloop-cli-"));
   let out = "";
   let err = "";
   let pendingOpen: Promise<void> = Promise.resolve();
@@ -68,7 +68,7 @@ export function makeCli(env: Record<string, string | undefined> = {}): Cli {
   cli.onOpenBrowser = () => {};
   cli.execs = [];
   cli.io = {
-    env: { OFFERLOOP_CONFIG_DIR: dir, ...env },
+    env: { PREPARELOOP_CONFIG_DIR: dir, ...env },
     stdout: (s) => {
       out += s;
     },
