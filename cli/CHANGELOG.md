@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/RishabhSpark/offer-loop/compare/offerloop-v0.1.0...offerloop-v0.2.0) (2026-11-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove Gmail email sync and the LLM integration ([#129](https://github.com/RishabhSpark/offer-loop/issues/129)) (#130)
+
+### Features
+
+* remove Gmail email sync and the LLM integration ([#129](https://github.com/RishabhSpark/offer-loop/issues/129)) ([#130](https://github.com/RishabhSpark/offer-loop/issues/130)) ([618460d](https://github.com/RishabhSpark/offer-loop/commit/618460dfc0ce3369448af00acb5337bff5a7c382))
+
 ## 0.1.0 (2026-09-25)
 
 
