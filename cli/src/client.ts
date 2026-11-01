@@ -34,7 +34,7 @@ export async function apiRequest(
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
-    throw new CliError("unreachable", `Can't reach Offer Loop at ${target.url}`);
+    throw new CliError("unreachable", `Can't reach Prepare Loop at ${target.url}`);
   }
   let json: Envelope;
   try {
@@ -42,15 +42,15 @@ export async function apiRequest(
   } catch {
     throw new CliError(
       "bad_response",
-      `${target.url} didn't answer like an Offer Loop app (HTTP ${response.status}). Is the URL right?`,
+      `${target.url} didn't answer like an Prepare Loop app (HTTP ${response.status}). Is the URL right?`,
     );
   }
-  const header = response.headers.get("x-offerloop-contract");
+  const header = response.headers.get("x-prepareloop-contract");
   const contract = header ? Number(header) : null;
   if (contract !== null && contract > CONTRACT_VERSION && !warnedAboutContract) {
     warnedAboutContract = true;
     io.stderr(
-      `Note: the app is newer than this CLI (contract ${contract} vs ${CONTRACT_VERSION}). Upgrade with \`offerloop upgrade\`.\n`,
+      `Note: the app is newer than this CLI (contract ${contract} vs ${CONTRACT_VERSION}). Upgrade with \`prepareloop upgrade\`.\n`,
     );
   }
   if (!json.ok) {

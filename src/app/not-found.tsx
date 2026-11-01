@@ -8,7 +8,7 @@ export default function NotFound() {
         The page you&apos;re looking for doesn&apos;t exist.
       </p>
       <Link href="/" className="text-sm underline">
-        Go to Offer Loop
+        Go to Prepare Loop
       </Link>
     </main>
   );

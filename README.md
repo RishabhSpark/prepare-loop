@@ -1,4 +1,4 @@
-# Offer Loop
+# Prepare Loop
 
 A personal web app for interview season. It tracks your DSA and system design prep,
 schedules revisions, plans each day and manages your job applications. Nothing is
@@ -32,14 +32,14 @@ The vision, phased plan and data model are in [`docs/vision.md`](docs/vision.md)
 Requirements: Node.js 20.9+ (22 recommended) and npm.
 
 ```bash
-git clone https://github.com/RishabhSpark/offer-loop.git
-cd offer-loop
+git clone https://github.com/RishabhSpark/prepare-loop.git
+cd prepare-loop
 npm install
 cp .env.example .env.local   # set AUTH_SECRET plus Google and/or GitHub credentials (below)
 npm run dev                  # http://localhost:3000
 ```
 
-By default the data lives in a SQLite file (`offer-loop.db`), created with all migrations
+By default the data lives in a SQLite file (`prepare-loop.db`), created with all migrations
 applied the first time the app opens it. To use Postgres instead, see
 [Choosing a database](#choosing-a-database).
 
@@ -65,7 +65,7 @@ All secrets live in `.env.local`, which is git-ignored. Never commit it.
 | `AUTH_GITHUB_ID`     | one provider min. | GitHub OAuth app client ID.                                                                  |
 | `AUTH_GITHUB_SECRET` | with the ID       | GitHub OAuth app client secret.                                                              |
 | `AUTH_URL`           | when deployed     | Your site's public URL, e.g. `https://offers.example.com`.                                   |
-| `DATABASE_URL`       | no                | A SQLite file path (default `offer-loop.db`) or a `postgres://` URL. See below.              |
+| `DATABASE_URL`       | no                | A SQLite file path (default `prepare-loop.db`) or a `postgres://` URL. See below.              |
 | `DATABASE_POOL_MAX`  | no                | Postgres connection pool size (default 10).                                                  |
 | `MIGRATE_ON_BOOT`    | no                | `true`/`false` to force whether the app migrates on start. See below.                        |
 | `CONTACT_EMAIL`      | no                | Address shown on the privacy policy and terms.                                               |
@@ -92,11 +92,11 @@ variables, OAuth, secrets, rollback). What every deployment gets:
 
 ### Choosing a database
 
-Offer Loop runs on **SQLite** or **Postgres**, picked from `DATABASE_URL`:
+Prepare Loop runs on **SQLite** or **Postgres**, picked from `DATABASE_URL`:
 
 | `DATABASE_URL`                             | Database                                   |
 | ------------------------------------------ | ------------------------------------------ |
-| unset, or a file path like `offer-loop.db` | SQLite file (local default, nothing to set up) |
+| unset, or a file path like `prepare-loop.db` | SQLite file (local default, nothing to set up) |
 | `postgres://user:pass@host:5432/dbname`    | Postgres (tested on versions 16 to 18)     |
 
 In development, and with SQLite, pending migrations are applied automatically when the app
@@ -108,9 +108,9 @@ new version takes traffic; if you forget, the app refuses to start with a messag
 10) caps the Postgres connection pool. For a quick local Postgres:
 
 ```bash
-docker run -d --name offer-loop-pg -p 5432:5432 \
-  -e POSTGRES_USER=offerloop -e POSTGRES_PASSWORD=offerloop -e POSTGRES_DB=offerloop postgres:17
-echo 'DATABASE_URL=postgres://offerloop:offerloop@localhost:5432/offerloop' >> .env.local
+docker run -d --name prepare-loop-pg -p 5432:5432 \
+  -e POSTGRES_USER=prepareloop -e POSTGRES_PASSWORD=prepareloop -e POSTGRES_DB=prepareloop postgres:17
+echo 'DATABASE_URL=postgres://prepareloop:prepareloop@localhost:5432/prepareloop' >> .env.local
 ```
 
 The two databases don't share data. To move from one to the other, export from
@@ -200,31 +200,31 @@ restores from such a file. Restoring **replaces** everything in your account. Ev
 validated and gets a fresh ID, so a backup can be restored into any account, and a bad
 file changes nothing. Sign-in details and CLI tokens are never included.
 
-## Command line (`offerloop`)
+## Command line (`prepareloop`)
 
-The `offerloop` CLI reads and changes your data from a terminal. It's also how an agent
-such as Claude Code works with Offer Loop. It talks to a running app over HTTP with a
+The `prepareloop` CLI reads and changes your data from a terminal. It's also how an agent
+such as Claude Code works with Prepare Loop. It talks to a running app over HTTP with a
 personal token, and only ever sees your own data. The design is in
 [docs/cli.md](docs/cli.md).
 
 ```bash
-npm run cli:install            # build and install `offerloop` globally from this checkout
-offerloop login                # approve in the browser; dev profile → http://localhost:3000
-offerloop today                # today's plan, due revisions, follow-ups and interviews
-offerloop today --json         # the same as one JSON document, for scripts and agents
-offerloop login --profile prod --url https://offerloop.example.com
-offerloop status               # which app and account, and whether it works
-offerloop doctor               # what's wrong and how to fix it
+npm run cli:install            # build and install `prepareloop` globally from this checkout
+prepareloop login                # approve in the browser; dev profile → http://localhost:3000
+prepareloop today                # today's plan, due revisions, follow-ups and interviews
+prepareloop today --json         # the same as one JSON document, for scripts and agents
+prepareloop login --profile prod --url https://prepareloop.example.com
+prepareloop status               # which app and account, and whether it works
+prepareloop doctor               # what's wrong and how to fix it
 ```
 
 - **Signing in:**
-  - `offerloop login` shows a code and opens `/cli/authorize`. Check that the code matches,
+  - `prepareloop login` shows a code and opens `/cli/authorize`. Check that the code matches,
     choose read only or read + write, and approve.
-  - Tokens last 90 days. They're stored in `~/.config/offer-loop/credentials.json`, a file
+  - Tokens last 90 days. They're stored in `~/.config/prepare-loop/credentials.json`, a file
     only you can read.
   - To see and revoke tokens, go to **Settings → CLI access**.
 - **Profiles:** `dev` (localhost) is the default. Add others with `--profile <name> --url …`
-  and switch with `offerloop profile use <name>`. `OFFERLOOP_URL` and `OFFERLOOP_TOKEN`
+  and switch with `prepareloop profile use <name>`. `PREPARELOOP_URL` and `PREPARELOOP_TOKEN`
   override both.
 - **Output and exit codes:** `--json` prints `{ "ok": true, "data": … }`, or
   `{ "ok": false, "error": { "code", "message" } }` on failure. The exit codes are:
@@ -240,15 +240,15 @@ offerloop doctor               # what's wrong and how to fix it
 
 ## Chat with your data (agent skill)
 
-Offer Loop comes with an agent skill, so you can ask Claude Code (or any agent that
+Prepare Loop comes with an agent skill, so you can ask Claude Code (or any agent that
 supports [Agent Skills](https://agentskills.io)) things like "what should I do today?",
 "log two sum, clean in 25 minutes", "add the Stripe backend role, referral from Priya" or
-"prep me for Friday's onsite". The agent answers by running `offerloop` on your behalf.
+"prep me for Friday's onsite". The agent answers by running `prepareloop` on your behalf.
 
 ```bash
-npm install -g offerloop        # or `npm run cli:install` from this checkout
-offerloop login                 # approve in the browser
-offerloop skill install         # installs to ~/.claude/skills/offer-loop
+npm install -g prepareloop        # or `npm run cli:install` from this checkout
+prepareloop login                 # approve in the browser
+prepareloop skill install         # installs to ~/.claude/skills/prepare-loop
 ```
 
 Then start Claude Code anywhere and ask.
@@ -258,13 +258,13 @@ Then start Claude Code anywhere and ask.
   handle tokens.
 - **When it asks you:** only when it can't decide, for example when a name matches several
   records or a required detail is missing.
-- **Other agents:** `offerloop skill install --dir <path>` installs the skill into another
+- **Other agents:** `prepareloop skill install --dir <path>` installs the skill into another
   agent's skill folder, and `--project` installs it for one repository only.
 - **Updates:** the skill ships inside the CLI, so upgrading the CLI and re-running
-  `offerloop skill install` keeps them in step. `offerloop doctor` warns when the
+  `prepareloop skill install` keeps them in step. `prepareloop doctor` warns when the
   installed skill is out of date.
 
-The skill lives in [`skills/offer-loop`](skills/offer-loop): a short `SKILL.md` plus
+The skill lives in [`skills/prepare-loop`](skills/prepare-loop): a short `SKILL.md` plus
 references loaded only when needed. The command reference is generated from the CLI with
 `npm run cli:docs`; the full version is [docs/cli-reference.md](docs/cli-reference.md).
 
@@ -304,7 +304,7 @@ Google/GitHub OAuth, dnd-kit for the board, and Vitest for tests.
 | `npm run test:pg`     | The same suite with database tests on Postgres        |
 | `npm run test:watch`  | Vitest in watch mode                                  |
 | `npm run test:e2e`    | Browser smoke test (needs `npm run build` and `npm run cli:build` first) |
-| `npm run cli:build`   | Build the `offerloop` CLI into `cli/dist`             |
+| `npm run cli:build`   | Build the `prepareloop` CLI into `cli/dist`             |
 | `npm run cli:install` | Build the CLI and install it globally                 |
 | `npm run cli:docs`    | Regenerate the CLI command reference (skill and docs) |
 | `npm run format`      | Format with Prettier (`format:check` to verify only)  |
@@ -364,7 +364,7 @@ GitHub Actions workflows:
 - **Release** (`release.yml`): release-please release PRs for the web app and the CLI, then the
   versioned Docker image or the npm publish. See [Releases](#releases).
 - **Docker image** (`docker-image.yml`) builds the app image. It publishes to
-  `ghcr.io/<owner>/offer-loop` from `main`; pull requests that touch the image only build it.
+  `ghcr.io/<owner>/prepare-loop` from `main`; pull requests that touch the image only build it.
 - **Delete merged branches** (`delete-merged-branch.yml`) deletes a pull request's branch
   once it's merged. Run it by hand from the Actions tab to clear out older merged branches.
   It only deletes a branch whose tip is exactly the commit that was merged.
@@ -377,8 +377,8 @@ Two things are versioned independently by
 
 | Component | Lives in | Tag | What a release does |
 | --- | --- | --- | --- |
-| **Web app** | the repo root, except `cli/` | `vX.Y.Z` | GitHub Release + `CHANGELOG.md`, and the Docker image `ghcr.io/<owner>/offer-loop` tagged `X.Y.Z`, `X.Y` and `latest` |
-| **`offerloop` CLI** | `cli/` | `offerloop-vX.Y.Z` | GitHub Release + `cli/CHANGELOG.md`, and an npm publish |
+| **Web app** | the repo root, except `cli/` | `vX.Y.Z` | GitHub Release + `CHANGELOG.md`, and the Docker image `ghcr.io/<owner>/prepare-loop` tagged `X.Y.Z`, `X.Y` and `latest` |
+| **`prepareloop` CLI** | `cli/` | `prepareloop-vX.Y.Z` | GitHub Release + `cli/CHANGELOG.md`, and an npm publish |
 
 How it works:
 
@@ -402,7 +402,7 @@ git commit --allow-empty -m "chore: release 1.0.0" -m "Release-As: 1.0.0"
 
 **The app and the CLI talk through a versioned contract** (`CONTRACT_VERSION` in
 `src/api/contract/index.ts`, checked by `cli/contract.lock.json`). Bump it whenever an
-operation's input changes; an older CLI then tells its user to run `offerloop upgrade`. Keep
+operation's input changes; an older CLI then tells its user to run `prepareloop upgrade`. Keep
 the app able to serve the previous contract version for a release or two after a bump
 if you want old CLIs to keep working during the changeover.
 
@@ -411,13 +411,13 @@ One-time setup in the repository settings:
 - **Actions → General → Workflow permissions:** allow GitHub Actions to create and approve
   pull requests.
 - **Secrets and variables → Actions:** the secret `NPM_TOKEN`, an npm granular token that can
-  publish `offerloop`.
+  publish `prepareloop`.
 - **Optional:** npm trusted publishing for this repository and `release.yml`, then set the
   variable `NPM_TRUSTED_PUBLISHING=true` and delete the secret.
 
 Without an npm credential the CLI is still tagged on GitHub and the publish is skipped with a
-notice. Users update with `offerloop upgrade`. Interactive commands also mention a new
-version once a day (turn this off with `OFFERLOOP_NO_UPDATE_CHECK=1`).
+notice. Users update with `prepareloop upgrade`. Interactive commands also mention a new
+version once a day (turn this off with `PREPARELOOP_NO_UPDATE_CHECK=1`).
 
 ### Project layout
 

@@ -6,7 +6,7 @@ Recipes for common requests. Every command takes `--json`. Say what changed at t
 
 "What should I do today?" / "Plan my day"
 
-1. `offerloop today --json`
+1. `prepareloop today --json`
 2. Summarise, most important first:
    - interviews in the next few days
    - pending plan tasks, with the estimated time and the total against the day's budget

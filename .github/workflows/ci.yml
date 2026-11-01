@@ -45,12 +45,12 @@ jobs:
       - name: GitHub workflows are valid
         run: pipx run --spec actionlint-py actionlint
       - name: Agent skill follows the Agent Skills spec
-        run: pipx run --spec skills-ref agentskills validate skills/offer-loop
+        run: pipx run --spec skills-ref agentskills validate skills/prepare-loop
       - run: npm run build
       - name: CLI builds, without server code
         run: |
           npm run cli:build
-          if grep -qE "drizzle-orm|@libsql|next-auth|server-only" cli/dist/offerloop.js; then
+          if grep -qE "drizzle-orm|@libsql|next-auth|server-only" cli/dist/prepareloop.js; then
             echo "::error::Server code ended up in the CLI bundle. Import it with 'import type' only."
             exit 1
           fi
@@ -69,15 +69,15 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: offerloop
-          POSTGRES_PASSWORD: offerloop
-          POSTGRES_DB: offerloop
+          POSTGRES_USER: prepareloop
+          POSTGRES_PASSWORD: prepareloop
+          POSTGRES_DB: prepareloop
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       # Unset for SQLite, so the run uses a fresh database file.
-      E2E_DATABASE: ${{ matrix.database == 'postgres' && 'postgres://offerloop:offerloop@localhost:5432/offerloop' || '' }}
+      E2E_DATABASE: ${{ matrix.database == 'postgres' && 'postgres://prepareloop:prepareloop@localhost:5432/prepareloop' || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -7,7 +7,7 @@ export default function LegalLayout({ children }: LayoutProps<"/">) {
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-8 px-4 py-8">
       <header>
         <Link href="/" className="font-semibold tracking-tight">
-          Offer Loop
+          Prepare Loop
         </Link>
       </header>
       <main className="flex-1">{children}</main>

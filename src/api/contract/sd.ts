@@ -26,7 +26,7 @@ export const listConcepts = defineOperation<Concept[]>()({
       .optional()
       .describe("Order by what most needs review (weakest, stalest first)"),
   }),
-  cli: { command: ["concepts", "list"], examples: ["offerloop concepts list --needs-review"] },
+  cli: { command: ["concepts", "list"], examples: ["prepareloop concepts list --needs-review"] },
 });
 
 export const showConcept = defineOperation<{ concept: Concept; reviews: ConceptReview[] }>()({
@@ -55,5 +55,5 @@ export const listQuestions = defineOperation<QuestionBankEntry[]>()({
     category: z.string().optional().describe("Only this category"),
     unpractised: z.boolean().optional().describe("Only questions you haven't practised yet"),
   }),
-  cli: { command: ["questions", "list"], examples: ["offerloop questions list --unpractised"] },
+  cli: { command: ["questions", "list"], examples: ["prepareloop questions list --unpractised"] },
 });

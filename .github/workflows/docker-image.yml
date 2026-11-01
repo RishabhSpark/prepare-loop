@@ -1,10 +1,10 @@
 name: Docker image
 
 # Builds the app image from the Dockerfile and publishes it to GitHub Container Registry:
-#   ghcr.io/<owner>/offer-loop:main          latest main
-#   ghcr.io/<owner>/offer-loop:sha-<short>    every main commit
-#   ghcr.io/<owner>/offer-loop:<tag>          a release (called from release.yml), or by hand
-#   ghcr.io/<owner>/offer-loop:latest         the newest release
+#   ghcr.io/<owner>/prepare-loop:main          latest main
+#   ghcr.io/<owner>/prepare-loop:sha-<short>    every main commit
+#   ghcr.io/<owner>/prepare-loop:<tag>          a release (called from release.yml), or by hand
+#   ghcr.io/<owner>/prepare-loop:latest         the newest release
 # Pull requests that touch the image only build it (no push), so a broken Dockerfile is
 # caught before merge. Uses the built-in GITHUB_TOKEN; no secrets needed.
 

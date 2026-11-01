@@ -97,7 +97,7 @@ Releases deploy themselves via `.github/workflows/deploy.yml`. In the GitHub rep
 | Secret | `VERCEL_TOKEN` | Vercel → Account Settings → Tokens |
 | Secret | `VERCEL_ORG_ID` | Vercel → team Settings → _Team ID_ (for a personal account, your user id from `.vercel/project.json` after `npx vercel link`) |
 | Secret | `VERCEL_PROJECT_ID` | Vercel → project Settings → _Project ID_ |
-| Variable | `PRODUCTION_URL` | your public origin, e.g. `https://offerloop.example.com` |
+| Variable | `PRODUCTION_URL` | your public origin, e.g. `https://prepareloop.example.com` |
 
 To make each release wait for your approval, put the deploy job behind a GitHub Environment
 with required reviewers (available for private repositories on paid GitHub plans).
@@ -143,7 +143,7 @@ longer, a scheduled `pg_dump` of the production database to storage you control.
 
 ## Self-hosting instead
 
-The same image runs anywhere Docker does: `docker run -p 3000:3000 -v offer-loop:/data
---env-file .env ghcr.io/<owner>/offer-loop:latest`. With the default SQLite database it
+The same image runs anywhere Docker does: `docker run -p 3000:3000 -v prepare-loop:/data
+--env-file .env ghcr.io/<owner>/prepare-loop:latest`. With the default SQLite database it
 migrates itself on start; with Postgres, the container's start command runs the release
 step first (`npm run db:deploy`). See the README for configuration.

@@ -47,13 +47,13 @@ export function hintFor(code: string): string | null {
     case "unauthorized":
     case "not_signed_in":
     case "expired_token":
-      return "Run `offerloop login` to sign in.";
+      return "Run `prepareloop login` to sign in.";
     case "forbidden":
-      return "This token is read-only. Run `offerloop login` and choose read + write.";
+      return "This token is read-only. Run `prepareloop login` and choose read + write.";
     case "onboarding_required":
       return "Open the app in a browser and finish onboarding first.";
     case "unreachable":
-      return "Start the app (`npm run dev` or `docker compose up`) or check the URL with `offerloop status`.";
+      return "Start the app (`npm run dev` or `docker compose up`) or check the URL with `prepareloop status`.";
     case "unknown_operation":
       return "The app is older than this CLI. Update the app, or use a matching CLI version.";
     case "confirmation_required":

@@ -34,7 +34,7 @@ function collectErrors(page: Page) {
 test("sign-in page renders for visitors", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/signin/);
-  await expect(page.getByText("Offer Loop")).toBeVisible();
+  await expect(page.getByText("Prepare Loop")).toBeVisible();
 });
 
 test.describe("signed in", () => {

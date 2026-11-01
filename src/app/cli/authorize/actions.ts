@@ -22,7 +22,7 @@ export async function decideDeviceAction(formData: FormData) {
       userId,
       code,
       approve
-        ? { approve: true, access, tokenName: str(formData, "tokenName") || "offerloop CLI" }
+        ? { approve: true, access, tokenName: str(formData, "tokenName") || "prepareloop CLI" }
         : { approve: false },
     );
   } catch (error) {

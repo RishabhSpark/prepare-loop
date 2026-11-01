@@ -18,7 +18,7 @@ function filesUnder(dir: string, base = dir): string[] {
   });
 }
 
-describe("the offer-loop skill", () => {
+describe("the prepare-loop skill", () => {
   const dirs: string[] = [];
   const temp = () => {
     const d = mkdtempSync(path.join(tmpdir(), "skill-"));
@@ -29,7 +29,7 @@ describe("the offer-loop skill", () => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
 
-  it("bundles exactly the files in skills/offer-loop, unchanged", () => {
+  it("bundles exactly the files in skills/prepare-loop, unchanged", () => {
     expect(Object.keys(SKILL_FILES).sort()).toEqual(filesUnder(SKILL_SRC).sort());
     for (const [rel, content] of Object.entries(SKILL_FILES)) {
       expect(content, rel).toBe(readFileSync(path.join(SKILL_SRC, rel), "utf8"));
@@ -78,16 +78,16 @@ describe("the offer-loop skill", () => {
     expect(filesUnder(target)).not.toContain("stale.md");
   });
 
-  it("offerloop skill install / path, and doctor notices a missing skill", async () => {
+  it("prepareloop skill install / path, and doctor notices a missing skill", async () => {
     const home = temp();
     const cli = makeCli({
       CLAUDE_CONFIG_DIR: path.join(home, ".claude"),
-      OFFERLOOP_URL: "http://127.0.0.1:9",
+      PREPARELOOP_URL: "http://127.0.0.1:9",
     });
     try {
       const before = await cli("doctor", "--json");
       const check = before.json.data.checks.find((c: { name: string }) => c.name === "Agent skill");
-      expect(check).toMatchObject({ status: "warn", fix: "offerloop skill install" });
+      expect(check).toMatchObject({ status: "warn", fix: "prepareloop skill install" });
 
       const installed = await cli("skill", "install", "--json");
       expect(installed.json.data.path).toBe(path.join(home, ".claude", "skills", SKILL_NAME));

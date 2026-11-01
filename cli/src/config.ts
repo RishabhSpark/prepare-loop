@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Io } from "./io";
 
 /**
- * Two files in the config directory (`~/.config/offer-loop` by default):
+ * Two files in the config directory (`~/.config/prepare-loop` by default):
  * - `config.json`: profiles (name → app URL) and the default profile. Not secret.
  * - `credentials.json`: tokens per profile. Written with mode 0600.
  */
@@ -21,10 +21,10 @@ export const DEFAULT_PROFILE = "dev";
 export const DEFAULT_DEV_URL = "http://localhost:3000";
 
 export function configDir(io: Io): string {
-  if (io.env.OFFERLOOP_CONFIG_DIR) return io.env.OFFERLOOP_CONFIG_DIR;
-  if (io.platform === "win32" && io.env.APPDATA) return path.join(io.env.APPDATA, "offer-loop");
+  if (io.env.PREPARELOOP_CONFIG_DIR) return io.env.PREPARELOOP_CONFIG_DIR;
+  if (io.platform === "win32" && io.env.APPDATA) return path.join(io.env.APPDATA, "prepare-loop");
   const base = io.env.XDG_CONFIG_HOME || path.join(io.homedir(), ".config");
-  return path.join(base, "offer-loop");
+  return path.join(base, "prepare-loop");
 }
 
 const configFile = (io: Io) => path.join(configDir(io), "config.json");
@@ -85,14 +85,14 @@ export type Target = {
 export function resolveTarget(io: Io, flags: { profile?: string; url?: string }): Target {
   const config = readConfig(io);
   const profile =
-    flags.profile ?? io.env.OFFERLOOP_PROFILE ?? config.defaultProfile ?? DEFAULT_PROFILE;
+    flags.profile ?? io.env.PREPARELOOP_PROFILE ?? config.defaultProfile ?? DEFAULT_PROFILE;
   const url =
     flags.url ??
-    io.env.OFFERLOOP_URL ??
+    io.env.PREPARELOOP_URL ??
     config.profiles[profile]?.url ??
     (profile === DEFAULT_PROFILE ? DEFAULT_DEV_URL : null);
   const credential = readCredentials(io)[profile] ?? null;
-  const envToken = io.env.OFFERLOOP_TOKEN || null;
+  const envToken = io.env.PREPARELOOP_TOKEN || null;
   return {
     profile,
     url: url ? url.replace(/\/+$/, "") : null,

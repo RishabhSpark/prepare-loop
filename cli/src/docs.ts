@@ -5,7 +5,7 @@ import { buildProgram } from "./program";
 
 /**
  * The command reference, generated from the CLI's own command tree (and the operation
- * contract behind it), so it can't drift from what `offerloop` actually accepts.
+ * contract behind it), so it can't drift from what `prepareloop` actually accepts.
  */
 
 export const SECTIONS: [slug: string, title: string, commands: string[]][] = [
@@ -99,7 +99,7 @@ function section(all: ReturnType<typeof commands>, roots: string[], heading: str
         ? `<${a.name()}${a.variadic ? "..." : ""}>`
         : `[${a.name()}${a.variadic ? "..." : ""}]`,
     );
-    out.push(`${heading} \`offerloop ${[...path, ...args].join(" ")}\``, "");
+    out.push(`${heading} \`prepareloop ${[...path, ...args].join(" ")}\``, "");
     out.push([sentence(cmd.description()), access(op)].filter(Boolean).join(" "), "");
     for (const a of cmd.registeredArguments)
       if (a.description) out.push(`- \`${a.name()}\`: ${a.description}`);
@@ -128,7 +128,7 @@ export function referenceFiles(): Record<string, string> {
     SECTIONS.map(([slug, title, roots]) => [
       `commands-${slug}.md`,
       tidy([
-        `# offerloop commands: ${title}`,
+        `# prepareloop commands: ${title}`,
         "",
         GENERATED,
         "",
@@ -152,7 +152,7 @@ export function commandReference(): string {
   const all = commands(program);
   assertCovered(all);
   const out: string[] = [
-    "# offerloop command reference",
+    "# prepareloop command reference",
     "",
     GENERATED,
     "",

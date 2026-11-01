@@ -163,7 +163,7 @@ export async function verifyApiToken(
   return { tokenId: row.id, userId: row.userId, access: row.access };
 }
 
-/** Revokes the token making the request (`offerloop logout`). */
+/** Revokes the token making the request (`prepareloop logout`). */
 export async function revokeTokenById(db: Db, tokenId: string, now = new Date()) {
   await db
     .update(apiTokens)
@@ -192,7 +192,7 @@ export async function startDeviceAuthorization(
       await db.insert(deviceCodes).values({
         deviceCodeHash: hashSecret(deviceCode),
         userCode,
-        clientName: clientName.trim().slice(0, 80) || "offerloop CLI",
+        clientName: clientName.trim().slice(0, 80) || "prepareloop CLI",
         expiresAt,
         createdAt: now,
       });

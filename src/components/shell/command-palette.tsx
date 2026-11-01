@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/command";
 import { NAV_ITEMS } from "./nav";
 
-const OPEN_PALETTE_EVENT = "offer-loop:open-command-palette";
+const OPEN_PALETTE_EVENT = "prepare-loop:open-command-palette";
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);

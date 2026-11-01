@@ -1,4 +1,4 @@
-# Offer Loop — Vision
+# Prepare Loop — Vision
 
 ## One-liner
 A personal command center for the interview season: it turns *your own* list of problems,

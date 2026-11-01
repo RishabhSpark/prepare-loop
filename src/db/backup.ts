@@ -15,7 +15,7 @@ import * as s from "./schema";
  * Authentication data is never included.
  */
 
-export const BACKUP_APP = "offer-loop";
+export const BACKUP_APP = "prepare-loop";
 export const BACKUP_VERSION = 1;
 
 type Link = { parent: keyof typeof OWNED; column: string };
@@ -128,7 +128,7 @@ export async function exportUserData(db: Db, userId: string, now = new Date()): 
 }
 
 const envelopeSchema = z.object({
-  app: z.literal(BACKUP_APP, { error: "This isn't an Offer Loop backup" }),
+  app: z.literal(BACKUP_APP, { error: "This isn't an Prepare Loop backup" }),
   version: z.literal(BACKUP_VERSION, { error: "Unsupported backup version" }),
   data: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
 });

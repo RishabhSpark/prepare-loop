@@ -1,7 +1,7 @@
 name: Security audit
 
 # Fails on high and critical advisories: in the app's production dependencies, and in the
-# packages bundled into the offerloop CLI (commander and zod ship inside its single file).
+# packages bundled into the prepareloop CLI (commander and zod ship inside its single file).
 on:
   push:
     branches: [main]
@@ -25,7 +25,7 @@ jobs:
           node-version: 22
       - name: App production dependencies
         run: npm audit --omit=dev --audit-level=high
-      - name: Packages bundled into the offerloop CLI
+      - name: Packages bundled into the prepareloop CLI
         run: npm audit --audit-level=high --package-lock-only --workspaces=false
         # The CLI bundles build-time packages (commander) that npm counts as dev
         # dependencies, so this audits the whole tree.

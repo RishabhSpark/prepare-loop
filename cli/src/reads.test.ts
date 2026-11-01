@@ -33,7 +33,7 @@ describe("read commands", () => {
     await seedUserData(db, userId);
     const { token } = await createApiToken(db, userId, { name: "t", access: "read" });
     api = await startApi(db);
-    cli = makeCli({ OFFERLOOP_URL: api.url, OFFERLOOP_TOKEN: token });
+    cli = makeCli({ PREPARELOOP_URL: api.url, PREPARELOOP_TOKEN: token });
   });
   afterEach(async () => {
     cli.cleanup();

@@ -39,7 +39,7 @@ export default async function SignInPage(props: PageProps<"/signin">) {
     <main className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-xl">Offer Loop</CardTitle>
+          <CardTitle className="text-xl">Prepare Loop</CardTitle>
           <CardDescription>Sign in to track your interview prep and job search.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">

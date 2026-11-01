@@ -5,12 +5,12 @@ import type { Io } from "./io";
 import { CLI_VERSION } from "./version";
 
 /**
- * A once-a-day check for a newer `offerloop` on npm. It never slows a command down (the
+ * A once-a-day check for a newer `prepareloop` on npm. It never slows a command down (the
  * answer is cached and the request has a short timeout), never runs for --json or
- * non-interactive use, and is off with OFFERLOOP_NO_UPDATE_CHECK=1.
+ * non-interactive use, and is off with PREPARELOOP_NO_UPDATE_CHECK=1.
  */
 
-export const PACKAGE_NAME = "offerloop";
+export const PACKAGE_NAME = "prepareloop";
 const REGISTRY = "https://registry.npmjs.org";
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -70,7 +70,7 @@ export function updateChecksEnabled(io: Io, json: boolean): boolean {
   return (
     io.interactive &&
     !json &&
-    !io.env.OFFERLOOP_NO_UPDATE_CHECK &&
+    !io.env.PREPARELOOP_NO_UPDATE_CHECK &&
     !io.env.CI &&
     CLI_VERSION !== "dev"
   );
@@ -90,7 +90,7 @@ export function startUpdateCheck(io: Io, now = Date.now()): () => Promise<void> 
     const latest = await pending;
     if (latest && isNewer(latest, CLI_VERSION)) {
       io.stderr(
-        `\nofferloop ${latest} is available (you have ${CLI_VERSION}). Run \`offerloop upgrade\`.\n`,
+        `\nprepareloop ${latest} is available (you have ${CLI_VERSION}). Run \`prepareloop upgrade\`.\n`,
       );
     }
   };

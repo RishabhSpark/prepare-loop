@@ -1,11 +1,11 @@
-# Offer Loop CLI and agent skill: design and plan
+# Prepare Loop CLI and agent skill: design and plan
 
 Status: **approved** (see section 10 for the decisions).
 
 ## 1. Goal
 
 Chat with Claude Code (or any agent harness that can run shell commands) about your prep and
-job search, and have it read and change your real Offer Loop data:
+job search, and have it read and change your real Prepare Loop data:
 
 > "What's on my plate today?" · "Log Two Sum, solved clean in 25 minutes" · "Add an
 > application: Stripe, Backend Engineer, referral from Priya, applied today" · "I have a
@@ -14,9 +14,9 @@ job search, and have it read and change your real Offer Loop data:
 Three pieces make that work:
 
 1. **An HTTP API** (`/api/v1`) in the app, authenticated with personal tokens.
-2. **A CLI** (`offerloop`) that calls the API: pleasant for you, predictable (`--json`) for
+2. **A CLI** (`prepareloop`) that calls the API: pleasant for you, predictable (`--json`) for
    agents.
-3. **A skill** (`skills/offer-loop/SKILL.md`) that teaches the agent the CLI, the workflows
+3. **A skill** (`skills/prepare-loop/SKILL.md`) that teaches the agent the CLI, the workflows
    and the safety rules.
 
 The main requirement: **the CLI stays in sync with the app as features are added.** Section 6
@@ -25,7 +25,7 @@ covers how that is enforced rather than hoped for.
 ## 2. Architecture
 
 ```
- you ──chat──▶ Claude Code ──runs──▶ offerloop CLI ──HTTPS + token──▶ Offer Loop app ──▶ DB
+ you ──chat──▶ Claude Code ──runs──▶ prepareloop CLI ──HTTPS + token──▶ Prepare Loop app ──▶ DB
                   ▲                        │                               │
                   └── skill (how/when) ────┘            same operation handlers as the web UI
 ```
@@ -39,7 +39,7 @@ covers how that is enforced rather than hoped for.
 - It keeps the database driver, migrations and secrets (encryption key, OAuth secrets) out
   of the CLI.
 
-The cost: the app has to be running. `offerloop doctor` says so plainly when it isn't.
+The cost: the app has to be running. `prepareloop doctor` says so plainly when it isn't.
 
 ### 2.1 One operation registry, used by the API, the CLI and the skill
 
@@ -56,7 +56,7 @@ export const createApplication = defineOperation({
   cli: {
     command: ["applications", "add"],
     positional: ["company", "role"],
-    examples: ['offerloop applications add Stripe "Backend Engineer" --source referral'],
+    examples: ['prepareloop applications add Stripe "Backend Engineer" --source referral'],
   },
 });
 
@@ -73,12 +73,12 @@ From the registry:
 | API             | `POST /api/v1/ops/<name>`: validated input, handler call, typed JSON response    |
 | Web UI          | Server actions call the **same handlers** (see 2.2)                             |
 | CLI             | Commands, flags, help text and examples, generated from `cli` + the zod schemas  |
-| Skill           | `skills/offer-loop/references/commands-*.md`, generated      |
+| Skill           | `skills/prepare-loop/references/commands-*.md`, generated      |
 | Humans          | `docs/cli-reference.md` (generated) and `GET /api/v1/manifest` (JSON Schema)     |
 
 The API is RPC style (`/ops/applications.create`) rather than REST resources: one route
 handler, one-to-one with operations, trivial to generate. The CLI stays noun/verb
-(`offerloop applications add`).
+(`prepareloop applications add`).
 
 ### 2.2 Web UI and CLI share one code path
 
@@ -96,7 +96,7 @@ uses **personal API tokens**, which it gets through a **browser approval ("devic
 ### 3.1 Logging in (normal path)
 
 ```
-$ offerloop login                                   # --url defaults to http://localhost:3000
+$ prepareloop login                                   # --url defaults to http://localhost:3000
 Open http://localhost:3000/cli/authorize and confirm the code  WDJB-MJHT
 (opening your browser…)  waiting for approval ✓
 Signed in as rishabh@… on http://localhost:3000 (token "laptop-cli", read + write)
@@ -123,7 +123,7 @@ copy-pasting of secrets. It also works over SSH: the URL and code are printed.
   when approved, expiry). Rows are deleted once used or expired.
 - **Settings → CLI access:** list tokens (name, access, created, last used, expires),
   revoke, and create one manually (for machines without a browser; the value is shown once).
-- **Expiry:** 90 days by default, renewed by `offerloop login`. Configurable; see open
+- **Expiry:** 90 days by default, renewed by `prepareloop login`. Configurable; see open
   decisions.
 - **Access levels:**
   - `read` tokens can only call read operations.
@@ -136,13 +136,13 @@ copy-pasting of secrets. It also works over SSH: the URL and code are printed.
 - **Rate limit:** 120 requests per minute per token (in memory), returning `429` with
   `Retry-After`.
 - **Where the CLI keeps it:**
-  - `~/.config/offer-loop/credentials.json` with mode `0600`, one entry per profile
+  - `~/.config/prepare-loop/credentials.json` with mode `0600`, one entry per profile
     (`--profile work`).
-  - `OFFERLOOP_URL` and `OFFERLOOP_TOKEN` env vars override the file (CI, containers).
-  - `offerloop login --token -` reads a manually created token from stdin, so it never lands
+  - `PREPARELOOP_URL` and `PREPARELOOP_TOKEN` env vars override the file (CI, containers).
+  - `prepareloop login --token -` reads a manually created token from stdin, so it never lands
     in shell history.
   - The CLI never prints a token again after login.
-- **Logout:** `offerloop logout` revokes the token on the server and deletes it locally.
+- **Logout:** `prepareloop logout` revokes the token on the server and deletes it locally.
 
 ### 3.3 Things that stay browser-only
 
@@ -191,7 +191,7 @@ A token acts for exactly one user, and nothing a client sends can change which u
 
 ### 4.1 Conventions
 
-- **Command shape:** `offerloop <area> <verb> [args] [--flags]`.
+- **Command shape:** `prepareloop <area> <verb> [args] [--flags]`.
 - **Help:** `--help` at every level, with examples.
 - **Human output:** readable tables and summaries, coloured when the output is a terminal.
 - **`--json`:**
@@ -206,7 +206,7 @@ A token acts for exactly one user, and nothing a client sends can change which u
   - `5` app unreachable, or a server error
   - `1` anything else
 - **References:**
-  - Things can be referred to by id or by name: `offerloop problems show "two sum"`.
+  - Things can be referred to by id or by name: `prepareloop problems show "two sum"`.
   - An ambiguous name fails with the candidates listed (exit 2); the CLI never guesses.
 - **Dates:**
   - `today`, `tomorrow`, `mon`…`sun` (the next one), `+3d`, or `YYYY-MM-DD`.
@@ -316,21 +316,21 @@ A token acts for exactly one user, and nothing a client sends can change which u
 
 ### 4.3 Packaging, publishing and upgrading
 
-- **Package:** `cli/` in this repo, published to the public npm registry as **`offerloop`**.
+- **Package:** `cli/` in this repo, published to the public npm registry as **`prepareloop`**.
   - The name is currently unclaimed and matches the binary.
   - The package ships the bundled CLI (a single file built with tsup: commander + zod + the
     shared contract) and the skill directory.
   - `files` in `package.json` is a whitelist, so no source, tests or env files are published.
   - Requires Node 22 or later.
-- **Install:** `npm install -g offerloop` (or `npx offerloop …`). From a checkout without
+- **Install:** `npm install -g prepareloop` (or `npx prepareloop …`). From a checkout without
   npm, `npm run cli:install` builds and installs the local copy.
 - **Versions:** semver, separate from the app.
   - The CLI knows which API contract versions it speaks.
   - The app reports its own contract version in every response.
 - **Upgrade:**
-  - `offerloop upgrade` runs `npm install -g offerloop@latest` and then reinstalls the skill.
+  - `prepareloop upgrade` runs `npm install -g prepareloop@latest` and then reinstalls the skill.
   - Once a day the CLI checks the npm registry (cached, never blocking, off with
-    `OFFERLOOP_NO_UPDATE_CHECK=1`) and prints a single line when a newer version exists.
+    `PREPARELOOP_NO_UPDATE_CHECK=1`) and prints a single line when a newer version exists.
   - If the app's contract is newer than the CLI supports, the CLI says to upgrade and stops
     instead of misbehaving.
 - **Releasing:** automated with release-please (section 8). You never bump versions by hand:
@@ -340,7 +340,7 @@ A token acts for exactly one user, and nothing a client sends can change which u
      `cli/CHANGELOG.md`.
   3. Merging that PR tags `cli-vX.Y.Z`, creates a GitHub Release and publishes to npm.
 - **What you'll need to add:** one GitHub secret, `NPM_TOKEN` (a granular npm token with
-  publish rights for `offerloop`). Everything else is in place. After the first publish you
+  publish rights for `prepareloop`). Everything else is in place. After the first publish you
   can switch npm to *trusted publishing* (OIDC from GitHub Actions) and delete the secret; the
   workflow supports both.
 - **Note on provenance:** npm provenance attestations need a **public** source repository.
@@ -352,10 +352,10 @@ A token acts for exactly one user, and nothing a client sends can change which u
 ## 5. The skill
 
 It follows the [Agent Skills specification](https://agentskills.io/specification), and lives
-in `skills/offer-loop/`. The package includes it, so `offerloop skill install` works anywhere.
+in `skills/prepare-loop/`. The package includes it, so `prepareloop skill install` works anywhere.
 
 ```
-skills/offer-loop/
+skills/prepare-loop/
 ├── SKILL.md                         short: when to use, setup check, rules, common tasks, index
 └── references/
     ├── commands-account.md          GENERATED from the CLI: one file per area, so the agent
@@ -369,7 +369,7 @@ skills/offer-loop/
     └── troubleshooting.md           exit codes, login, unreachable app, version mismatch
 ```
 
-The skill's files are embedded in the CLI bundle, so `offerloop skill install` always
+The skill's files are embedded in the CLI bundle, so `prepareloop skill install` always
 installs the version that matches the CLI. Tests check that the bundle matches the repo,
 that the generated references are current, and that every documented example command
 (contract examples and the SKILL.md task table) actually runs.
@@ -377,37 +377,37 @@ that the generated references are current, and that every documented example com
 **Following the spec:**
 
 - **Frontmatter:**
-  - `name: offer-loop`, which matches the directory.
+  - `name: prepare-loop`, which matches the directory.
   - `description` (under 1024 characters) says what it does and when to use it, with trigger
     words: interview prep, DSA, revision, system design, applications, recruiters,
     interviews, STAR stories, offers, "what should I do today", pace, streak.
-  - `compatibility`: "Requires the offerloop CLI (npm install -g offerloop) and a running
-    Offer Loop app".
+  - `compatibility`: "Requires the prepareloop CLI (npm install -g prepareloop) and a running
+    Prepare Loop app".
   - `metadata`: `{ version, cli-version-min }`.
-  - `allowed-tools: Bash(offerloop:*)`, so the agent can run the CLI without approving every
+  - `allowed-tools: Bash(prepareloop:*)`, so the agent can run the CLI without approving every
     call where the harness supports it.
 - **Size:**
   - The `SKILL.md` body stays well under the spec's 500 lines, or about 5,000 tokens (target
     under 150 lines).
   - Detail lives in `references/`, one level deep, loaded only when a task needs it.
 - **No `scripts/`.**
-  - Everything the agent runs is the CLI itself; `offerloop doctor --json` is the "check
+  - Everything the agent runs is the CLI itself; `prepareloop doctor --json` is the "check
     setup" script.
   - A script would duplicate CLI behaviour and drift from it.
   - If a need shows up later (for example, a formatter for weekly summaries), it goes in
     `scripts/` with its dependencies stated.
 - **No `assets/`** for now. A STAR story template may be added to `assets/` if it's useful.
-- **Validation:** CI runs the reference validator `skills-ref validate skills/offer-loop` and
+- **Validation:** CI runs the reference validator `skills-ref validate skills/prepare-loop` and
   checks that the generated `references/commands-*.md` match the CLI (`npm run cli:docs`).
 
-**Installing:** `offerloop skill install` copies the skill to `~/.claude/skills/offer-loop`,
+**Installing:** `prepareloop skill install` copies the skill to `~/.claude/skills/prepare-loop`,
 which is available in every project. `--project` installs into `./.claude/skills` instead.
-`offerloop upgrade` reinstalls it, and `offerloop doctor` warns if the installed skill is older
+`prepareloop upgrade` reinstalls it, and `prepareloop doctor` warns if the installed skill is older
 than the CLI.
 
 **What SKILL.md says** (the rules; the details are in the references):
 
-- **Output and orientation:** always pass `--json`. Start with `offerloop today --json` to
+- **Output and orientation:** always pass `--json`. Start with `prepareloop today --json` to
   learn the date, time zone and state.
 - **Resolve before writing:** look names up first (`search`, `list --json`), and ask the user
   to disambiguate instead of guessing.
@@ -415,9 +415,9 @@ than the CLI.
   where the CLI needs it), then report exactly what changed (ids, new stage, next review
   date). Ask only when you genuinely can't decide: an ambiguous name, missing required
   information, or conflicting instructions.
-- **Never** print or ask for tokens, edit `~/.config/offer-loop`, or call the API directly.
+- **Never** print or ask for tokens, edit `~/.config/prepare-loop`, or call the API directly.
   Only the CLI.
-- **Auth errors (exit 4):** run `offerloop login`, show the user the URL and code, and wait.
+- **Auth errors (exit 4):** run `prepareloop login`, show the user the URL and code, and wait.
 - **Unreachable app (exit 5):** tell the user to start the app. Don't retry in a loop.
 - **Missing features:** if the CLI can't do something, say so. Don't work around it.
 
@@ -446,13 +446,13 @@ than the CLI.
    - Every contract has a handler, enforced at compile time.
    - Every operation has a CLI command and a user-isolation fixture (3.4), enforced by tests.
 3. **Generated docs drift check:**
-   - `npm run cli:docs` regenerates `skills/offer-loop/references/commands-*.md` and
+   - `npm run cli:docs` regenerates `skills/prepare-loop/references/commands-*.md` and
      `docs/cli-reference.md`.
    - CI fails if they're stale, the same way as the migration drift check.
 4. **Skill validation:** `skills-ref validate` against the spec.
 5. **CLI end-to-end:**
    - Runs on both databases, in the existing e2e job.
-   - Drives the real built `offerloop` binary against the built app: login with a seeded
+   - Drives the real built `prepareloop` binary against the built app: login with a seeded
      token, add, list, move, attempt, delete, the `--json` shape, exit codes, auth failure,
      and a cross-user attempt.
 6. **Contract version:** `cli/contract.lock.json` records the contract version and hashes
@@ -474,10 +474,10 @@ once you approve this plan.
 | # | Phase | What ships | Done when |
 | --- | --- | --- | --- |
 | 1 | **API foundation, tokens, isolation** | `api_tokens` and `device_codes` (both databases, migrations), token hashing and checks, `/api/v1` dispatcher with strict inputs, error model, rate limit, manifest, Settings → CLI access, first operations `me` and `today`, isolation test harness | Tests: token lifecycle, access levels, expiry, revocation, rate limit, isolation suite |
-| 2 | **CLI core** | `cli/` package, generated command tree, config and profiles, device login, `whoami`, `status`, `doctor`, `today`, output and exit codes, `--json`, `cli:install`, CLI e2e in CI | `offerloop login && offerloop today` works on SQLite and Postgres |
+| 2 | **CLI core** | `cli/` package, generated command tree, config and profiles, device login, `whoami`, `status`, `doctor`, `today`, output and exit codes, `--json`, `cli:install`, CLI e2e in CI | `prepareloop login && prepareloop today` works on SQLite and Postgres |
 | 3 | **Read operations** | Every list and show, `revision`, `stats`, `weekly`, `questions`, `search`, name resolution | Unit and isolation tests per operation |
 | 4 | **Write operations and one code path** | Every add, update, move, log and delete, `backup`, `settings set`; server actions call the same handlers; destructive confirmation | UI tests unchanged and green; parity test passes |
-| 5 | **Skill** | `skills/offer-loop` per the spec, generated `commands-*.md`, `skill install`, README "Chat with your data" | `skills-ref validate` passes; scripted walkthrough of the workflows against a seeded app |
+| 5 | **Skill** | `skills/prepare-loop` per the spec, generated `commands-*.md`, `skill install`, README "Chat with your data" | `skills-ref validate` passes; scripted walkthrough of the workflows against a seeded app |
 | 6 | **Release and upgrade** | npm package metadata, `upgrade` command and update check, release-please config, publish workflow (dry-run until `NPM_TOKEN` exists), pack check | Release PR appears; publish job runs in dry-run mode and is green |
 | 7 | **Guardrails and workflows** | Parity test, docs drift, contract-version test, AGENTS.md rule, PR template, the new workflows in section 8 | Deliberately adding an unmapped server action fails CI |
 
@@ -491,7 +491,7 @@ once you approve this plan.
 | `release.yml` (was `release-cli.yml`) | Push to main | release-please maintains the CLI and web app release PRs. When that PR merges: build, test, `npm publish`, tag and GitHub Release. **Skips the publish with a notice if `NPM_TOKEN` isn't set**, so it's safe to merge before you add the secret. | `NPM_TOKEN` (you add it) |
 | `security.yml` (extended) | PRs, pushes, weekly | Also audits the CLI package's dependencies (critical only, same policy as today) | none |
 | `delete-merged-branch.yml` (new, optional) | PR closed as merged | Deletes the PR's branch using the built-in `GITHUB_TOKEN`. Fixes the leftover-branches chore, since this session can't delete branches. | none |
-| `docker-image.yml` (new, optional) | App release tag or manual | Builds the existing Dockerfile and pushes `ghcr.io/rishabhspark/offer-loop`, so a server can run the app with `docker pull` instead of building. | none (`GITHUB_TOKEN`) |
+| `docker-image.yml` (new, optional) | App release tag or manual | Builds the existing Dockerfile and pushes `ghcr.io/rishabhspark/prepare-loop`, so a server can run the app with `docker pull` instead of building. | none (`GITHUB_TOKEN`) |
 
 **Repo settings you'd change** (one-time clicks, not secrets):
 
@@ -504,7 +504,7 @@ once you approve this plan.
 ## 9. Out of scope (for now)
 
 - An MCP server. The CLI plus skill covers Claude Code. If you later want Claude Desktop or
-  claude.ai to reach the data without a shell, `offerloop mcp` could expose the same registry
+  claude.ai to reach the data without a shell, `prepareloop mcp` could expose the same registry
   over stdio. The registry design makes this a small add-on.
 - Offline or direct-database mode.
 - Multiple accounts per token.
@@ -517,10 +517,10 @@ Approved on 2026-09-24.
 1. **Where the app runs:**
    - Your laptop during development (`http://localhost:3000`), a deployed instance in
      production.
-   - The CLI has **profiles** for this: `offerloop login --profile dev` (the default URL is
-     localhost) and `offerloop login --profile prod --url https://…`.
-   - `--profile` or `OFFERLOOP_PROFILE` picks one per command, and
-     `offerloop profile use prod` sets the default.
+   - The CLI has **profiles** for this: `prepareloop login --profile dev` (the default URL is
+     localhost) and `prepareloop login --profile prod --url https://…`.
+   - `--profile` or `PREPARELOOP_PROFILE` picks one per command, and
+     `prepareloop profile use prod` sets the default.
 2. **Tokens:** 90 days, renewed by `login`.
 3. **Agent autonomy:** the agent does everything without asking, including updates, deletes
    and imports, and passes `--yes` itself. It asks only when it genuinely can't decide:
@@ -536,6 +536,6 @@ Approved on 2026-09-24.
      in the Question bank tab and CLI `questions add | update | delete`).
    - Practice counts work for both.
    - Custom questions are included in backups.
-5. **npm package:** `offerloop`.
+5. **npm package:** `prepareloop`.
 6. **Workflows:** all of section 8, including `delete-merged-branch.yml` and
    `docker-image.yml`.

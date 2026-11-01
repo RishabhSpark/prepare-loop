@@ -18,7 +18,7 @@ import { RateLimiter } from "./rate-limit";
  * The /api/v1 entry point. Routes:
  *
  * - `GET  manifest`               every operation with its input as JSON Schema (public)
- * - `POST auth/device`            start a browser approval for `offerloop login`
+ * - `POST auth/device`            start a browser approval for `prepareloop login`
  * - `POST auth/device/token`      poll for the approved token
  * - `POST ops/<operation name>`   run an operation (Bearer token required)
  */
@@ -26,7 +26,7 @@ import { RateLimiter } from "./rate-limit";
 const HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
-  "X-Offerloop-Contract": String(CONTRACT_VERSION),
+  "X-Prepareloop-Contract": String(CONTRACT_VERSION),
 };
 
 const perToken = new RateLimiter(120, 60_000);
@@ -97,7 +97,7 @@ export async function handleApi(
         .parse(await readJson(request));
       const start = await startDeviceAuthorization(
         await getDb(),
-        body.clientName ?? "offerloop CLI",
+        body.clientName ?? "prepareloop CLI",
       );
       const origin = publicOrigin(request);
       return ok({
@@ -154,11 +154,14 @@ async function runOperation(request: Request, name: string, getDb: () => Promise
   // Identity comes only from the bearer token. Cookies are never accepted here.
   const header = request.headers.get("authorization") ?? "";
   const token = /^Bearer\s+(\S+)$/i.exec(header)?.[1];
-  if (!token) throw new ApiError("unauthorized", "Missing API token — run `offerloop login`");
+  if (!token) throw new ApiError("unauthorized", "Missing API token — run `prepareloop login`");
   const db = await getDb();
   const identity = await verifyApiToken(db, token);
   if (!identity)
-    throw new ApiError("unauthorized", "Invalid, expired or revoked token — run `offerloop login`");
+    throw new ApiError(
+      "unauthorized",
+      "Invalid, expired or revoked token — run `prepareloop login`",
+    );
 
   const wait = perToken.hit(identity.tokenId);
   if (wait !== null) {

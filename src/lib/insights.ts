@@ -25,7 +25,7 @@ import { getReflection } from "@/db/repos/weekly-reviews";
 
 /**
  * The numbers behind the Dashboard and Weekly review pages, computed once here so the
- * pages and the API (`offerloop stats`, `offerloop weekly`) always agree.
+ * pages and the API (`prepareloop stats`, `prepareloop weekly`) always agree.
  */
 
 const WEEKS = 8;

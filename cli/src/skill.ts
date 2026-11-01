@@ -5,10 +5,10 @@ import type { Io } from "./io";
 const files = async () => (await import("./skill-files")).SKILL_FILES;
 
 /**
- * The offer-loop agent skill, bundled into the CLI so an installed skill always matches
+ * The prepare-loop agent skill, bundled into the CLI so an installed skill always matches
  * the CLI that installed it.
  */
-export const SKILL_NAME = "offer-loop";
+export const SKILL_NAME = "prepare-loop";
 
 /** Where the skill goes: the user's skills folder, or a project's `.claude/skills`. */
 export function skillDir(io: Io, { project, dir }: { project?: boolean; dir?: string } = {}) {

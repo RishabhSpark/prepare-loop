@@ -659,7 +659,7 @@ export const apiTokens = sqliteTable(
   (t) => [index("api_tokens_user_idx").on(t.userId)],
 );
 
-/** Pending browser approvals for `offerloop login` (the device authorization flow). */
+/** Pending browser approvals for `prepareloop login` (the device authorization flow). */
 export const deviceCodes = sqliteTable("device_codes", {
   id: id(),
   deviceCodeHash: text("device_code_hash").notNull().unique(),

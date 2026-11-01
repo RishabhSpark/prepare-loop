@@ -14,7 +14,7 @@ name: Deploy
 # Needs (Settings -> Secrets and variables -> Actions); without VERCEL_TOKEN the job is
 # skipped with a notice:
 #   secrets   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
-#   variable  PRODUCTION_URL   the public origin, e.g. https://offerloop.example.com
+#   variable  PRODUCTION_URL   the public origin, e.g. https://prepareloop.example.com
 # Setup is in docs/deploy.md.
 
 on:
