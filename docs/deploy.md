@@ -42,9 +42,15 @@ The schema is created for you: the first deploy runs `npm run db:deploy`.
 
 1. **Import the GitHub repository** as a new project (framework: Next.js, detected). The build
    command comes from `vercel.json` (`scripts/vercel-build.mjs`); leave it.
-2. **Project → Settings → Git → Production Branch:** change it to `production` (a branch that
-   doesn't exist). This stops Vercel from deploying `main` straight to production, so `main`
-   becomes staging and production only changes on a release.
+2. **Make `main` staging instead of production.** Vercel needs a real branch for production
+   that you never push to:
+   - create it once: `git push origin origin/main:refs/heads/production`
+   - then **Project → Settings → Environments → Production → Branch Tracking** (older
+     dashboards: Settings → Git → Production Branch) and set it to `production`.
+
+   Now `main` is an ordinary preview branch, i.e. staging, and production only changes when a
+   release is deployed. Do this **before** merging anything to `main`, or Vercel will try to
+   deploy `main` to production.
 3. **Environment variables** (Settings → Environment Variables). Set each for the scope shown:
 
    | Variable | Production | Preview | Notes |
