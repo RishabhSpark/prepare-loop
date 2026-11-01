@@ -103,7 +103,9 @@ describe("backup", () => {
       await expect(async () => await restoreUserData(db, alice, raw)).rejects.toThrow(message);
       expect((await exportUserData(db, alice)).data.problems).toHaveLength(2);
     };
-    await expectRejected({ app: "other", version: 1, data: {} }, /isn't an Prepare Loop backup/);
+    await expectRejected({ app: "other", version: 1, data: {} }, /isn't a Prepare Loop backup/);
+    // A backup exported before the rebrand is still a valid backup.
+    await expect(restoreUserData(db, alice, { ...good, app: "offer-loop" })).resolves.toBeDefined();
     await expectRejected({ ...good, version: 99 }, /Unsupported backup version/);
     await expectRejected({ ...good, data: { ...good.data, hackers: [] } }, /Unknown section/);
     await expectRejected(
