@@ -393,6 +393,11 @@ How it works:
    baked into the build (`/api/health` and the app footer show it). How production is deployed
    from a release is in [docs/deploy.md](docs/deploy.md).
 
+**Release notes** (the in-app page and `prepareloop releases list`) come from
+`src/presets/release-notes.ts`: add an entry for the version in the pull request that ships a
+change worth telling people about, grouped as new, improved, fixed and known issues. The
+release step copies the file into the database, so it is reviewed and versioned like code.
+
 To cut a specific version, such as `1.0.0` for the public launch, push an empty commit to
 `main` whose message ends with a `Release-As: 1.0.0` footer:
 

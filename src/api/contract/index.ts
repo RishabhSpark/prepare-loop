@@ -5,6 +5,7 @@ import * as insight from "./insight";
 import * as insightWrites from "./insight-writes";
 import * as jobs from "./jobs";
 import * as jobsWrites from "./jobs-writes";
+import * as releases from "./releases";
 import * as sd from "./sd";
 import * as sdWrites from "./sd-writes";
 import type { Operation } from "./define";
@@ -19,7 +20,7 @@ export * from "./define";
  * Bumped whenever an operation is added, removed or changes its input. The app reports
  * it on every response; the CLI compares it with the version it was built for.
  */
-export const CONTRACT_VERSION = 4;
+export const CONTRACT_VERSION = 5;
 
 export const OPERATIONS = [
   core.me,
@@ -64,6 +65,8 @@ export const OPERATIONS = [
   insight.showSettings,
   insight.search,
   ...Object.values(insightWrites).filter(isOperation),
+  // Release notes
+  releases.listReleases,
 ] as const;
 
 export type AnyOperation = (typeof OPERATIONS)[number];

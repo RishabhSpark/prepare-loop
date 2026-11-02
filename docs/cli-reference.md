@@ -46,6 +46,15 @@ List saved profiles.
 
 Make a profile the default.
 
+### `prepareloop releases list`
+
+What changed in each version: new, improved, fixed and known issues. Reads only.
+
+```bash
+prepareloop releases list
+prepareloop releases list --json
+```
+
 ### `prepareloop skill install`
 
 Install or update the agent skill (default: ~/.claude/skills/prepare-loop).

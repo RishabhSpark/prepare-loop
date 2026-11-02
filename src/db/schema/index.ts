@@ -45,3 +45,5 @@ export const offers = s.offers;
 export const apiTokens = s.apiTokens;
 export const deviceCodes = s.deviceCodes;
 export const sdQuestions = s.sdQuestions;
+export const releaseNotes = s.releaseNotes;
+export const releaseNoteItems = s.releaseNoteItems;

@@ -19,6 +19,7 @@ const PAGES = [
   "/offers",
   "/dashboard",
   "/weekly-review",
+  "/releases",
   "/settings",
 ];
 

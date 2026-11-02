@@ -5,6 +5,7 @@ import { Shortcuts } from "@/components/shell/shortcuts";
 import { Sidebar } from "@/components/shell/sidebar";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { UserMenu } from "@/components/shell/user-menu";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { todayFor } from "@/core/dates";
@@ -37,9 +38,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </div>
       <div className="text-muted-foreground flex items-center gap-3 px-2 text-xs">
         <LegalLinks className="flex gap-3" />
-        <span className="ml-auto" title="Prepare Loop version">
+        <Link
+          href="/releases"
+          className="hover:text-foreground ml-auto underline-offset-4 hover:underline"
+          title="Release notes"
+        >
           v{process.env.NEXT_PUBLIC_APP_VERSION}
-        </span>
+        </Link>
       </div>
     </div>
   );
