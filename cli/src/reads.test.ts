@@ -3,6 +3,7 @@ import { OPERATIONS } from "../../src/api/contract";
 import { openTestDb, type Db } from "../../src/db/client";
 import { createApiToken } from "../../src/db/repos/api-tokens";
 import { createProblem } from "../../src/db/repos/problems";
+import { ensureReleaseNotes } from "../../src/db/repos/release-notes";
 import { createUser } from "../../src/db/test-helpers";
 import { seedUserData } from "../../src/db/test-seed";
 import { makeCli, startApi, type Cli } from "./test-harness";
@@ -31,6 +32,7 @@ describe("read commands", () => {
     db = await openTestDb();
     userId = await createUser(db, "reader@example.com");
     await seedUserData(db, userId);
+    await ensureReleaseNotes(db);
     const { token } = await createApiToken(db, userId, { name: "t", access: "read" });
     api = await startApi(db);
     cli = makeCli({ PREPARELOOP_URL: api.url, PREPARELOOP_TOKEN: token });

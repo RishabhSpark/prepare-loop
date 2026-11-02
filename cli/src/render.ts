@@ -351,7 +351,30 @@ const weekly = (d: Row, s: Style) => {
     .join("\n");
 };
 
+const releases = (d: Row[], s: Style) =>
+  d
+    .map((r) =>
+      [
+        `${s.bold(`v${r.version}`)} ${s.dim(r.releasedOn)} ${r.title}`,
+        r.summary,
+        ...(
+          [
+            ["New", r.new],
+            ["Improved", r.improved],
+            ["Fixed", r.fixed],
+            ["Known issues", r.knownIssues],
+          ] as [string, string[]][]
+        )
+          .filter(([, items]) => items.length > 0)
+          .map(([label, items]) => `${s.bold(label)}\n${items.map((t) => `  • ${t}`).join("\n")}`),
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    )
+    .join("\n\n");
+
 export const RENDERERS: Record<string, Renderer> = {
+  "releases.list": releases as Renderer,
   today: today as Renderer,
   me: whoami as Renderer,
   "tokens.list": tokens as Renderer,

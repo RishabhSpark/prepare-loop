@@ -52,14 +52,24 @@ export async function openDb(url: string, dialect: Dialect = DIALECT): Promise<D
 }
 
 /**
- * The release step: migrate, then bring the built-in problem lists (which live in code) in
- * line. Run it once per release (`npm run db:deploy`), before the new version takes traffic.
+ * Content that lives in code but is read from the database: the built-in problem lists and
+ * the release notes. Idempotent; run by the release step, and on start where the app
+ * migrates itself.
+ */
+async function syncBuiltInContent(db: Db): Promise<void> {
+  const { ensureSystemLists } = await import("./repos/lists");
+  const { ensureReleaseNotes } = await import("./repos/release-notes");
+  await ensureSystemLists(db);
+  await ensureReleaseNotes(db);
+}
+
+/**
+ * The release step: migrate, then sync the built-in content (problem lists, release notes). Run it once per release (`npm run db:deploy`), before the new version takes traffic.
  */
 export async function migrateDatabase(url: string, dialect: Dialect = dialectOf(url)) {
   const db = await openDb(url, dialect);
   try {
-    const { ensureSystemLists } = await import("./repos/lists");
-    await ensureSystemLists(db);
+    await syncBuiltInContent(db);
   } finally {
     await closeDb(db);
   }
@@ -186,9 +196,7 @@ export function getDb(): Promise<Db> {
       return db;
     }
     const db = await openDb(url);
-    // Built-in problem lists live in code; bring the database in line once per start.
-    const { ensureSystemLists } = await import("./repos/lists");
-    await ensureSystemLists(db);
+    await syncBuiltInContent(db);
     return db;
   })().catch((error) => {
     globalForDb.db = undefined;

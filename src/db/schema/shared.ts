@@ -19,3 +19,7 @@ export const API_TOKEN_ACCESS = ["read", "write"] as const;
 export type ApiTokenAccess = (typeof API_TOKEN_ACCESS)[number];
 
 export const DEVICE_CODE_STATUSES = ["pending", "approved", "denied"] as const;
+
+/** What a release note line is: something new, an improvement, a fix, or a known issue. */
+export const RELEASE_NOTE_KINDS = ["new", "improved", "fixed", "known_issue"] as const;
+export type ReleaseNoteKind = (typeof RELEASE_NOTE_KINDS)[number];

@@ -31,6 +31,7 @@ import {
   API_TOKEN_ACCESS,
   DEVICE_CODE_STATUSES,
   PLAN_ITEM_STATUSES,
+  RELEASE_NOTE_KINDS,
   STAGE_EVENT_SOURCES,
   monotonicNow,
 } from "./shared";
@@ -674,3 +675,35 @@ export const deviceCodes = sqliteTable("device_codes", {
   lastPolledAt: integer("last_polled_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(monotonicNow),
 });
+
+// ---------------------------------------------------------------------------
+// Release notes (global, not per user; synced from src/presets/release-notes.ts)
+// ---------------------------------------------------------------------------
+
+export const releaseNotes = sqliteTable(
+  "release_notes",
+  {
+    id: id(),
+    version: text("version").notNull(),
+    /** YYYY-MM-DD */
+    releasedOn: text("released_on").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("release_notes_version_uq").on(t.version)],
+);
+
+export const releaseNoteItems = sqliteTable(
+  "release_note_items",
+  {
+    id: id(),
+    releaseId: text("release_id")
+      .notNull()
+      .references(() => releaseNotes.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: RELEASE_NOTE_KINDS }).notNull(),
+    text: text("text").notNull(),
+    position: integer("position").notNull(),
+  },
+  (t) => [index("release_note_items_release_idx").on(t.releaseId, t.position)],
+);

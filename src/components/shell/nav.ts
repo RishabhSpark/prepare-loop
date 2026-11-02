@@ -7,6 +7,7 @@ import {
   FileText,
   Gift,
   ListChecks,
+  Megaphone,
   Mic,
   Network,
   RotateCcw,
@@ -36,6 +37,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/offers", label: "Offers", icon: Gift, key: "o" },
   { href: "/dashboard", label: "Dashboard", icon: BarChart3, key: "b" },
   { href: "/weekly-review", label: "Weekly review", icon: CalendarCheck, key: "w" },
+  { href: "/releases", label: "Release notes", icon: Megaphone, key: "n" },
   { href: "/settings", label: "Settings", icon: Settings, key: "," },
 ];
 

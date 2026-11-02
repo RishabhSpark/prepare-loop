@@ -84,6 +84,7 @@ export const ISOLATION_FIXTURES: Record<OperationName, IsolationFixture> = {
   "stories.tags": () => ({}),
   "mocks.list": () => ({}),
   "offers.list": () => ({}),
+  "releases.list": () => ({}),
   "companies.add": () => ({ name: "Isolation Probe Inc", tier: 2 }),
   "companies.update": (o) => ({ company: o.companyId, notes: "edited" }),
   "companies.delete": (o) => ({ company: o.otherCompanyId }),

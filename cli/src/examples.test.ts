@@ -9,6 +9,7 @@ import { createApplication } from "../../src/db/repos/applications";
 import { createCompany } from "../../src/db/repos/companies";
 import { createInterview } from "../../src/db/repos/interviews";
 import { ensureSystemLists } from "../../src/db/repos/lists";
+import { ensureReleaseNotes } from "../../src/db/repos/release-notes";
 import { createPattern } from "../../src/db/repos/patterns";
 import { createProblem } from "../../src/db/repos/problems";
 import { completeOnboarding } from "../../src/db/repos/settings";
@@ -40,6 +41,7 @@ function documentedCommands(): string[] {
 /** A small account that the documented examples talk about. */
 async function world(db: Db) {
   await ensureSystemLists(db);
+  await ensureReleaseNotes(db);
   const userId = await createUser(db, "examples@example.com");
   await completeOnboarding(db, userId, { ...ANSWERS, targetDate: null });
   const tp = await createPattern(db, userId, "Two Pointers");
