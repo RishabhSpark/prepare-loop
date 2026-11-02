@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.0](https://github.com/RishabhSpark/prepare-loop/compare/prepareloop-v0.1.0...prepareloop-v0.2.0) (2026-11-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* rebrand Offer Loop to Prepare Loop ([#144](https://github.com/RishabhSpark/prepare-loop/issues/144)) (#145)
+* remove Gmail email sync and the LLM integration ([#129](https://github.com/RishabhSpark/prepare-loop/issues/129)) (#130)
+
+### Features
+
+* rebrand Offer Loop to Prepare Loop ([#144](https://github.com/RishabhSpark/prepare-loop/issues/144)) ([#145](https://github.com/RishabhSpark/prepare-loop/issues/145)) ([5157dc7](https://github.com/RishabhSpark/prepare-loop/commit/5157dc70f4adf24e190e2b344b52f344ca70ac63))
+* release notes stored in the database, with a page, API operation and CLI command ([#150](https://github.com/RishabhSpark/prepare-loop/issues/150)) ([#151](https://github.com/RishabhSpark/prepare-loop/issues/151)) ([7dd1a38](https://github.com/RishabhSpark/prepare-loop/commit/7dd1a383e8a9c4fd79bd6afb12ba0da5f79f70f5))
+* remove Gmail email sync and the LLM integration ([#129](https://github.com/RishabhSpark/prepare-loop/issues/129)) ([#130](https://github.com/RishabhSpark/prepare-loop/issues/130)) ([618460d](https://github.com/RishabhSpark/prepare-loop/commit/618460dfc0ce3369448af00acb5337bff5a7c382))
+
 ## 0.1.0 (2026-09-25)
 
 
