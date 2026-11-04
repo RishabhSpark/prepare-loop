@@ -47,3 +47,4 @@ export const deviceCodes = s.deviceCodes;
 export const sdQuestions = s.sdQuestions;
 export const releaseNotes = s.releaseNotes;
 export const releaseNoteItems = s.releaseNoteItems;
+export const feedback = s.feedback;

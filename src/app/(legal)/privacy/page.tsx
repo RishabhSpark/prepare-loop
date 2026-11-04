@@ -29,6 +29,11 @@ export default function PrivacyPage() {
           keep.
         </li>
         <li>
+          <strong>Feedback you send.</strong> Bug reports and feature requests you submit, with the
+          app version and page they were sent from, and our reply. We read them to improve the app.
+          They are deleted with your account.
+        </li>
+        <li>
           <strong>CLI tokens.</strong> If you create access tokens for the command-line tool, we
           store a one-way hash and a short prefix, never the token itself.
         </li>

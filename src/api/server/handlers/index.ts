@@ -3,6 +3,7 @@ import type { OperationName } from "@/api/contract";
 import { coreHandlers } from "./core";
 import { dsaReadHandlers } from "./dsa";
 import { dsaWriteHandlers } from "./dsa-writes";
+import { feedbackHandlers } from "./feedback";
 import { insightReadHandlers } from "./insight";
 import { insightWriteHandlers } from "./insight-writes";
 import { jobsReadHandlers } from "./jobs";
@@ -24,4 +25,5 @@ export const HANDLERS = {
   ...insightReadHandlers,
   ...insightWriteHandlers,
   ...releaseHandlers,
+  ...feedbackHandlers,
 } satisfies HandlerMap<OperationName>;

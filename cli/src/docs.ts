@@ -23,6 +23,7 @@ export const SECTIONS: [slug: string, title: string, commands: string[]][] = [
       "skill",
       "upgrade",
       "releases",
+      "feedback",
     ],
   ],
   ["today", "Today, plan and insight", ["today", "plan", "weekly", "stats", "search"]],

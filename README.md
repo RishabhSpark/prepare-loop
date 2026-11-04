@@ -69,6 +69,7 @@ All secrets live in `.env.local`, which is git-ignored. Never commit it.
 | `DATABASE_POOL_MAX`  | no                | Postgres connection pool size (default 10).                                                  |
 | `MIGRATE_ON_BOOT`    | no                | `true`/`false` to force whether the app migrates on start. See below.                        |
 | `CONTACT_EMAIL`      | no                | Address shown on the privacy policy and terms.                                               |
+| `ADMIN_EMAILS`       | no                | Comma-separated emails that can open `/admin/feedback` to read and answer feedback.          |
 
 The sign-in page only shows providers whose ID and secret are both set.
 
