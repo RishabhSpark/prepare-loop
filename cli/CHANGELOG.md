@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/RishabhSpark/prepare-loop/compare/prepareloop-v0.2.0...prepareloop-v0.3.0) (2026-11-05)
+
+
+### Features
+
+* bug reports and feature requests stored in the database, with an admin inbox ([#152](https://github.com/RishabhSpark/prepare-loop/issues/152)) ([#153](https://github.com/RishabhSpark/prepare-loop/issues/153)) ([d6ba2d6](https://github.com/RishabhSpark/prepare-loop/commit/d6ba2d67ff64ea94ebeb52423a39ef772d9a7a9e))
+
 ## [0.2.0](https://github.com/RishabhSpark/prepare-loop/compare/prepareloop-v0.1.0...prepareloop-v0.2.0) (2026-11-02)
 
 
