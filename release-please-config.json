@@ -8,7 +8,6 @@
       "package-name": "prepare-loop",
       "component": "prepare-loop",
       "include-component-in-tag": false,
-      "release-as": "1.0.0",
       "changelog-path": "CHANGELOG.md",
       "bump-minor-pre-major": true,
       "exclude-paths": ["cli"]
