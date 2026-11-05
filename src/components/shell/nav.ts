@@ -3,9 +3,11 @@ import {
   Briefcase,
   CalendarCheck,
   CalendarClock,
+  Bug,
   Code2,
   FileText,
   Gift,
+  Lightbulb,
   ListChecks,
   Megaphone,
   Mic,
@@ -38,6 +40,8 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: BarChart3, key: "b" },
   { href: "/weekly-review", label: "Weekly review", icon: CalendarCheck, key: "w" },
   { href: "/releases", label: "Release notes", icon: Megaphone, key: "n" },
+  { href: "/bug-report", label: "Report a bug", icon: Bug, key: "x" },
+  { href: "/feature-requests", label: "Request a feature", icon: Lightbulb, key: "f" },
   { href: "/settings", label: "Settings", icon: Settings, key: "," },
 ];
 

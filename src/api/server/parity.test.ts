@@ -19,6 +19,8 @@ const ALLOWED: Record<string, string> = {
     "Approving a CLI login is the browser half of the device flow.",
   "src/app/(app)/settings/delete-account-actions.ts#deleteAccountAction":
     "Deleting an account is browser-only by design: API tokens and agents must never be able to do it.",
+  "src/app/(app)/admin/feedback/actions.ts#updateFeedbackAction":
+    "Answering feedback is an operator tool (ADMIN_EMAILS), browser-only by design.",
   "src/app/signin/page.tsx#(inline)": "Sign-in with Google or GitHub is browser OAuth.",
   "src/app/api/auth/[...nextauth]/route.ts": "Auth.js sign-in routes.",
   "src/app/api/health/route.ts": "Uptime probe for the host; returns no user data.",

@@ -6,6 +6,7 @@ import { createCompany } from "./repos/companies";
 import { createContact } from "./repos/contacts";
 import { addChecklistItem, createInterview } from "./repos/interviews";
 import { addListItem, createList } from "./repos/lists";
+import { createFeedback } from "./repos/feedback";
 import { createMock } from "./repos/mocks";
 import { createOffer } from "./repos/offers";
 import { createPattern } from "./repos/patterns";
@@ -118,6 +119,12 @@ export async function seedUserData(db: Db, userId: string, today = "2026-09-24")
     equityTotal: 40000,
     equityVestingYears: 4,
   });
+  await createFeedback(
+    db,
+    userId,
+    { kind: "bug", title: "Seeded bug", description: "A seeded bug report." },
+    { appVersion: "0.0.0" },
+  );
   const plan = await getOrCreatePlan(db, userId, settings, today);
   if (plan.items[0]) await setPlanItemStatus(db, userId, plan.items[0].id, "done", 20);
   await saveReflection(db, userId, today, { wentWell: "Consistent" });

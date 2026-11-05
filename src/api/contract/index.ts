@@ -1,5 +1,6 @@
 import * as core from "./core";
 import * as dsa from "./dsa";
+import * as feedback from "./feedback";
 import * as dsaWrites from "./dsa-writes";
 import * as insight from "./insight";
 import * as insightWrites from "./insight-writes";
@@ -20,7 +21,7 @@ export * from "./define";
  * Bumped whenever an operation is added, removed or changes its input. The app reports
  * it on every response; the CLI compares it with the version it was built for.
  */
-export const CONTRACT_VERSION = 5;
+export const CONTRACT_VERSION = 6;
 
 export const OPERATIONS = [
   core.me,
@@ -67,6 +68,9 @@ export const OPERATIONS = [
   ...Object.values(insightWrites).filter(isOperation),
   // Release notes
   releases.listReleases,
+  // Feedback
+  feedback.listFeedback,
+  feedback.submitFeedback,
 ] as const;
 
 export type AnyOperation = (typeof OPERATIONS)[number];

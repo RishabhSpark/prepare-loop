@@ -34,6 +34,8 @@ import type { TaskDurations } from "@/core/settings";
 import {
   API_TOKEN_ACCESS,
   DEVICE_CODE_STATUSES,
+  FEEDBACK_KINDS,
+  FEEDBACK_STATUSES,
   PLAN_ITEM_STATUSES,
   RELEASE_NOTE_KINDS,
   STAGE_EVENT_SOURCES,
@@ -718,4 +720,30 @@ export const releaseNoteItems = pgTable(
     position: integer("position").notNull(),
   },
   (t) => [index("release_note_items_release_idx").on(t.releaseId, t.position)],
+);
+
+// ---------------------------------------------------------------------------
+// Feedback: bug reports and feature requests
+// ---------------------------------------------------------------------------
+
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: id(),
+    userId: userId(),
+    kind: text("kind", { enum: FEEDBACK_KINDS }).notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    status: text("status", { enum: FEEDBACK_STATUSES }).notNull().default("open"),
+    /** Our reply, shown to the person who sent it. */
+    adminNote: text("admin_note").notNull().default(""),
+    /** The app version and page it was sent from, to help reproduce a bug. */
+    appVersion: text("app_version").notNull().default(""),
+    page: text("page").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [
+    index("feedback_user_idx").on(t.userId, t.createdAt),
+    index("feedback_kind_status_idx").on(t.kind, t.status),
+  ],
 );

@@ -87,6 +87,12 @@ const names = (xs: { name: string }[] | undefined) => (xs ?? []).map((x) => x.na
 
 /** Table views for list operations: which columns, in what order. The id is always last. */
 const COLUMNS: Record<string, Column[]> = {
+  "feedback.list": [
+    ["kind", (r) => r.kind],
+    ["title", (r) => r.title],
+    ["status", (r) => r.status],
+    ["reply", (r) => r.reply || "—"],
+  ],
   "problems.list": [
     ["title", (r) => r.title],
     ["difficulty", (r) => r.difficulty],

@@ -55,3 +55,9 @@ export type RoundType = (typeof ROUND_TYPES)[number];
 
 export const INTERVIEW_OUTCOMES = ["pending", "passed", "failed", "unknown"] as const;
 export type InterviewOutcome = (typeof INTERVIEW_OUTCOMES)[number];
+
+/** What a piece of feedback is, and where it stands. */
+export const FEEDBACK_KINDS = ["bug", "feature"] as const;
+export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
+export const FEEDBACK_STATUSES = ["open", "planned", "in_progress", "done", "declined"] as const;
+export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];

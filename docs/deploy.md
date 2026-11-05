@@ -62,6 +62,7 @@ The schema is created for you: the first deploy runs `npm run db:deploy`.
    | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | prod OAuth client | staging OAuth client | |
    | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | prod OAuth app | staging OAuth app | optional |
    | `CONTACT_EMAIL` | your address | same | shown on the privacy policy and terms |
+   | `ADMIN_EMAILS` | your sign-in email | your sign-in email | who can read and answer feedback at `/admin/feedback` |
 
    Mark secrets as **Sensitive**. Don't reuse the production `AUTH_SECRET` or OAuth clients for
    previews.

@@ -25,6 +25,34 @@ accept `@file` or `-` (stdin).
 
 Check the setup and say how to fix anything that's wrong.
 
+### `prepareloop feedback list`
+
+Your bug reports and feature requests, with their status and our replies. Reads only.
+
+| Flag | Meaning |
+| --- | --- |
+| `--kind <value>` | Only bugs or only features One of: `bug`, `feature`. |
+
+```bash
+prepareloop feedback list --kind bug
+```
+
+### `prepareloop feedback submit <title>`
+
+Report a bug or request a feature. Changes data.
+
+- `title`: A short summary
+
+| Flag | Meaning |
+| --- | --- |
+| `--kind <value>` | bug or feature One of: `bug`, `feature`. **(required)** |
+| `--description <value>` | What happened or what you'd like **(required)** |
+| `--page <value>` | The page it relates to, e.g. /dsa |
+
+```bash
+prepareloop feedback submit "Revision queue is empty" --kind bug --description "I logged a failed attempt but nothing is due tomorrow."
+```
+
 ### `prepareloop login`
 
 Sign in by approving this device in your browser (or paste a token with --token -).

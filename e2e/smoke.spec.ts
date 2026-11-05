@@ -20,6 +20,8 @@ const PAGES = [
   "/dashboard",
   "/weekly-review",
   "/releases",
+  "/bug-report",
+  "/feature-requests",
   "/settings",
 ];
 
@@ -310,5 +312,38 @@ test.describe("signed in", () => {
     await renamed.getByRole("button", { name: "Delete Design a coupon engine" }).click();
     await expect(page.getByText("Design a coupon engine")).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+  test("send a bug report and a feature request; the admin inbox stays hidden", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+
+    await page.goto("/bug-report");
+    await page.getByLabel("What went wrong?").fill("Chart is blank");
+    await page.getByLabel(/Steps to reproduce/).fill("Open the dashboard with no attempts yet.");
+    await page.getByRole("button", { name: "Send bug report" }).click();
+    const bug = page.getByRole("listitem").filter({ hasText: "Chart is blank" });
+    await expect(bug).toBeVisible();
+    await expect(bug.getByText("Open", { exact: true })).toBeVisible();
+
+    await page.goto("/feature-requests");
+    await page.getByLabel("What would you like?").fill("Export my plan to a calendar");
+    await page
+      .getByLabel(/What you're trying to do/)
+      .fill("I want my daily plan in my calendar app.");
+    await page.getByRole("button", { name: "Send feature request" }).click();
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Export my plan to a calendar" }),
+    ).toBeVisible();
+    // Each page lists only its own kind.
+    await expect(page.getByText("Chart is blank")).toHaveCount(0);
+
+    // Not an operator (ADMIN_EMAILS is unset here): the page shows "Not found" and nothing of
+    // the inbox. (Next sends a 200 status once the layout has started streaming.)
+    await page.goto("/admin/feedback");
+    await expect(page.getByText("Not found")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Feedback inbox" })).toHaveCount(0);
+    await expect(page.getByText("Chart is blank")).toHaveCount(0);
+    expect(errors.filter((e) => !/404/.test(e))).toEqual([]);
   });
 });
