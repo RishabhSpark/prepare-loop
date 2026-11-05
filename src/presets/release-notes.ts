@@ -20,7 +20,7 @@ export type ReleaseNoteEntry = {
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
     version: "1.0.0",
-    releasedOn: "2026-11-02",
+    releasedOn: "2026-11-05",
     title: "Prepare Loop is public",
     summary:
       "The first public release: your interview prep and job search in one place, now open to everyone with a Google account.",
