@@ -3,7 +3,7 @@ import { E2E_SESSION_TOKEN } from "./global-setup";
 
 /** Every signed-in page, including tabs. */
 const PAGES = [
-  "/",
+  "/today",
   "/dsa",
   "/lists",
   "/revision",
@@ -34,10 +34,15 @@ function collectErrors(page: Page) {
   return errors;
 }
 
-test("sign-in page renders for visitors", async ({ page }) => {
+test("the landing page greets visitors, and the app sends them to sign in", async ({ page }) => {
   await page.goto("/");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+
+  await page.goto("/today");
   await expect(page).toHaveURL(/\/signin/);
-  await expect(page.getByText("Prepare Loop")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Continue with/ }).first()).toBeVisible();
 });
 
 test.describe("signed in", () => {
@@ -50,13 +55,13 @@ test.describe("signed in", () => {
   test("onboarding, then every page loads without errors", async ({ page }) => {
     const errors = collectErrors(page);
 
-    await page.goto("/");
+    await page.goto("/today");
     await expect(page).toHaveURL(/\/onboarding/);
     await page.getByLabel("New problems per day").fill("2");
     for (let day = 0; day < 7; day++)
       await page.locator(`#hours-${day}`).fill(day === 0 ? "0" : "2");
     await page.getByRole("button", { name: "Start" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/today$/);
     await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
     for (const path of PAGES) {
@@ -149,7 +154,7 @@ test.describe("signed in", () => {
     await expect(following.getByText("1/150")).toBeVisible();
 
     // Progress shows on Today, and topics show solved/total on the DSA chips.
-    await page.goto("/");
+    await page.goto("/today");
     await expect(page.getByText("Your lists")).toBeVisible();
     await expect(page.getByRole("link", { name: "Blind 75" })).toBeVisible();
     await page.goto("/dsa");

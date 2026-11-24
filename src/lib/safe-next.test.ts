@@ -15,6 +15,6 @@ describe("safeNextPath", () => {
       undefined,
       ["/x"],
     ])
-      expect(safeNextPath(bad)).toBe("/");
+      expect(safeNextPath(bad)).toBe("/today");
   });
 });

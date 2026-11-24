@@ -48,6 +48,24 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* The public pages (landing, sign-in) have their own surface: a cool "blueprint" grey
+     ground with ember as the single accent. Scoped to `mk-*` so the signed-in app's
+     neutral theme above is untouched. */
+  --color-mk-ground: var(--mk-ground);
+  --color-mk-card: var(--mk-card);
+  --color-mk-card-2: var(--mk-card-2);
+  --color-mk-line: var(--mk-line);
+  --color-mk-line-2: var(--mk-line-2);
+  --color-mk-ink: var(--mk-ink);
+  --color-mk-ink-2: var(--mk-ink-2);
+  --color-mk-muted: var(--mk-muted);
+  --color-mk-ember: var(--mk-ember);
+  --color-mk-ember-ink: var(--mk-ember-ink);
+  --color-mk-ember-on-dark: var(--mk-ember-on-dark);
+  --color-mk-ember-wash: var(--mk-ember-wash);
+  --color-mk-data: var(--mk-data);
+  --color-mk-good: var(--mk-good);
 }
 
 :root {
@@ -86,6 +104,25 @@
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Public pages, light: blueprint grey ground, white cards, ember accent. */
+  --mk-ground: #eceef1;
+  --mk-card: #ffffff;
+  --mk-card-2: #f6f7f9;
+  --mk-line: #d9dde3;
+  --mk-line-2: #c3cad2;
+  --mk-ink: #14181d;
+  --mk-ink-2: #39414b;
+  --mk-muted: #6d7682;
+  --mk-ember: #c4511e;
+  --mk-ember-ink: #8e3a13;
+  --mk-ember-wash: #f8ece6;
+  /* Accent for the panels that are dark in *both* themes (the sign-in side, the closing
+     card). Deliberately not theme-dependent: the light-theme ember only reaches 1.8:1 on
+     a near-black ground, this reaches 5.3:1. */
+  --mk-ember-on-dark: #f0703a;
+  --mk-data: #24456e;
+  --mk-good: #156b4b;
 }
 
 .dark {
@@ -122,6 +159,22 @@
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-ring: oklch(0.556 0 0);
+
+  /* Public pages, dark: the same surface inverted, with ember lifted so it still carries
+     on a near-black ground. */
+  --mk-ground: #0e1114;
+  --mk-card: #171b20;
+  --mk-card-2: #1c2128;
+  --mk-line: #272d35;
+  --mk-line-2: #343c46;
+  --mk-ink: #e8ecf1;
+  --mk-ink-2: #bcc5cf;
+  --mk-muted: #8b949f;
+  --mk-ember: #f0703a;
+  --mk-ember-ink: #f8a079;
+  --mk-ember-wash: oklch(0.7 0.16 42 / 12%);
+  --mk-data: #6f9fdc;
+  --mk-good: #3cbd8a;
 }
 
 @layer base {
@@ -144,5 +197,32 @@
   optgroup {
     background-color: var(--popover);
     color: var(--popover-foreground);
+  }
+}
+
+/* Entrances for the public pages. Scroll-driven, so they need no JavaScript: without
+   `animation-timeline` support (or with reduced motion asked for) the element simply stays
+   where the server put it.
+
+   Deliberately translate-only — never opacity, scale or height. A scroll timeline that
+   doesn't advance (printing, a full-page screenshot, scroll restoration, a browser that
+   reports support but behaves differently) must never leave content invisible or a bar
+   chart reading short. The worst case here is an element sitting 16px low. */
+@keyframes mk-rise {
+  from {
+    translate: 0 16px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mk-rise {
+      animation: mk-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 65%;
+    }
   }
 }

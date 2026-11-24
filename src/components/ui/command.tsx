@@ -50,7 +50,9 @@ function CommandDialog({
         className={cn("top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0", className)}
         showCloseButton={showCloseButton}
       >
-        {children}
+        {/* cmdk's Input, List and Item all read the context that `Command` provides; without
+            this wrapper they throw as soon as the dialog opens. */}
+        <Command>{children}</Command>
       </DialogContent>
     </Dialog>
   );
