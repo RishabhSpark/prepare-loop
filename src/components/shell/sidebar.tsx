@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandName } from "@/components/brand";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS, isActive } from "./nav";
@@ -17,7 +18,9 @@ export function Sidebar({
 
   return (
     <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r md:flex">
-      <div className="px-4 py-4 text-lg font-semibold">Prepare Loop</div>
+      <Link href="/today" className="px-4 py-4 text-[17px]">
+        <BrandName />
+      </Link>
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2" aria-label="Main">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);

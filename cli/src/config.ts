@@ -4,8 +4,12 @@ import type { Io } from "./io";
 
 /**
  * Two files in the config directory (`~/.config/prepare-loop` by default):
- * - `config.json`: profiles (name → app URL) and the default profile. Not secret.
+ * - `config.json`: profiles (account → app URL) and the current one. Not secret.
  * - `credentials.json`: tokens per profile. Written with mode 0600.
+ *
+ * A profile is a signed-in account, named after its email by `login`. The CLI points at the
+ * hosted app out of the box, so most people never type a URL; `--url` (or PREPARELOOP_URL)
+ * is for running against your own copy, such as http://localhost:3000 in development.
  */
 
 export type ProfileConfig = { url: string };
@@ -17,8 +21,12 @@ export type Credential = {
   expiresAt: string;
 };
 
-export const DEFAULT_PROFILE = "dev";
-export const DEFAULT_DEV_URL = "http://localhost:3000";
+/** The hosted app. PREPARELOOP_DEFAULT_URL replaces it (self-hosting, and the tests). */
+export const HOSTED_URL = "https://prepare-loop.vercel.app";
+
+export function defaultUrl(io: Io): string {
+  return (io.env.PREPARELOOP_DEFAULT_URL || HOSTED_URL).replace(/\/+$/, "");
+}
 
 export function configDir(io: Io): string {
   if (io.env.PREPARELOOP_CONFIG_DIR) return io.env.PREPARELOOP_CONFIG_DIR;
@@ -73,38 +81,52 @@ export function credentialsTooOpen(io: Io): boolean {
 }
 
 export type Target = {
-  profile: string;
-  url: string | null;
+  /** The account (profile) in use, or null when nobody is signed in. */
+  profile: string | null;
+  url: string;
   token: string | null;
   credential: Credential | null;
   /** Where the token came from, for `status` and `doctor`. */
   tokenSource: "env" | "credentials" | null;
 };
 
-/** Which app and token a command uses: flags, then environment, then saved config. */
+const trim = (url: string) => url.replace(/\/+$/, "");
+
+/**
+ * Which app and token a command uses: flags, then environment, then the current profile, then
+ * the hosted app. A profile's token is only ever sent to the app it was issued by, so
+ * `--url` pointing somewhere else never leaks it.
+ */
 export function resolveTarget(io: Io, flags: { profile?: string; url?: string }): Target {
   const config = readConfig(io);
-  const profile =
-    flags.profile ?? io.env.PREPARELOOP_PROFILE ?? config.defaultProfile ?? DEFAULT_PROFILE;
-  const url =
-    flags.url ??
-    io.env.PREPARELOOP_URL ??
-    config.profiles[profile]?.url ??
-    (profile === DEFAULT_PROFILE ? DEFAULT_DEV_URL : null);
-  const credential = readCredentials(io)[profile] ?? null;
+  const profile = flags.profile ?? io.env.PREPARELOOP_PROFILE ?? config.defaultProfile ?? null;
+  const saved = profile ? config.profiles[profile]?.url : undefined;
+  const url = trim(flags.url ?? io.env.PREPARELOOP_URL ?? saved ?? defaultUrl(io));
+  const stored = profile ? (readCredentials(io)[profile] ?? null) : null;
+  const credential = stored && (!saved || trim(saved) === url) ? stored : null;
   const envToken = io.env.PREPARELOOP_TOKEN || null;
   return {
     profile,
-    url: url ? url.replace(/\/+$/, "") : null,
+    url,
     token: envToken ?? credential?.token ?? null,
     credential: envToken ? null : credential,
     tokenSource: envToken ? "env" : credential ? "credentials" : null,
   };
 }
 
+/** Saves a signed-in account and makes it the current one. */
 export function rememberProfile(io: Io, profile: string, url: string) {
   const config = readConfig(io);
   config.profiles[profile] = { url };
-  config.defaultProfile ??= profile;
+  config.defaultProfile = profile;
   writeConfig(io, config);
+}
+
+/** Forgets an account; if it was current, the next one left (if any) takes over. */
+export function forgetProfile(io: Io, profile: string) {
+  const config = readConfig(io);
+  delete config.profiles[profile];
+  if (config.defaultProfile === profile) config.defaultProfile = Object.keys(config.profiles)[0];
+  writeConfig(io, config);
+  saveCredential(io, profile, null);
 }

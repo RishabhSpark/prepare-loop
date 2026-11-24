@@ -51,11 +51,11 @@ Revoke this profile's token and forget it.
 
 ## `prepareloop profile list`
 
-List saved profiles.
+List the accounts you've signed in to.
 
-## `prepareloop profile use <name>`
+## `prepareloop profile use <account>`
 
-Make a profile the default.
+Switch to another account you've signed in to.
 
 ## `prepareloop releases list`
 
@@ -68,12 +68,13 @@ prepareloop releases list --json
 
 ## `prepareloop skill install`
 
-Install or update the agent skill (default: ~/.claude/skills/prepare-loop).
+Install or update the agent skill in every coding agent on this machine (or the one you name).
 
 | Flag | Meaning |
 | --- | --- |
-| `--project` | install into ./.claude/skills instead, for this project only |
-| `--dir <path>` | install into <path>/prepare-loop (for other agents' skill folders) |
+| `--agent <name>` | just this coding agent: claude, codex, cursor, antigravity, gemini, copilot, agents |
+| `--project` | install into this project's folders, not your own |
+| `--dir <path>` | install into <path>/prepare-loop (any other agent's skills folder) |
 
 ## `prepareloop skill path`
 
@@ -81,6 +82,7 @@ Where the skill is (or would be) installed, and whether it's current.
 
 | Flag | Meaning |
 | --- | --- |
+| `--agent <name>` | just this coding agent: claude, codex, cursor, antigravity, gemini, copilot, agents |
 | `--project` | the project location instead |
 
 ## `prepareloop status`

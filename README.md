@@ -1,4 +1,19 @@
-# Prepare Loop
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/lockup-dark.png">
+    <img src="docs/brand/lockup-light.png" alt="Prepare Loop" width="360">
+  </picture>
+</h1>
+
+**Every problem you solve comes back before you forget it.**
+[prepare-loop.vercel.app](https://prepare-loop.vercel.app) ·
+[Install the CLI](https://prepare-loop.vercel.app/install) ·
+[CLI docs](https://prepare-loop.vercel.app/docs/cli)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/today-dark.png">
+  <img src="docs/screenshots/today-light.png" alt="The Today page: streak, due revisions, days to the target date, a pace banner and the day's plan">
+</picture>
 
 A personal web app for interview season. It tracks your DSA and system design prep,
 schedules revisions, plans each day and manages your job applications. Nothing is
@@ -208,12 +223,17 @@ such as Claude Code works with Prepare Loop. It talks to a running app over HTTP
 personal token, and only ever sees your own data. The design is in
 [docs/cli.md](docs/cli.md).
 
+Step-by-step install for macOS, Windows and Linux is at
+[prepare-loop.vercel.app/install](https://prepare-loop.vercel.app/install) (the app's `/install`
+page), and a guide to using it at [`/docs/cli`](https://prepare-loop.vercel.app/docs/cli). It
+needs Node.js 22 or newer.
+
 ```bash
-npm run cli:install            # build and install `prepareloop` globally from this checkout
-prepareloop login                # approve in the browser; dev profile → http://localhost:3000
+npm install -g prepareloop       # or `npm run cli:install` to build it from this checkout
+prepareloop login                # approve in the browser; signs in to prepare-loop.vercel.app
+prepareloop login --url http://localhost:3000   # or to your own copy of the app
 prepareloop today                # today's plan, due revisions, follow-ups and interviews
 prepareloop today --json         # the same as one JSON document, for scripts and agents
-prepareloop login --profile prod --url https://prepareloop.example.com
 prepareloop status               # which app and account, and whether it works
 prepareloop doctor               # what's wrong and how to fix it
 ```
@@ -224,9 +244,13 @@ prepareloop doctor               # what's wrong and how to fix it
   - Tokens last 90 days. They're stored in `~/.config/prepare-loop/credentials.json`, a file
     only you can read.
   - To see and revoke tokens, go to **Settings → CLI access**.
-- **Profiles:** `dev` (localhost) is the default. Add others with `--profile <name> --url …`
-  and switch with `prepareloop profile use <name>`. `PREPARELOOP_URL` and `PREPARELOOP_TOKEN`
-  override both.
+- **The app it talks to:** the hosted app by default, so users never type a URL. Developers
+  pass `--url http://localhost:3000` (or set `PREPARELOOP_URL`), and a self-hosted deployment
+  can change the built-in default with `PREPARELOOP_DEFAULT_URL`. A saved token is only ever
+  sent to the app that issued it.
+- **Profiles are accounts:** each login is saved under the account's email and becomes the
+  current one; `prepareloop profile list` shows them and `prepareloop profile use <email>`
+  switches. `PREPARELOOP_TOKEN` overrides the saved token.
 - **Output and exit codes:** `--json` prints `{ "ok": true, "data": … }`, or
   `{ "ok": false, "error": { "code", "message" } }` on failure. The exit codes are:
 
@@ -241,29 +265,41 @@ prepareloop doctor               # what's wrong and how to fix it
 
 ## Chat with your data (agent skill)
 
-Prepare Loop comes with an agent skill, so you can ask Claude Code (or any agent that
-supports [Agent Skills](https://agentskills.io)) things like "what should I do today?",
-"log two sum, clean in 25 minutes", "add the Stripe backend role, referral from Priya" or
-"prep me for Friday's onsite". The agent answers by running `prepareloop` on your behalf.
+Prepare Loop comes with an agent skill, so you can ask your coding agent things like "what
+should I do today?", "log two sum, clean in 25 minutes", "add the Stripe backend role,
+referral from Priya" or "prep me for Friday's onsite". The agent answers by running
+`prepareloop` on your behalf. It follows the [Agent Skills](https://agentskills.io) format, so
+it works with any agent that reads skills.
 
 ```bash
 npm install -g prepareloop        # or `npm run cli:install` from this checkout
 prepareloop login                 # approve in the browser
-prepareloop skill install         # installs to ~/.claude/skills/prepare-loop
+prepareloop skill install         # finds every coding agent here and installs into each
 ```
 
-Then start Claude Code anywhere and ask.
+It looks for each agent's own folder, so whichever you use (several, even) gets the skill.
+To install for just one, pass its `--agent`:
+
+| Agent | `--agent` | Installs to (every project) | With `--project` |
+| --- | --- | --- | --- |
+| Claude Code (the default) | `claude` | `~/.claude/skills` | `.claude/skills` |
+| Codex | `codex` | `~/.codex/skills` (or `$CODEX_HOME/skills`) | `.agents/skills` |
+| Cursor | `cursor` | `~/.cursor/skills` | `.cursor/skills` |
+| Antigravity | `antigravity` | `~/.gemini/config/skills` | `.agents/skills` |
+| Gemini CLI | `gemini` | `~/.gemini/skills` | `.gemini/skills` |
+| GitHub Copilot | `copilot` | `~/.copilot/skills` | `.github/skills` |
+| Others that read the shared folder | `agents` | `~/.agents/skills` | `.agents/skills` |
+
+Then open the agent anywhere and ask. Any other agent: `--dir <its skills folder>`.
 
 - **What it can do:** read and change your own data, and only your own, through the same
   checks as the website. It won't read or edit the config files, call the API directly, or
   handle tokens.
 - **When it asks you:** only when it can't decide, for example when a name matches several
   records or a required detail is missing.
-- **Other agents:** `prepareloop skill install --dir <path>` installs the skill into another
-  agent's skill folder, and `--project` installs it for one repository only.
-- **Updates:** the skill ships inside the CLI, so upgrading the CLI and re-running
-  `prepareloop skill install` keeps them in step. `prepareloop doctor` warns when the
-  installed skill is out of date.
+- **Updates:** the skill ships inside the CLI, so they never disagree. `prepareloop upgrade`
+  refreshes it for every agent it's installed for, and `prepareloop doctor` warns when one
+  is out of date.
 
 The skill lives in [`skills/prepare-loop`](skills/prepare-loop): a short `SKILL.md` plus
 references loaded only when needed. The command reference is generated from the CLI with
@@ -432,12 +468,16 @@ src/
   core/        Pure business logic (no database, no React, no clock)
   db/          Drizzle schemas (schema/sqlite.ts and schema/pg.ts, kept identical by a test),
                database client, repositories (all scoped by user id), backup
-  app/         Routes. (app)/ holds signed-in pages; server actions live next to them
-  components/  UI: shadcn/ui primitives in ui/, app shell in shell/, feature components
+  app/         Routes. (app)/ holds signed-in pages; server actions live next to them.
+               (marketing)/ is the public site: landing, /install and /docs/cli
+  components/  UI: shadcn/ui primitives in ui/, app shell in shell/, the Loop mark in
+               brand.tsx, feature components
   hooks/       Client hooks (form actions, hotkeys)
   lib/         Session helper, form parsing, small utilities
 drizzle/       Generated SQL migrations, one folder per database (committed)
-docs/          Vision, plan, schema
+docs/          Vision, plan, schema; brand/ (logo, icons, colours) and screenshots/
+public/        Installable-app icons for the web manifest
+scripts/       Build, migration and docs scripts; screenshots/ rebuilds the product shots
 ```
 
 Server code learns who the user is only through `requireUserId()` in `src/lib/session.ts`,
@@ -450,6 +490,21 @@ VM or a container with a volume). With Postgres (for example Neon, Supabase, RDS
 own server) the app itself is stateless, so it can also run on platforms without a
 persistent filesystem. Set `AUTH_URL`, use your real origin in the OAuth
 callback URLs, and back up the database file (or use **Settings → Backup**).
+
+## Brand
+
+The logo, app icons, colours and usage notes are in [docs/brand](docs/brand). The same
+artwork is wired into the app: the favicon, Apple touch icon, link-preview image and web
+manifest in `src/app/`, and the mark in the sidebar via `src/components/brand.tsx`.
+
+The product screenshots (here and on the landing page) come from a demo account, so they're
+easy to refresh when the UI changes:
+
+```bash
+npm run screenshots:seed                         # a demo database: prepare-loop-demo.db
+DATABASE_URL=prepare-loop-demo.db npm run dev    # in another terminal
+npm run screenshots:capture                      # rewrites docs/screenshots/
+```
 
 ## Troubleshooting
 

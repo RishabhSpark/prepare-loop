@@ -42,7 +42,7 @@ describe("prepareloop CLI against a real API", () => {
     expect(res.code).toBe(0);
     expect(res.json).toMatchObject({
       ok: true,
-      data: { email: "me@example.com", access: "write", profile: "dev" },
+      data: { email: "me@example.com", access: "write", profile: "me@example.com" },
     });
     expect(res.stdout).not.toMatch(/olp_/); // the token is never printed
     expect(res.stderr).toMatch(/[A-Z]{4}-[A-Z]{4}/);
@@ -72,7 +72,9 @@ describe("prepareloop CLI against a real API", () => {
   it("logs out: revokes the token and forgets it", async () => {
     await login();
     const out = await cli("logout", "--json");
-    expect(out.json).toEqual({ ok: true, data: { profile: "dev", signedOut: true } });
+    expect(out.json).toEqual({ ok: true, data: { profile: "me@example.com", signedOut: true } });
+    const profiles = await cli("profile", "list", "--json");
+    expect(profiles.json.data).toEqual([]);
     expect(await listApiTokens(db, userId)).toHaveLength(0);
     const who = await cli("whoami", "--json");
     expect(who.code).toBe(4);
@@ -101,10 +103,15 @@ describe("prepareloop CLI against a real API", () => {
     const usage = await cli("tokens", "revoke", "--json");
     expect(usage.code).toBe(2);
     expect(usage.json.ok).toBe(false);
-    // Unreachable → 5
-    const down = await cli("whoami", "--url", "http://127.0.0.1:9", "--json");
-    expect(down.code).toBe(5);
-    expect(down.json.error.code).toBe("unreachable");
+    // Unreachable → 5 (with a token from the environment: a saved one never goes to another app)
+    const downCli = makeCli({ PREPARELOOP_TOKEN: "olp_whatever" });
+    try {
+      const down = await downCli("whoami", "--url", "http://127.0.0.1:9", "--json");
+      expect(down.code).toBe(5);
+      expect(down.json.error.code).toBe("unreachable");
+    } finally {
+      downCli.cleanup();
+    }
   });
 
   it("uses PREPARELOOP_URL and PREPARELOOP_TOKEN from the environment", async () => {
@@ -118,17 +125,39 @@ describe("prepareloop CLI against a real API", () => {
     }
   });
 
-  it("keeps separate profiles", async () => {
-    await login("write", "prod");
-    const status = await cli("status", "--json", "--profile", "prod");
-    expect(status.json.data).toMatchObject({ profile: "prod", reachable: true, signedIn: true });
+  it("points at the hosted app until you sign in", async () => {
+    // The harness swaps the hosted URL for an unreachable one, so this never leaves the machine.
+    const status = await cli("status", "--json");
+    expect(status.code).toBe(5);
+    expect(status.json.data).toMatchObject({ profile: null, url: "http://127.0.0.1:9" });
+  });
+
+  it("names the profile after the account and makes it current", async () => {
+    await login();
     const profiles = await cli("profile", "list", "--json");
     expect(profiles.json.data).toEqual([
-      { name: "prod", url: api.url, default: "yes", signedIn: "yes" },
+      { name: "me@example.com", url: api.url, default: "yes", signedIn: "yes" },
     ]);
-    // The dev profile has no credentials of its own.
-    const dev = await cli("status", "--json", "--profile", "dev");
-    expect(dev.code).toBe(5); // nothing on localhost:3000 in tests
+    const status = await cli("status", "--json");
+    expect(status.json.data).toMatchObject({
+      profile: "me@example.com",
+      url: api.url,
+      signedIn: true,
+    });
+    const unknown = await cli("profile", "use", "someone@else.com", "--json");
+    expect(unknown.code).toBe(3);
+  });
+
+  it("only sends a token to the app it came from", async () => {
+    await login();
+    const elsewhere = await cli("status", "--url", "http://127.0.0.1:9", "--json");
+    expect(elsewhere.json.data).toMatchObject({ signedIn: false, tokenSource: null });
+  });
+
+  it("keeps an explicitly named profile", async () => {
+    await login("write", "work");
+    const status = await cli("status", "--json", "--profile", "work");
+    expect(status.json.data).toMatchObject({ profile: "work", reachable: true, signedIn: true });
   });
 
   it("reports status and doctor checks", async () => {

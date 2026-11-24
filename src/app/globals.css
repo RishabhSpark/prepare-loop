@@ -49,9 +49,12 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* The public pages (landing, sign-in) have their own surface: a cool "blueprint" grey
-     ground with ember as the single accent. Scoped to `mk-*` so the signed-in app's
-     neutral theme above is untouched. */
+  /* The brand accent (the Loop mark's ember arc), usable anywhere as `text-brand` etc.
+     The public pages (landing, sign-in) use the `mk-*` names below; they resolve to the
+     app's own theme variables, so the marketing surface always looks like the product. */
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-wash: var(--brand-wash);
   --color-mk-ground: var(--mk-ground);
   --color-mk-card: var(--mk-card);
   --color-mk-card-2: var(--mk-card-2);
@@ -105,24 +108,29 @@
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 
-  /* Public pages, light: blueprint grey ground, white cards, ember accent. */
-  --mk-ground: #eceef1;
-  --mk-card: #ffffff;
-  --mk-card-2: #f6f7f9;
-  --mk-line: #d9dde3;
-  --mk-line-2: #c3cad2;
-  --mk-ink: #14181d;
-  --mk-ink-2: #39414b;
-  --mk-muted: #6d7682;
-  --mk-ember: #c4511e;
-  --mk-ember-ink: #8e3a13;
-  --mk-ember-wash: #f8ece6;
-  /* Accent for the panels that are dark in *both* themes (the sign-in side, the closing
-     card). Deliberately not theme-dependent: the light-theme ember only reaches 1.8:1 on
-     a near-black ground, this reaches 5.3:1. */
-  --mk-ember-on-dark: #f0703a;
-  --mk-data: #24456e;
-  --mk-good: #156b4b;
+  /* Brand, light: ember. Text-safe on white (4.6:1). */
+  --brand: #c4511e;
+  --brand-ink: #8e3a13;
+  --brand-wash: #fbefe9;
+  /* Ember for panels that stay dark in *both* themes (the sign-in side, the closing card):
+     the light-theme ember only reaches 1.8:1 on near-black, this reaches 5.3:1. */
+  --brand-on-dark: #f0703a;
+
+  /* Public pages: the app's own surface, so the landing page looks like the product. */
+  --mk-ground: var(--background);
+  --mk-card: var(--card);
+  --mk-card-2: oklch(0.985 0 0);
+  --mk-line: var(--border);
+  --mk-line-2: oklch(0.87 0 0);
+  --mk-ink: var(--foreground);
+  --mk-ink-2: oklch(0.37 0 0);
+  --mk-muted: var(--muted-foreground);
+  --mk-ember: var(--brand);
+  --mk-ember-ink: var(--brand-ink);
+  --mk-ember-wash: var(--brand-wash);
+  --mk-ember-on-dark: var(--brand-on-dark);
+  --mk-data: var(--series-1);
+  --mk-good: oklch(0.52 0.12 160);
 }
 
 .dark {
@@ -160,21 +168,15 @@
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-ring: oklch(0.556 0 0);
 
-  /* Public pages, dark: the same surface inverted, with ember lifted so it still carries
-     on a near-black ground. */
-  --mk-ground: #0e1114;
-  --mk-card: #171b20;
-  --mk-card-2: #1c2128;
-  --mk-line: #272d35;
-  --mk-line-2: #343c46;
-  --mk-ink: #e8ecf1;
-  --mk-ink-2: #bcc5cf;
-  --mk-muted: #8b949f;
-  --mk-ember: #f0703a;
-  --mk-ember-ink: #f8a079;
-  --mk-ember-wash: oklch(0.7 0.16 42 / 12%);
-  --mk-data: #6f9fdc;
-  --mk-good: #3cbd8a;
+  /* Brand, dark: ember lifted so it still carries on the near-black ground. */
+  --brand: #f0703a;
+  --brand-ink: #f8a079;
+  --brand-wash: oklch(0.7 0.16 42 / 12%);
+
+  --mk-card-2: oklch(0.19 0 0);
+  --mk-line-2: oklch(1 0 0 / 18%);
+  --mk-ink-2: oklch(0.85 0 0);
+  --mk-good: oklch(0.72 0.14 160);
 }
 
 @layer base {

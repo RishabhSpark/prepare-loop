@@ -2,41 +2,30 @@ import Link from "next/link";
 import { LegalLinks } from "@/components/legal";
 import { Wordmark, ctaSolid } from "@/components/marketing/kit";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
-import { PaletteButton } from "./keyboard-demo";
+import { PaletteButton, PublicPalette } from "./keyboard-demo";
+import { PublicNav } from "./public-nav";
 
 /**
- * The public shell. It has its own surface (the `mk-*` tokens) rather than the signed-in
- * app's neutral theme, and no sidebar: the only thing to do here is read and sign in.
+ * The public shell for the landing, install and docs pages. Same theme as the signed-in app
+ * (the `mk-*` tokens resolve to it), no sidebar: the only things to do here are read, install
+ * and sign in.
  */
-
-const SECTIONS = [
-  { href: "#week", label: "Your week" },
-  { href: "#pipeline", label: "Pipeline" },
-  { href: "#features", label: "Features" },
-  { href: "#cli", label: "CLI" },
-];
 
 export default function MarketingLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="bg-mk-ground text-mk-ink flex min-h-screen flex-col">
+    <div className="bg-mk-ground text-mk-ink flex min-h-screen flex-col overflow-x-clip">
       <a
         href="#main"
-        className="bg-mk-card outline-mk-ember sr-only z-50 rounded-md px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:outline-2"
+        className="bg-mk-card outline-ring sr-only z-50 rounded-md px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:outline-2"
       >
         Skip to content
       </a>
 
-      <header className="relative z-20">
-        <div className="mx-auto flex h-[76px] w-full max-w-6xl items-center gap-6 px-6">
+      <header className="bg-mk-ground/90 border-mk-line sticky top-0 z-20 border-b backdrop-blur">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-5 sm:gap-6 sm:px-6">
           <Wordmark />
-          <nav aria-label="Sections" className="text-mk-muted ml-3 hidden gap-7 text-sm lg:flex">
-            {SECTIONS.map((s) => (
-              <a key={s.href} href={s.href} className="hover:text-mk-ink transition-colors">
-                {s.label}
-              </a>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-3">
+          <PublicNav variant="bar" />
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <PaletteButton />
             <ThemeToggle />
             <Link
@@ -50,6 +39,8 @@ export default function MarketingLayout({ children }: LayoutProps<"/">) {
             </Link>
           </div>
         </div>
+        {/* Phones: the same links, as a row you can scroll sideways. */}
+        <PublicNav variant="row" />
       </header>
 
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
@@ -57,23 +48,25 @@ export default function MarketingLayout({ children }: LayoutProps<"/">) {
       </main>
 
       <footer className="border-mk-line-2 border-t">
-        <div className="text-mk-muted mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-7 text-[13.5px]">
+        <div className="text-mk-muted mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-7 text-[13.5px] sm:px-6">
           <span>
             Prepare Loop{" "}
             <span className="tabular-nums">v{process.env.NEXT_PUBLIC_APP_VERSION}</span>
           </span>
           {/* Only public destinations here: /releases and the rest of the app need a session. */}
-          <nav className="ml-auto flex flex-wrap items-center gap-5">
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:ml-auto">
+            <Link href="/install" className="hover:text-mk-ink transition-colors">
+              Install the CLI
+            </Link>
+            <Link href="/docs/cli" className="hover:text-mk-ink transition-colors">
+              CLI docs
+            </Link>
             <LegalLinks className="flex gap-5" />
-            <a
-              href="https://github.com/RishabhSpark/prepare-loop"
-              className="hover:text-mk-ink transition-colors"
-            >
-              GitHub
-            </a>
           </nav>
         </div>
       </footer>
+
+      <PublicPalette />
     </div>
   );
 }

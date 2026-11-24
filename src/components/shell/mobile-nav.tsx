@@ -1,6 +1,7 @@
 "use client";
 
 import { Menu } from "lucide-react";
+import { BrandName } from "@/components/brand";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -30,8 +31,8 @@ export function MobileNav({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50" />
         <DialogPrimitive.Content className="bg-sidebar text-sidebar-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r shadow-lg duration-200">
-          <DialogPrimitive.Title className="px-4 py-4 text-lg font-semibold">
-            Prepare Loop
+          <DialogPrimitive.Title className="px-4 py-4 text-[17px]">
+            <BrandName />
           </DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
             Main navigation

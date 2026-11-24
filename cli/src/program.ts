@@ -5,8 +5,10 @@ import { apiRequest, callOperation } from "./client";
 import {
   credentialsFile,
   credentialsTooOpen,
-  DEFAULT_PROFILE,
+  defaultUrl,
+  forgetProfile,
   readConfig,
+  readCredentials,
   rememberProfile,
   resolveTarget,
   saveCredential,
@@ -17,7 +19,15 @@ import { CliError, EXIT, hintFor } from "./errors";
 import { makeStyle, table, type Style } from "./format";
 import type { Io } from "./io";
 import { render } from "./render";
-import { installSkill, skillDir, skillState } from "./skill";
+import {
+  AGENT_NAMES,
+  AGENTS,
+  installSkill,
+  installTargets,
+  installedSkills,
+  skillDir,
+  skillState,
+} from "./skill";
 import {
   isNewer,
   latestVersion,
@@ -111,11 +121,7 @@ function runtime(io: Io, cmd: Command): Runtime {
 }
 
 function requireUrl(rt: Runtime): string {
-  if (rt.target.url) return rt.target.url;
-  throw new CliError(
-    "usage",
-    `No URL for profile "${rt.target.profile}". Run \`prepareloop login --profile ${rt.target.profile} --url https://…\``,
-  );
+  return rt.target.url;
 }
 
 function print(rt: Runtime, operation: string, data: unknown) {
@@ -130,8 +136,14 @@ export function buildProgram(io: Io): Command {
     )
     .version(CLI_VERSION, "-v, --version")
     .option("--json", "print one JSON document ({ ok, data } or { ok, error })")
-    .option("--profile <name>", "which saved app to use (default: dev, or `profile use`)")
-    .option("--url <url>", "app URL for this command (overrides the profile)")
+    .option(
+      "--profile <account>",
+      "which signed-in account to use (default: the last one you signed in as, or `profile use`)",
+    )
+    .option(
+      "--url <url>",
+      "the app to talk to (default: the hosted app; e.g. http://localhost:3000 for your own copy)",
+    )
     .option("-y, --yes", "don't ask before destructive operations")
     .option("-q, --quiet", "print nothing on success")
     .option("--no-color", "disable colours")
@@ -282,7 +294,7 @@ function addAccountCommands(program: Command, io: Io) {
     .option("--no-browser", "don't try to open a browser; just print the link")
     .addHelpText(
       "after",
-      "\nExamples:\n  $ prepareloop login                                  # dev profile, http://localhost:3000\n  $ prepareloop login --profile prod --url https://prepareloop.example.com\n  $ prepareloop login --token - < token.txt",
+      "\nExamples:\n  $ prepareloop login                              # the hosted app, approved in your browser\n  $ prepareloop login --url http://localhost:3000  # your own copy of the app\n  $ prepareloop login --token - < token.txt",
     )
     .exitOverride()
     .action(async (options: { token?: string; browser?: boolean }, command: Command) => {
@@ -299,15 +311,18 @@ function addAccountCommands(program: Command, io: Io) {
       } else {
         credential = await deviceLogin(rt, url, options.browser !== false);
       }
-      const previous = rt.target.tokenSource === "credentials" ? rt.target.token : null;
-      rememberProfile(io, rt.target.profile, url);
-      saveCredential(io, rt.target.profile, credential);
+      // The profile is the account: named after its email, unless --profile names it.
+      const name = rt.opts.profile ?? credential.email ?? "default";
+      const sameApp = readConfig(io).profiles[name]?.url === url;
+      const previous = sameApp ? (readCredentials(io)[name]?.token ?? null) : null;
+      rememberProfile(io, name, url);
+      saveCredential(io, name, credential);
       if (previous && previous !== credential.token) {
         // Replace, don't accumulate: revoke the token this profile used before.
         await callOperation(io, { url, token: previous }, "auth.logout", {}).catch(() => {});
       }
       const summary = {
-        profile: rt.target.profile,
+        profile: name,
         url,
         email: credential.email,
         access: credential.access,
@@ -316,7 +331,7 @@ function addAccountCommands(program: Command, io: Io) {
       if (rt.opts.json) io.stdout(JSON.stringify({ ok: true, data: summary }, null, 2) + "\n");
       else if (!rt.opts.quiet) {
         io.stdout(
-          `Signed in as ${rt.style.bold(credential.email ?? "you")} on ${url} (profile ${rt.target.profile}, ${
+          `Signed in as ${rt.style.bold(credential.email ?? "you")} on ${url} (${
             credential.access === "write" ? "read + write" : "read only"
           }${credential.expiresAt ? `, expires ${credential.expiresAt.slice(0, 10)}` : ""}).\n`,
         );
@@ -340,10 +355,12 @@ function addAccountCommands(program: Command, io: Io) {
             throw error;
         });
       }
-      saveCredential(io, rt.target.profile, null);
-      const data = { profile: rt.target.profile, signedOut: true };
+      const profile = rt.target.profile;
+      if (profile) forgetProfile(io, profile);
+      const data = { profile, signedOut: profile !== null };
       if (rt.opts.json) io.stdout(JSON.stringify({ ok: true, data }, null, 2) + "\n");
-      else if (!rt.opts.quiet) io.stdout(`Signed out of profile ${rt.target.profile}.\n`);
+      else if (!rt.opts.quiet)
+        io.stdout(profile ? `Signed out of ${profile}.\n` : "You weren't signed in.\n");
     });
 
   program
@@ -358,8 +375,7 @@ function addAccountCommands(program: Command, io: Io) {
         const s = rt.style;
         io.stdout(
           [
-            `Profile   ${status.profile}`,
-            `App       ${status.url ?? s.red("no URL set")} ${status.reachable ? s.green("reachable") : s.red("unreachable")}`,
+            `App       ${status.url} ${status.reachable ? s.green("reachable") : s.red("unreachable")}`,
             `Contract  app ${status.appContract ?? "?"}, CLI ${status.cliContract}`,
             `Account   ${status.signedIn ? `${status.email} (${status.access === "write" ? "read + write" : "read only"})` : s.yellow("not signed in")}`,
             status.expiresAt ? `Expires   ${status.expiresAt.slice(0, 10)}` : "",
@@ -393,32 +409,54 @@ function addAccountCommands(program: Command, io: Io) {
 
   const skill = program
     .command("skill")
-    .description("The prepare-loop agent skill (for Claude Code and other agents)");
+    .description(
+      "The prepare-loop agent skill, for Claude Code, Codex, Cursor and other coding agents",
+    );
   skill.exitOverride();
+  const agentHelp = `just this coding agent: ${AGENT_NAMES.join(", ")}`;
   skill
     .command("install")
-    .description("Install or update the agent skill (default: ~/.claude/skills/prepare-loop)")
-    .option("--project", "install into ./.claude/skills instead, for this project only")
-    .option("--dir <path>", "install into <path>/prepare-loop (for other agents' skill folders)")
+    .description(
+      "Install or update the agent skill in every coding agent on this machine (or the one you name)",
+    )
+    .option("--agent <name>", agentHelp)
+    .option("--project", "install into this project's folders, not your own")
+    .option("--dir <path>", "install into <path>/prepare-loop (any other agent's skills folder)")
+    .addHelpText(
+      "after",
+      "\nExamples:\n  $ prepareloop skill install                    # every agent it finds: Claude Code, Codex, Cursor…\n  $ prepareloop skill install --agent codex      # just Codex\n  $ prepareloop skill install --project          # this repository only\n  $ prepareloop skill install --dir ~/my-agent/skills",
+    )
     .exitOverride()
-    .action(async (options: { project?: boolean; dir?: string }, command: Command) => {
-      const rt = runtime(io, command);
-      const target = skillDir(io, options);
-      const files = await installSkill(target);
-      if (rt.opts.json) {
-        io.stdout(
-          JSON.stringify({ ok: true, data: { path: target, files: files.length } }, null, 2) + "\n",
-        );
-      } else if (!rt.opts.quiet) {
-        io.stdout(`Installed the prepare-loop skill in ${target} (${files.length} files).\n`);
-      }
-    });
+    .action(
+      async (options: { agent?: string; project?: boolean; dir?: string }, command: Command) => {
+        const rt = runtime(io, command);
+        const installed = [];
+        for (const target of installTargets(io, options)) {
+          const files = await installSkill(target.path);
+          installed.push({ ...target, files: files.length });
+        }
+        if (rt.opts.json) {
+          io.stdout(JSON.stringify({ ok: true, data: { installed } }, null, 2) + "\n");
+        } else if (!rt.opts.quiet) {
+          for (const t of installed) {
+            const who = t.agent ? `${AGENTS[t.agent].label}: ` : "";
+            io.stdout(`Installed the prepare-loop skill. ${who}${t.path}\n`);
+          }
+          if (!options.agent && !options.dir) {
+            io.stdout(
+              "Use another agent too? Install it, then run this again (or pass --agent <name>).\n",
+            );
+          }
+        }
+      },
+    );
   skill
     .command("path")
     .description("Where the skill is (or would be) installed, and whether it's current")
+    .option("--agent <name>", agentHelp)
     .option("--project", "the project location instead")
     .exitOverride()
-    .action(async (options: { project?: boolean }, command: Command) => {
+    .action(async (options: { agent?: string; project?: boolean }, command: Command) => {
       const rt = runtime(io, command);
       const target = skillDir(io, options);
       const data = { path: target, state: await skillState(target) };
@@ -457,9 +495,17 @@ function addAccountCommands(program: Command, io: Io) {
           `npm install failed (exit ${code}). Try: npm install -g ${PACKAGE_NAME}@latest`,
         );
       }
-      // The new version carries its own copy of the skill; refresh an installed one.
-      const skillInstalled = (await skillState(skillDir(io))) !== "missing";
-      if (skillInstalled) await io.exec("prepareloop", ["skill", "install", "--quiet"]);
+      // The new version carries its own copy of the skill; refresh every installed one.
+      const installed = await installedSkills(io);
+      for (const { agent } of installed) {
+        await io.exec(
+          "prepareloop",
+          agent === "claude"
+            ? ["skill", "install", "--quiet"]
+            : ["skill", "install", "--agent", agent, "--quiet"],
+        );
+      }
+      const skillInstalled = installed.length > 0;
       report(
         { current: latest, previous: CLI_VERSION, upgraded: true, skillUpdated: skillInstalled },
         `Upgraded prepareloop ${CLI_VERSION} → ${latest}${skillInstalled ? " and refreshed the agent skill" : ""}.`,
@@ -468,11 +514,11 @@ function addAccountCommands(program: Command, io: Io) {
 
   const profile = program
     .command("profile")
-    .description("Saved apps (e.g. dev on localhost, prod deployed)");
+    .description("Signed-in accounts (most people only ever have one)");
   profile.exitOverride();
   profile
     .command("list")
-    .description("List saved profiles")
+    .description("List the accounts you've signed in to")
     .exitOverride()
     .action((_: unknown, command: Command) => {
       const rt = runtime(io, command);
@@ -480,7 +526,7 @@ function addAccountCommands(program: Command, io: Io) {
       const rows = Object.entries(config.profiles).map(([name, p]) => ({
         name,
         url: p.url,
-        default: name === (config.defaultProfile ?? DEFAULT_PROFILE) ? "yes" : "",
+        default: name === config.defaultProfile ? "yes" : "",
         signedIn: resolveTarget(io, { profile: name }).credential ? "yes" : "no",
       }));
       if (rt.opts.json) io.stdout(JSON.stringify({ ok: true, data: rows }, null, 2) + "\n");
@@ -488,23 +534,23 @@ function addAccountCommands(program: Command, io: Io) {
     });
   profile
     .command("use")
-    .description("Make a profile the default")
-    .argument("<name>")
+    .description("Switch to another account you've signed in to")
+    .argument("<account>")
     .exitOverride()
     .action((name: string, _: unknown, command: Command) => {
       const rt = runtime(io, command);
       const config = readConfig(io);
-      if (!config.profiles[name] && name !== DEFAULT_PROFILE) {
+      if (!config.profiles[name]) {
         throw new CliError(
           "not_found",
-          `No profile "${name}". Create it with \`prepareloop login --profile ${name} --url …\``,
+          `Not signed in as "${name}". Sign in with \`prepareloop login\`; \`prepareloop profile list\` shows your accounts.`,
         );
       }
       config.defaultProfile = name;
       writeConfig(io, config);
       if (rt.opts.json)
         io.stdout(JSON.stringify({ ok: true, data: { defaultProfile: name } }, null, 2) + "\n");
-      else if (!rt.opts.quiet) io.stdout(`Default profile is now ${name}.\n`);
+      else if (!rt.opts.quiet) io.stdout(`Now using ${name}.\n`);
     });
 }
 
@@ -555,8 +601,8 @@ async function deviceLogin(rt: Runtime, url: string, openBrowser: boolean): Prom
 }
 
 type Status = {
-  profile: string;
-  url: string | null;
+  profile: string | null;
+  url: string;
   reachable: boolean;
   appContract: number | null;
   cliContract: number;
@@ -636,34 +682,48 @@ async function runDoctor(rt: Runtime): Promise<Check[]> {
         }
       : { name: "Credentials file", status: "ok", detail: "private" },
   );
-  const skill = await skillState(skillDir(io));
+  const skills = await installedSkills(io);
+  const outdated = skills.filter((k) => k.state === "outdated");
   checks.push(
-    skill === "current"
-      ? { name: "Agent skill", status: "ok", detail: skillDir(io) }
-      : {
+    skills.length === 0
+      ? {
           name: "Agent skill",
           status: "warn",
-          detail: skill === "missing" ? "not installed" : "older than this CLI",
-          fix: "prepareloop skill install",
-        },
+          detail: "not installed",
+          fix: "prepareloop skill install (add --agent codex, cursor… for other agents)",
+        }
+      : outdated.length > 0
+        ? {
+            name: "Agent skill",
+            status: "warn",
+            detail: `older than this CLI for ${outdated.map((k) => AGENTS[k.agent].label).join(", ")}`,
+            fix: outdated
+              .map((k) =>
+                k.agent === "claude"
+                  ? "prepareloop skill install"
+                  : `prepareloop skill install --agent ${k.agent}`,
+              )
+              .join("; "),
+          }
+        : {
+            name: "Agent skill",
+            status: "ok",
+            detail: skills.map((k) => `${AGENTS[k.agent].label}: ${k.path}`).join(", "),
+          },
   );
   const status = await checkStatus(rt);
   checks.push(
-    !status.url
-      ? {
-          name: "App URL",
+    status.reachable
+      ? { name: "App", status: "ok", detail: `${status.url} is reachable` }
+      : {
+          name: "App",
           status: "fail",
-          detail: "not set",
-          fix: `prepareloop login --profile ${status.profile} --url https://…`,
-        }
-      : status.reachable
-        ? { name: "App", status: "ok", detail: `${status.url} is reachable` }
-        : {
-            name: "App",
-            status: "fail",
-            detail: `can't reach ${status.url}`,
-            fix: "Start the app (npm run dev / docker compose up) or fix the URL",
-          },
+          detail: `can't reach ${status.url}`,
+          fix:
+            status.url === defaultUrl(rt.io)
+              ? "Check your internet connection, then try again"
+              : "Start the app (npm run dev / docker compose up) or fix the URL",
+        },
   );
   if (status.reachable) {
     const compat = status.appContract === status.cliContract;

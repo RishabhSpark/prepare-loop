@@ -15,8 +15,8 @@ import {
 import { Kbd } from "@/components/marketing/kit";
 
 /**
- * The landing page is driven by the keyboard, the same way the app is: ⌘K opens this
- * palette, `g` then a letter jumps to a section, and `?` brings you to the shortcut list.
+ * The public pages are driven by the keyboard, the same way the app is: ⌘K opens this
+ * palette, `g` then a letter jumps somewhere, and `?` brings you to the shortcut list.
  * It uses the app's own command dialog, so what you try here is what you get inside.
  */
 
@@ -26,22 +26,26 @@ const OPEN_PALETTE_EVENT = "prepare-loop:open-landing-palette";
 type Destination = { label: string; shortcut: string; to: string };
 
 const DESTINATIONS: Destination[] = [
-  { label: "Today — the daily plan", shortcut: "g t", to: "#top" },
-  { label: "Your week — hours and pace", shortcut: "g w", to: "#week" },
-  { label: "Applications pipeline", shortcut: "g a", to: "#pipeline" },
-  { label: "DSA, revision and the rest", shortcut: "g d", to: "#features" },
-  { label: "Keyboard shortcuts", shortcut: "?", to: "#keyboard" },
-  { label: "CLI and agent skill", shortcut: "g c", to: "#cli" },
+  { label: "Today — the daily plan", shortcut: "g t", to: "/#top" },
+  { label: "Your week — hours and pace", shortcut: "g w", to: "/#week" },
+  { label: "Revision — spaced repetition", shortcut: "g r", to: "/#revision" },
+  { label: "Applications pipeline", shortcut: "g a", to: "/#pipeline" },
+  { label: "DSA, dashboard and the rest", shortcut: "g d", to: "/#features" },
+  { label: "Keyboard shortcuts", shortcut: "?", to: "/#keyboard" },
+  { label: "Install the CLI and skill", shortcut: "g i", to: "/install" },
+  { label: "CLI docs", shortcut: "g c", to: "/docs/cli" },
 ];
 
 /** Second key of a "g then key" jump. */
 const JUMPS: Record<string, string> = {
-  t: "#top",
-  w: "#week",
-  a: "#pipeline",
-  d: "#features",
-  k: "#keyboard",
-  c: "#cli",
+  t: "/#top",
+  w: "/#week",
+  r: "/#revision",
+  a: "/#pipeline",
+  d: "/#features",
+  k: "/#keyboard",
+  i: "/install",
+  c: "/docs/cli",
 };
 
 const SHORTCUTS: { caps: string[]; label: string }[] = [
@@ -59,7 +63,8 @@ function isTypingIn(target: EventTarget | null) {
   return tag === "input" || tag === "textarea" || el?.isContentEditable === true;
 }
 
-export function KeyboardSection() {
+/** The palette and its keyboard shortcuts, mounted once by the public layout. */
+export function PublicPalette() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   // Set by `g`, and only honoured by the next key within a short window.
@@ -67,11 +72,13 @@ export function KeyboardSection() {
 
   function jump(to: string) {
     setOpen(false);
-    if (!to.startsWith("#")) {
-      router.push(to);
+    const [route, hash] = to.split("#");
+    // Already on that page: scroll instead of navigating, so the palette feels instant.
+    if (hash && route === window.location.pathname) {
+      document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
-    document.querySelector(to)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    router.push(to);
   }
 
   useEffect(() => {
@@ -85,7 +92,7 @@ export function KeyboardSection() {
 
       if (e.key === "?") {
         e.preventDefault();
-        jump("#keyboard");
+        jump("/#keyboard");
         return;
       }
       if (e.key.toLowerCase() === "g") {
@@ -108,46 +115,49 @@ export function KeyboardSection() {
       document.removeEventListener("keydown", onKeyDown);
       window.removeEventListener(OPEN_PALETTE_EVENT, onOpen);
     };
-    // `jump` only reads refs and the router, both stable for the life of the page.
+    // `jump` only reads refs and the router, both stable for the life of the layout.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <>
-      <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Jump to a section, or type to filter…" />
-        <CommandList>
-          <CommandEmpty>Nothing matches that. Try “pace” or “CLI”.</CommandEmpty>
-          <CommandGroup heading="Go to">
-            {DESTINATIONS.map((d) => (
-              <CommandItem key={d.label} onSelect={() => jump(d.to)}>
-                {d.label}
-                <CommandShortcut>{d.shortcut}</CommandShortcut>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-          <CommandGroup heading="Account">
-            <CommandItem onSelect={() => jump("/signin")}>Sign in</CommandItem>
-          </CommandGroup>
-        </CommandList>
-      </CommandDialog>
+    <CommandDialog open={open} onOpenChange={setOpen}>
+      <CommandInput placeholder="Jump somewhere, or type to filter…" />
+      <CommandList>
+        <CommandEmpty>Nothing matches that. Try “pace”, “install” or “CLI”.</CommandEmpty>
+        <CommandGroup heading="Go to">
+          {DESTINATIONS.map((d) => (
+            <CommandItem key={d.label} onSelect={() => jump(d.to)}>
+              {d.label}
+              <CommandShortcut>{d.shortcut}</CommandShortcut>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+        <CommandGroup heading="Account">
+          <CommandItem onSelect={() => jump("/signin")}>Sign in</CommandItem>
+        </CommandGroup>
+      </CommandList>
+    </CommandDialog>
+  );
+}
 
-      <div className="mk-rise border-mk-line bg-mk-line grid gap-px overflow-hidden rounded-2xl border sm:grid-cols-2 lg:grid-cols-3">
-        {SHORTCUTS.map((s) => (
-          <div
-            key={s.label}
-            className="bg-mk-card text-mk-ink-2 flex items-center gap-3 px-5 py-4 text-[13.5px]"
-          >
-            <span className="flex min-w-[76px] shrink-0 gap-1">
-              {s.caps.map((c) => (
-                <Kbd key={c}>{c}</Kbd>
-              ))}
-            </span>
-            {s.label}
-          </div>
-        ))}
-      </div>
-    </>
+/** The landing page's sheet of the app's shortcuts. */
+export function KeyboardSection() {
+  return (
+    <div className="mk-rise border-mk-line bg-mk-line grid gap-px overflow-hidden rounded-xl border sm:grid-cols-2 lg:grid-cols-3">
+      {SHORTCUTS.map((s) => (
+        <div
+          key={s.label}
+          className="bg-mk-card text-mk-ink-2 flex items-center gap-3 px-5 py-4 text-[13.5px]"
+        >
+          <span className="flex min-w-[76px] shrink-0 gap-1">
+            {s.caps.map((c) => (
+              <Kbd key={c}>{c}</Kbd>
+            ))}
+          </span>
+          {s.label}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -157,7 +167,7 @@ export function PaletteButton() {
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
-      className="border-mk-line bg-mk-card text-mk-muted hover:border-mk-line-2 hover:text-mk-ink focus-visible:outline-mk-ember hidden h-8 items-center gap-2 rounded-lg border pr-2 pl-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:inline-flex"
+      className="border-mk-line bg-mk-card text-mk-muted hover:border-mk-line-2 hover:text-mk-ink focus-visible:outline-ring hidden h-8 items-center gap-2 rounded-lg border pr-2 pl-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:inline-flex"
     >
       <SearchIcon className="size-3.5" />
       Search

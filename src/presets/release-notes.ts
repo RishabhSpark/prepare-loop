@@ -19,6 +19,35 @@ export type ReleaseNoteEntry = {
 
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: "1.2.0",
+    releasedOn: "2026-11-24",
+    title: "One look, and your agent too",
+    summary:
+      "The website now looks like the app, and the CLI works with whichever coding agent you use.",
+    items: [
+      {
+        kind: "improved",
+        text: "The home page and sign-in page use the app's own look, with real screenshots of the app in light and dark, and they work properly on phones.",
+      },
+      {
+        kind: "new",
+        text: "Install and docs pages for the CLI, with steps for macOS, Windows and Linux.",
+      },
+      {
+        kind: "new",
+        text: "The Prepare Loop logo in the sidebar and the browser tab, an icon for your phone's home screen, and a preview card when you share a link.",
+      },
+      {
+        kind: "improved",
+        text: "prepareloop login now signs in to Prepare Loop with no setup, and each account is saved under its email.",
+      },
+      {
+        kind: "new",
+        text: "prepareloop skill install adds the skill to every coding agent on your computer: Claude Code, Codex, Cursor, Antigravity, Gemini CLI and GitHub Copilot.",
+      },
+    ],
+  },
+  {
     version: "1.1.0",
     releasedOn: "2026-11-24",
     title: "A front door",

@@ -26,19 +26,22 @@
 - **`not_found`:** check the spelling, or use `prepareloop search <text>`. Records belonging
   to other users are never visible, by design.
 - **`confirmation_required`:** a destructive command was run without `--yes`.
-- **`unreachable`:** the app isn't running, or the URL is wrong. `prepareloop status` shows
-  which URL and profile are in use. In development the app runs on
-  `http://localhost:3000` (start it with `npm run dev` or `docker compose up`).
+- **`unreachable`:** the CLI can't reach the app. `prepareloop status` shows which app and
+  account are in use. The hosted app is the default; if the user runs their own copy, it may
+  not be started (`npm run dev` or `docker compose up`), or the URL may be wrong.
 - **`unknown_operation`:** the app is older than the CLI. Update the app, or run
   `prepareloop doctor`.
 - **`rate_limited`:** too many requests in a minute. Wait a moment before retrying.
 - **A "newer app" warning** on stderr: run `prepareloop upgrade`.
 
-## Several apps (profiles)
+## Accounts (profiles)
 
-`prepareloop login --profile prod --url https://…` saves a second app, such as a deployed one.
-Use `--profile prod` on any command, or make it the default with `prepareloop profile use prod`.
-The `PREPARELOOP_URL` and `PREPARELOOP_TOKEN` environment variables override both.
+`prepareloop login` signs in to the hosted app; nothing else is needed. Each account is saved
+as a profile named after its email, and the last one signed in to is the current one.
+`prepareloop profile list` shows them and `prepareloop profile use <email>` switches. Someone
+running their own copy signs in with `prepareloop login --url http://localhost:3000` (or their
+deployment's address). The `PREPARELOOP_URL` and `PREPARELOOP_TOKEN` environment variables
+override all of this.
 
 ## Checking the setup
 

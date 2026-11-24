@@ -56,6 +56,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Launch-video working files from /brag (git-ignored).
+    "brag-output*/**",
   ]),
 ]);
 

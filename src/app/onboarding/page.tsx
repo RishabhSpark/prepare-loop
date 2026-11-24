@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { LoopMark } from "@/components/brand";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDb } from "@/db/client";
 import { getSettings } from "@/db/repos/settings";
@@ -15,6 +16,7 @@ export default async function OnboardingPage() {
     <main className="mx-auto flex min-h-screen max-w-3xl items-center p-4">
       <Card className="w-full">
         <CardHeader>
+          <LoopMark className="mb-2 size-8" />
           <CardTitle className="text-xl">Welcome to Prepare Loop</CardTitle>
           <CardDescription>
             A few questions so the planner can fit your schedule. You can change all of this later

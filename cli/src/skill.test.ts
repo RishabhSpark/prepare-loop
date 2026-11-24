@@ -1,9 +1,17 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { commandReference, referenceFiles } from "./docs";
-import { installSkill, SKILL_NAME, skillState } from "./skill";
+import { installSkill, installTargets, SKILL_NAME, skillState } from "./skill";
 import { SKILL_FILES } from "./skill-files";
 import { makeCli } from "./test-harness";
 
@@ -87,15 +95,68 @@ describe("the prepare-loop skill", () => {
     try {
       const before = await cli("doctor", "--json");
       const check = before.json.data.checks.find((c: { name: string }) => c.name === "Agent skill");
-      expect(check).toMatchObject({ status: "warn", fix: "prepareloop skill install" });
+      expect(check).toMatchObject({ status: "warn", detail: "not installed" });
+      expect(check.fix).toMatch(/^prepareloop skill install/);
 
       const installed = await cli("skill", "install", "--json");
-      expect(installed.json.data.path).toBe(path.join(home, ".claude", "skills", SKILL_NAME));
+      // No coding agent on this (fresh) machine: it falls back to Claude Code's folder.
+      expect(installed.json.data.installed).toEqual([
+        {
+          agent: "claude",
+          path: path.join(home, ".claude", "skills", SKILL_NAME),
+          files: expect.any(Number),
+        },
+      ]);
       const state = await cli("skill", "path", "--json");
       expect(state.json.data.state).toBe("current");
 
       const custom = await cli("skill", "install", "--dir", path.join(home, "agents"), "--json");
-      expect(custom.json.data.path).toBe(path.join(home, "agents", SKILL_NAME));
+      expect(custom.json.data.installed[0].path).toBe(path.join(home, "agents", SKILL_NAME));
+
+      // Other coding agents get their own folders.
+      const codex = await cli("skill", "install", "--agent", "codex", "--json");
+      expect(codex.json.data.installed).toEqual([
+        {
+          agent: "codex",
+          path: path.join(cli.dir, ".codex", "skills", SKILL_NAME),
+          files: expect.any(Number),
+        },
+      ]);
+      const cursor = await cli("skill", "path", "--agent", "cursor", "--json");
+      expect(cursor.json.data).toEqual({
+        path: path.join(cli.dir, ".cursor", "skills", SKILL_NAME),
+        state: "missing",
+      });
+      const unknown = await cli("skill", "install", "--agent", "notepad", "--json");
+      expect(unknown.code).toBe(2);
+
+      // doctor now sees both installs.
+      const after = await cli("doctor", "--json");
+      const ok = after.json.data.checks.find((c: { name: string }) => c.name === "Agent skill");
+      expect(ok.status).toBe("ok");
+      expect(ok.detail).toContain("Codex");
+    } finally {
+      cli.cleanup();
+    }
+  });
+
+  it("installs into every coding agent it finds, one copy per shared folder", async () => {
+    const cli = makeCli();
+    try {
+      // Cursor, Codex and Antigravity are "installed": their folders exist.
+      for (const dir of [".cursor", ".codex", path.join(".gemini", "antigravity")]) {
+        mkdirSync(path.join(cli.dir, dir), { recursive: true });
+      }
+      const res = await cli("skill", "install", "--json");
+      expect(res.json.data.installed.map((t: { agent: string }) => t.agent)).toEqual([
+        "codex",
+        "cursor",
+        "antigravity",
+      ]);
+      // In a project, Codex and Antigravity both read .agents/skills: one copy is enough.
+      // (Planned only, so the test writes nothing into the working directory.)
+      const project = installTargets(cli.io, { project: true });
+      expect(project.map((t) => t.agent)).toEqual(["codex", "cursor"]);
     } finally {
       cli.cleanup();
     }
