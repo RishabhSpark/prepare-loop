@@ -1,10 +1,11 @@
-.git
-.github
-e2e
-docs
+# Anchored to the repo root (leading /): a bare "docs" would also drop src/app/(marketing)/docs.
+/.git
+/.github
+/e2e
+/docs
 cli/dist
 *.db
 *.db-shm
 *.db-wal
-playwright-report
-test-results
+/playwright-report
+/test-results
