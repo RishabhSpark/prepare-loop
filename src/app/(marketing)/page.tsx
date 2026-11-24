@@ -46,7 +46,12 @@ const LANES: Lane[] = [
     stage: "Applied",
     count: 4,
     cards: [
-      { name: "Northwind", role: "Backend Engineer", due: "follow up — 9 days, no reply", hot: true },
+      {
+        name: "Northwind",
+        role: "Backend Engineer",
+        due: "follow up — 9 days, no reply",
+        hot: true,
+      },
       { name: "Helix", role: "Platform Engineer", due: "applied 2 days ago" },
     ],
   },
@@ -217,7 +222,9 @@ export default async function LandingPage() {
 
           <div className="mk-rise border-mk-line bg-mk-card flex flex-col gap-3.5 rounded-2xl border p-6">
             <Eyebrow tone="muted">First run</Eyebrow>
-            <h3 className="text-[19px] font-semibold tracking-tight">Four questions, then it plans</h3>
+            <h3 className="text-[19px] font-semibold tracking-tight">
+              Four questions, then it plans
+            </h3>
             <ul className="flex flex-col gap-2">
               {FIRST_RUN.map((q) => (
                 <li key={q} className="text-mk-ink-2 flex items-start gap-2.5 text-[13.5px]">
@@ -235,10 +242,7 @@ export default async function LandingPage() {
       </section>
 
       {/* ---------------- pipeline ---------------- */}
-      <section
-        id="pipeline"
-        className="border-mk-line bg-mk-card mb-26 border-t border-b py-22"
-      >
+      <section id="pipeline" className="border-mk-line bg-mk-card mb-26 border-t border-b py-22">
         <div className="mx-auto w-full max-w-6xl px-6">
           <div className="mk-rise mb-10 flex max-w-[56ch] flex-col gap-4">
             <Eyebrow>Applications</Eyebrow>
@@ -334,8 +338,8 @@ export default async function LandingPage() {
             Built for people who don&apos;t reach for the mouse
           </h2>
           <p className="text-mk-ink-2 max-w-[50ch] text-[17px]">
-            Try it on this page: press <Kbd>⌘K</Kbd>, or <Kbd>g</Kbd> then a letter, or{" "}
-            <Kbd>?</Kbd> for the list. It&apos;s the same command palette the app uses.
+            Try it on this page: press <Kbd>⌘K</Kbd>, or <Kbd>g</Kbd> then a letter, or <Kbd>?</Kbd>{" "}
+            for the list. It&apos;s the same command palette the app uses.
           </p>
         </div>
         <KeyboardSection />
@@ -350,10 +354,10 @@ export default async function LandingPage() {
               Or talk to your prep from the terminal
             </h2>
             <p className="text-mk-ink-2 max-w-[48ch] text-[16px] leading-relaxed">
-              Everything the app can do is an operation the <code className="font-mono">prepareloop</code>{" "}
-              CLI can do too — the same handlers, the same user scoping, authenticated with a
-              personal token. Install the bundled skill and Claude Code can read and update your
-              real data.
+              Everything the app can do is an operation the{" "}
+              <code className="font-mono">prepareloop</code> CLI can do too — the same handlers, the
+              same user scoping, authenticated with a personal token. Install the bundled skill and
+              Claude Code can read and update your real data.
             </p>
             <p className="text-mk-muted text-[13px] leading-relaxed">
               “What&apos;s on my plate today?” · “Log Two Sum, solved clean in 25 minutes” · “I have
@@ -413,7 +417,10 @@ export default async function LandingPage() {
             </Link>
             <a
               href="#top"
-              className={cn(ctaLine, "border-white/25 text-current hover:border-white hover:bg-white/10")}
+              className={cn(
+                ctaLine,
+                "border-white/25 text-current hover:border-white hover:bg-white/10",
+              )}
             >
               Back to the top
             </a>

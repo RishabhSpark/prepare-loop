@@ -59,7 +59,8 @@ export default function MarketingLayout({ children }: LayoutProps<"/">) {
       <footer className="border-mk-line-2 border-t">
         <div className="text-mk-muted mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-7 text-[13.5px]">
           <span>
-            Prepare Loop <span className="tabular-nums">v{process.env.NEXT_PUBLIC_APP_VERSION}</span>
+            Prepare Loop{" "}
+            <span className="tabular-nums">v{process.env.NEXT_PUBLIC_APP_VERSION}</span>
           </span>
           {/* Only public destinations here: /releases and the rest of the app need a session. */}
           <nav className="ml-auto flex flex-wrap items-center gap-5">
