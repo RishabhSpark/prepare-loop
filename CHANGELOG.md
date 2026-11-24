@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/RishabhSpark/prepare-loop/compare/v1.2.0...v1.2.1) (2026-11-24)
+
+
+### Bug Fixes
+
+* serve /docs/cli on Vercel by anchoring .vercelignore patterns to the repo root ([#168](https://github.com/RishabhSpark/prepare-loop/issues/168)) ([1b06cb3](https://github.com/RishabhSpark/prepare-loop/commit/1b06cb3f65742263089b13c76c0e1a4ce5d0bb78)), closes [#164](https://github.com/RishabhSpark/prepare-loop/issues/164)
+
 ## [1.2.0](https://github.com/RishabhSpark/prepare-loop/compare/v1.1.0...v1.2.0) (2026-11-24)
 
 
