@@ -12,12 +12,22 @@ prepareloop today --json          # machine-readable
 prepareloop --help
 ```
 
-It needs a running Prepare Loop app: your own deployment, or `http://localhost:3000` in
-development. Log in to more than one with profiles:
+`prepareloop login` signs in to the hosted app at
+[prepare-loop.vercel.app](https://prepare-loop.vercel.app). Running your own copy? Point it
+there instead:
 
 ```bash
-prepareloop login --profile prod --url https://prepareloop.example.com
-prepareloop profile use prod
+prepareloop login --url http://localhost:3000
+```
+
+Each account you sign in to is saved under its email; `prepareloop profile use <email>` switches.
+
+The agent skill works with Claude Code, Codex, Cursor, Antigravity, Gemini CLI and GitHub
+Copilot:
+
+```bash
+prepareloop skill install                   # every coding agent it finds on this machine
+prepareloop skill install --agent codex     # just one: claude, codex, cursor, antigravity…
 ```
 
 Requires Node.js 22 or later.

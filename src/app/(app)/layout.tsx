@@ -1,4 +1,5 @@
 import { CommandButton, CommandPalette } from "@/components/shell/command-palette";
+import { BrandName } from "@/components/brand";
 import { LegalLinks } from "@/components/legal";
 import { MobileNav } from "@/components/shell/mobile-nav";
 import { Shortcuts } from "@/components/shell/shortcuts";
@@ -61,7 +62,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="bg-background/95 sticky top-0 z-30 flex h-12 items-center gap-2 border-b px-4 backdrop-blur md:justify-end md:px-8">
           <MobileNav counts={counts} footer={footer} />
-          <span className="font-semibold md:hidden">Prepare Loop</span>
+          <Link href="/today" className="md:hidden">
+            <BrandName />
+          </Link>
           <div className="ml-auto md:ml-0">
             <CommandButton />
           </div>

@@ -22,7 +22,9 @@
     "test:e2e": "playwright test",
     "cli:build": "tsup --config cli/tsup.config.ts",
     "cli:install": "npm run cli:build && npm install -g ./cli",
-    "cli:docs": "tsx scripts/generate-cli-docs.ts"
+    "cli:docs": "tsx scripts/generate-cli-docs.ts",
+    "screenshots:seed": "node --conditions=react-server --import tsx scripts/screenshots/seed.ts",
+    "screenshots:capture": "tsx scripts/screenshots/capture.ts"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",

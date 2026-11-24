@@ -1,31 +1,27 @@
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
+import { LoopMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
+import todayLight from "../../assets/screenshots/today-light.png";
+import todayDark from "../../assets/screenshots/today-dark.png";
+import applicationsLight from "../../assets/screenshots/applications-light.png";
+import applicationsDark from "../../assets/screenshots/applications-dark.png";
+import revisionLight from "../../assets/screenshots/revision-light.png";
+import revisionDark from "../../assets/screenshots/revision-dark.png";
+import dashboardLight from "../../assets/screenshots/dashboard-light.png";
+import dashboardDark from "../../assets/screenshots/dashboard-dark.png";
+import interviewsLight from "../../assets/screenshots/interviews-light.png";
+import interviewsDark from "../../assets/screenshots/interviews-dark.png";
+import todayPhoneLight from "../../assets/screenshots/today-phone-light.png";
+import todayPhoneDark from "../../assets/screenshots/today-phone-dark.png";
+
+export { LoopMark };
 
 /**
- * Shared pieces for the public pages (landing and sign-in). These have their own surface
- * — the `mk-*` tokens in globals.css — rather than the signed-in app's neutral theme.
+ * Shared pieces for the public pages (landing, install, docs and sign-in). They use the
+ * `mk-*` tokens in globals.css, which resolve to the app's own theme, with the brand ember
+ * as the one accent.
  */
-
-/** The loop: an open ring with the accent arc that closes it. */
-export function LoopMark({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 22 22"
-      fill="none"
-      aria-hidden="true"
-      className={cn("size-[22px] shrink-0", className)}
-    >
-      <circle cx="11" cy="11" r="8.4" stroke="currentColor" strokeWidth="1.6" opacity="0.28" />
-      <path
-        d="M11 2.6a8.4 8.4 0 0 1 8.1 6.2"
-        stroke="var(--mk-ember)"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-      <circle cx="11" cy="11" r="2.1" fill="var(--mk-ember)" />
-    </svg>
-  );
-}
 
 export function Wordmark({ href = "/", className }: { href?: string; className?: string }) {
   return (
@@ -33,7 +29,7 @@ export function Wordmark({ href = "/", className }: { href?: string; className?:
       href={href}
       className={cn(
         "flex items-center gap-2.5 text-[15.5px] font-semibold tracking-tight",
-        "focus-visible:outline-mk-ember rounded focus-visible:outline-2 focus-visible:outline-offset-4",
+        "focus-visible:outline-ring rounded focus-visible:outline-2 focus-visible:outline-offset-4",
         className,
       )}
     >
@@ -85,15 +81,161 @@ export function Kbd({ children, className }: { children: React.ReactNode; classN
 }
 
 const ctaBase =
-  "inline-flex h-11 shrink-0 items-center justify-center gap-2.5 rounded-md px-5 text-[15px] font-medium tracking-tight transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-ember";
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2.5 rounded-md px-5 text-[15px] font-medium tracking-tight transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** Filled accent button. Dark text on ember in dark mode, where white would be unreadable. */
-export const ctaSolid = cn(
-  ctaBase,
-  "bg-mk-ember text-white hover:bg-mk-ember-ink dark:text-mk-ground dark:hover:bg-mk-ember-ink",
-);
+/** The app's own primary button, so the first click looks like every click after it. */
+export const ctaSolid = cn(ctaBase, "bg-primary text-primary-foreground hover:bg-primary/88");
 
 export const ctaLine = cn(
   ctaBase,
-  "border-mk-line-2 text-mk-ink hover:border-mk-ink hover:bg-mk-card border",
+  "border-mk-line-2 text-mk-ink hover:border-mk-ink hover:bg-mk-card-2 border",
 );
+
+/**
+ * Real screenshots of the app, taken from a demo account by `npm run screenshots:capture`
+ * (see scripts/screenshots). Static imports, so Next knows their size and fingerprints them.
+ */
+const SHOTS = {
+  today: { light: todayLight, dark: todayDark },
+  applications: { light: applicationsLight, dark: applicationsDark },
+  revision: { light: revisionLight, dark: revisionDark },
+  dashboard: { light: dashboardLight, dark: dashboardDark },
+  interviews: { light: interviewsLight, dark: interviewsDark },
+} satisfies Record<string, { light: StaticImageData; dark: StaticImageData }>;
+
+/**
+ * A real screen of the app in a window frame, in the visitor's theme. The app switches
+ * themes with a `.dark` class, so both images are rendered and one is hidden by CSS.
+ * `crop` keeps only the top of the screenshot at that aspect ratio.
+ */
+export function ProductShot({
+  name,
+  path,
+  alt,
+  crop,
+  sizes = "(min-width: 1152px) 1104px, 100vw",
+  preload = false,
+  className,
+}: {
+  name: keyof typeof SHOTS;
+  path: string;
+  alt: string;
+  crop?: string;
+  sizes?: string;
+  preload?: boolean;
+  className?: string;
+}) {
+  const image = (theme: "light" | "dark") => (
+    <Image
+      src={SHOTS[name][theme]}
+      alt={theme === "light" ? alt : ""}
+      aria-hidden={theme === "dark" ? true : undefined}
+      sizes={sizes}
+      quality={90}
+      preload={preload && theme === "light"}
+      className={cn(
+        "block w-full",
+        crop ? "h-full object-cover object-top-left" : "h-auto",
+        theme === "light" ? "dark:hidden" : "hidden dark:block",
+      )}
+    />
+  );
+  return (
+    <figure
+      className={cn(
+        "border-mk-line bg-mk-card overflow-hidden rounded-xl border shadow-2xl shadow-black/10 dark:shadow-black/60",
+        className,
+      )}
+    >
+      <div className="border-mk-line bg-mk-card-2 flex h-8 items-center gap-1.5 border-b px-3 sm:h-9 sm:gap-2 sm:px-3.5">
+        <span className="bg-mk-line-2 size-2 rounded-full sm:size-2.5" />
+        <span className="bg-mk-line-2 size-2 rounded-full sm:size-2.5" />
+        <span className="bg-mk-line-2 size-2 rounded-full sm:size-2.5" />
+        <span className="text-mk-muted ml-2 truncate font-mono text-[11px]">
+          prepare loop · {path}
+        </span>
+      </div>
+      <div className="overflow-hidden" style={crop ? { aspectRatio: crop } : undefined}>
+        {image("light")}
+        {image("dark")}
+      </div>
+    </figure>
+  );
+}
+
+/** The Today page as it looks on a phone, in a phone-shaped frame, in the visitor's theme. */
+export function PhoneShot({ alt, className }: { alt: string; className?: string }) {
+  return (
+    <figure
+      className={cn(
+        "border-mk-line-2 bg-mk-card mx-auto w-full max-w-[300px] overflow-hidden rounded-[2.2rem] border-[6px] shadow-2xl shadow-black/15 dark:border-neutral-800 dark:shadow-black/60",
+        className,
+      )}
+    >
+      <Image
+        src={todayPhoneLight}
+        alt={alt}
+        sizes="300px"
+        quality={90}
+        preload
+        className="block h-auto w-full dark:hidden"
+      />
+      <Image
+        src={todayPhoneDark}
+        alt=""
+        aria-hidden
+        sizes="300px"
+        quality={90}
+        className="hidden h-auto w-full dark:block"
+      />
+    </figure>
+  );
+}
+
+/** A block of shell commands, with the prompt drawn so it isn't copied with the command. */
+export function Terminal({
+  title = "terminal",
+  lines,
+  className,
+}: {
+  title?: string;
+  /** Commands start with "$ "; anything else is output; "#" lines are comments. */
+  lines: string[];
+  className?: string;
+}) {
+  return (
+    <figure
+      className={cn(
+        "border-mk-line bg-mk-card-2 overflow-hidden rounded-xl border text-left",
+        className,
+      )}
+    >
+      <figcaption className="border-mk-line text-mk-muted bg-mk-card flex h-9 items-center gap-2 border-b px-3 font-mono text-[11px]">
+        <span className="bg-mk-line-2 size-2.5 rounded-full" />
+        <span className="bg-mk-line-2 size-2.5 rounded-full" />
+        <span className="bg-mk-line-2 size-2.5 rounded-full" />
+        <span className="ml-1.5 truncate">{title}</span>
+      </figcaption>
+      <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[12.5px] leading-[1.85]">
+        <code>
+          {lines.map((line, i) =>
+            line.startsWith("$ ") ? (
+              <span key={i} className="block">
+                <span className="text-mk-ember select-none">$ </span>
+                <span className="text-mk-ink">{line.slice(2)}</span>
+              </span>
+            ) : line.startsWith("#") ? (
+              <span key={i} className="text-mk-muted block opacity-80 select-none">
+                {line}
+              </span>
+            ) : (
+              <span key={i} className="text-mk-muted block">
+                {line || " "}
+              </span>
+            ),
+          )}
+        </code>
+      </pre>
+    </figure>
+  );
+}

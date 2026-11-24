@@ -96,11 +96,18 @@ uses **personal API tokens**, which it gets through a **browser approval ("devic
 ### 3.1 Logging in (normal path)
 
 ```
-$ prepareloop login                                   # --url defaults to http://localhost:3000
-Open http://localhost:3000/cli/authorize and confirm the code  WDJB-MJHT
+$ prepareloop login                                   # --url defaults to the hosted app
+Open https://prepare-loop.vercel.app/cli/authorize and confirm the code  WDJB-MJHT
 (opening your browser…)  waiting for approval ✓
-Signed in as rishabh@… on http://localhost:3000 (token "laptop-cli", read + write)
+Signed in as rishabh@… on https://prepare-loop.vercel.app (read + write)
 ```
+
+The CLI ships pointed at the hosted app (`HOSTED_URL` in `cli/src/config.ts`), so users never
+type a URL. `--url` or `PREPARELOOP_URL` targets another app (a developer's
+`http://localhost:3000`), and `PREPARELOOP_DEFAULT_URL` replaces the built-in default, for a
+self-hosted deployment and for the tests. Each login is saved as a profile named after the
+account's email and becomes the current one. A saved token is only sent to the app it came
+from, so `--url` somewhere else never leaks it.
 
 1. The CLI calls `POST /api/v1/auth/device` and gets a `deviceCode` (secret, kept by the
    CLI), a `userCode` (`WDJB-MJHT`) and an expiry (10 minutes).

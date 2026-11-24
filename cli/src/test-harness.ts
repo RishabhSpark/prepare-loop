@@ -68,7 +68,8 @@ export function makeCli(env: Record<string, string | undefined> = {}): Cli {
   cli.onOpenBrowser = () => {};
   cli.execs = [];
   cli.io = {
-    env: { PREPARELOOP_CONFIG_DIR: dir, ...env },
+    // Never the real hosted app: a test that forgets --url fails fast instead.
+    env: { PREPARELOOP_CONFIG_DIR: dir, PREPARELOOP_DEFAULT_URL: "http://127.0.0.1:9", ...env },
     stdout: (s) => {
       out += s;
     },

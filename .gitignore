@@ -54,3 +54,6 @@ next-env.d.ts
 
 # CLI build output
 /cli/dist/
+
+# Launch videos and their working files from /brag (brag-output/, brag-output-<timestamp>/)
+/brag-output*/
