@@ -19,6 +19,27 @@ export type ReleaseNoteEntry = {
 
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: "1.1.0",
+    releasedOn: "2026-11-24",
+    title: "A front door",
+    summary:
+      "Prepare Loop now has a public home page, so you can see what it does before you sign in.",
+    items: [
+      {
+        kind: "new",
+        text: "A landing page that shows the app at work: a sample Today plan, your week's hours, the application pipeline, the command palette and the CLI and agent.",
+      },
+      {
+        kind: "improved",
+        text: "A redesigned sign-in page. Signed-in visitors go straight to the app, and Today now lives at /today.",
+      },
+      {
+        kind: "fixed",
+        text: "The command palette no longer crashes when you open it.",
+      },
+    ],
+  },
+  {
     version: "1.0.0",
     releasedOn: "2026-11-05",
     title: "Prepare Loop is public",
