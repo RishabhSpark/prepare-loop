@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/RishabhSpark/prepare-loop/compare/v1.0.0...v1.1.0) (2026-11-24)
+
+
+### Features
+
+* public landing page and a redesigned sign-in page ([#159](https://github.com/RishabhSpark/prepare-loop/issues/159)) ([3edcee8](https://github.com/RishabhSpark/prepare-loop/commit/3edcee822e77698a1a91011403da14cba6730eb3))
+
 ## [1.0.0](https://github.com/RishabhSpark/prepare-loop/compare/v0.1.0...v1.0.0) (2026-11-05)
 
 
