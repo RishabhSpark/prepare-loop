@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/RishabhSpark/prepare-loop/compare/prepareloop-v0.3.0...prepareloop-v0.4.0) (2026-11-24)
+
+
+### Features
+
+* the public site looks like the app; the CLI works out of the box with any coding agent ([#165](https://github.com/RishabhSpark/prepare-loop/issues/165)) ([8096ff6](https://github.com/RishabhSpark/prepare-loop/commit/8096ff63d5ac12d9bf54133aa57a2cdff9875514)), closes [#164](https://github.com/RishabhSpark/prepare-loop/issues/164)
+
 ## [0.3.0](https://github.com/RishabhSpark/prepare-loop/compare/prepareloop-v0.2.0...prepareloop-v0.3.0) (2026-11-05)
 
 
