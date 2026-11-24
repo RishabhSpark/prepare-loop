@@ -5,6 +5,7 @@ describe("navigation", () => {
   it("gives every page a unique shortcut key", () => {
     const keys = NAV_ITEMS.map((i) => i.key);
     expect(new Set(keys).size).toBe(keys.length);
+    expect(hrefForShortcut("t")).toBe("/today");
     expect(hrefForShortcut("d")).toBe("/dsa");
     expect(hrefForShortcut("A")).toBe("/applications");
     expect(hrefForShortcut("?")).toBeNull();

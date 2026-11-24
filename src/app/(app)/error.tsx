@@ -30,7 +30,7 @@ export default function AppError({
       <CardContent className="flex gap-2">
         <Button onClick={() => retry()}>Try again</Button>
         <Button asChild variant="outline">
-          <Link href="/">Go to Today</Link>
+          <Link href="/today">Go to Today</Link>
         </Button>
       </CardContent>
     </Card>
