@@ -54,11 +54,11 @@ headings. Labels and code use a monospace face.
 
 ## Screenshots
 
-Product screenshots live in [`../screenshots`](../screenshots) and come from a demo account,
+Product screenshots live in [`src/assets/screenshots`](../../src/assets/screenshots) and come from a demo account,
 so they can be regenerated whenever the UI changes:
 
 ```bash
 npm run screenshots:seed                            # builds prepare-loop-demo.db
 DATABASE_URL=prepare-loop-demo.db npm run dev       # in another terminal
-npm run screenshots:capture                         # writes docs/screenshots/*.png
+npm run screenshots:capture                         # writes src/assets/screenshots/*.png
 ```

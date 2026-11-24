@@ -11,8 +11,8 @@
 [CLI docs](https://prepare-loop.vercel.app/docs/cli)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/today-dark.png">
-  <img src="docs/screenshots/today-light.png" alt="The Today page: streak, due revisions, days to the target date, a pace banner and the day's plan">
+  <source media="(prefers-color-scheme: dark)" srcset="src/assets/screenshots/today-dark.png">
+  <img src="src/assets/screenshots/today-light.png" alt="The Today page: streak, due revisions, days to the target date, a pace banner and the day's plan">
 </picture>
 
 A personal web app for interview season. It tracks your DSA and system design prep,
@@ -474,8 +474,9 @@ src/
                brand.tsx, feature components
   hooks/       Client hooks (form actions, hotkeys)
   lib/         Session helper, form parsing, small utilities
+  assets/      Product screenshots the landing page shows (and this README links)
 drizzle/       Generated SQL migrations, one folder per database (committed)
-docs/          Vision, plan, schema; brand/ (logo, icons, colours) and screenshots/
+docs/          Vision, plan, schema; brand/ (logo, icons, colours)
 public/        Installable-app icons for the web manifest
 scripts/       Build, migration and docs scripts; screenshots/ rebuilds the product shots
 ```
@@ -503,7 +504,7 @@ easy to refresh when the UI changes:
 ```bash
 npm run screenshots:seed                         # a demo database: prepare-loop-demo.db
 DATABASE_URL=prepare-loop-demo.db npm run dev    # in another terminal
-npm run screenshots:capture                      # rewrites docs/screenshots/
+npm run screenshots:capture                      # rewrites src/assets/screenshots/
 ```
 
 ## Troubleshooting

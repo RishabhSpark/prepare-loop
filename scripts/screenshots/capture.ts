@@ -6,7 +6,7 @@
  *   DATABASE_URL=prepare-loop-demo.db npm run dev     (in another terminal)
  *   npm run screenshots:capture                       (BASE_URL defaults to localhost:3000)
  *
- * Writes docs/screenshots/<name>-<light|dark>.png at 2x; the landing page imports them from
+ * Writes src/assets/screenshots/<name>-<light|dark>.png at 2x; the landing page imports them from
  * there and the README links them. Set CHROME_PATH to use an installed Chrome instead of
  * Playwright's own Chromium.
  */
@@ -16,7 +16,7 @@ import { chromium } from "@playwright/test";
 import { DEMO_SESSION_TOKEN } from "./demo";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
-const OUT = path.join(process.cwd(), "docs", "screenshots");
+const OUT = path.join(process.cwd(), "src", "assets", "screenshots");
 
 /**
  * What to capture. Whole-window shots show the app as you'd see it, sidebar and all. Shots
