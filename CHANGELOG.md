@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2](https://github.com/RishabhSpark/prepare-loop/compare/v1.2.1...v1.2.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* resolve high/critical npm audit findings (ws, cross-spawn) ([#171](https://github.com/RishabhSpark/prepare-loop/issues/171)) ([24f1e53](https://github.com/RishabhSpark/prepare-loop/commit/24f1e535b11f60413b6a5394908c895b043a6aa0))
+
 ## [1.2.1](https://github.com/RishabhSpark/prepare-loop/compare/v1.2.0...v1.2.1) (2026-11-24)
 
 
